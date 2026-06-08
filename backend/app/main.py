@@ -1,0 +1,49 @@
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from app.core.config import settings
+from app.core.logging import setup_logging, RequestLoggingMiddleware
+from app.core.auth import SupabaseAuthMiddleware
+from app.api.v1 import settings as settings_api, scans, leads, rule_sets, suppression, campaigns, exports
+
+# Initialize structlog
+setup_logging(settings.LOG_LEVEL)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Any startup logic like verifying DB connections or starting Redis connections can go here
+    yield
+    # Any teardown logic goes here
+
+app = FastAPI(
+    title="LeadMap API",
+    version="1.0.0",
+    description="Backend API for LeadMap B2B lead generation platform",
+    lifespan=lifespan
+)
+
+app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(SupabaseAuthMiddleware)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.get("/health", summary="Health Check")
+async def health_check():
+    """Returns 200 OK if the API is running."""
+    return {"status": "ok"}
+
+# Include routers
+app.include_router(settings_api.router, prefix="/v1")
+app.include_router(scans.router, prefix="/v1/scans", tags=["Scans"])
+app.include_router(leads.router, prefix="/v1/leads", tags=["Leads"])
+app.include_router(rule_sets.router, prefix="/v1/rule-sets", tags=["Rule Sets"])
+app.include_router(suppression.router, prefix="/v1/suppression", tags=["Suppression"])
+app.include_router(campaigns.router, prefix="/v1/campaigns", tags=["Campaigns"])
+app.include_router(exports.router, prefix="/v1/exports", tags=["Exports"])
+

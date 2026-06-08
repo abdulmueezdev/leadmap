@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeadMap - Dashboard</title>
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <style>
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        @media (min-width: 768px) {
+            .bento-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .bento-large {
+                grid-column: span 2;
+            }
+        }
+        .bento-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .bento-card.gradient {
+            background: linear-gradient(135deg, var(--bg-surface), var(--bg-base));
+        }
+        .bento-icon {
+            font-size: 36px;
+            color: var(--accent);
+            margin-bottom: 16px;
+            display: block;
+        }
+        .bento-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0 0 8px 0;
+        }
+        .bento-desc {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.5;
+            margin: 0 0 24px 0;
+            flex-grow: 1;
+        }
+        .btn-ghost {
+            background-color: var(--bg-elevated);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            width: fit-content;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .btn-ghost:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        .bg-icon {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            font-size: 200px;
+            color: var(--accent);
+            opacity: 0.05;
+            transform: translate(20%, 20%);
+            pointer-events: none;
+        }
+
+        .table-container {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+        th {
+            background-color: var(--bg-elevated);
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+            padding: 12px 16px;
+            letter-spacing: 0.02em;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            font-size: 14px;
+        }
+        tr:hover {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .badge-high {
+            background-color: rgba(248, 113, 113, 0.1);
+            color: var(--signal-high);
+            border: 1px solid rgba(248, 113, 113, 0.2);
+        }
+        .badge-medium {
+            background-color: rgba(251, 191, 36, 0.1);
+            color: var(--signal-medium);
+            border: 1px solid rgba(251, 191, 36, 0.2);
+        }
+        .badge-low {
+            background-color: rgba(52, 211, 153, 0.1);
+            color: var(--signal-low);
+            border: 1px solid rgba(52, 211, 153, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div id="app-layout">
+        <main class="main-content" id="page-content">
+            <div style="max-width: 1440px; margin: 0 auto; width: 100%;">
+                
+                <div style="margin-bottom: 24px;">
+                    <h2 style="font-size: 24px; font-weight: 600; color: var(--text-primary); margin: 0 0 4px 0;">Intelligence Overview</h2>
+                    <p style="color: var(--text-secondary); margin: 0;">Snapshot of your current lead pipeline and recent activity.</p>
+                </div>
+
+                <div class="bento-grid">
+                    <div class="bento-card bento-large gradient">
+                        <div style="position: relative; z-index: 10;">
+                            <h4 style="font-size: 24px; font-weight: 700; color: var(--accent); margin: 0 0 16px 0;">Start a New Scan</h4>
+                            <p class="bento-desc" style="max-width: 400px;">Enter a natural language query like "roofing contractors in austin tx" to begin prospecting. Our engine will map, enrich, and score leads automatically.</p>
+                            <a href="/discover.html" class="btn-ghost" style="background-color: var(--accent); color: white; border-color: var(--accent);">
+                                New Scan
+                                <span class="material-symbols-outlined" style="font-size: 18px;">arrow_forward</span>
+                            </a>
+                        </div>
+                        <span class="material-symbols-outlined bg-icon" style="font-variation-settings: 'FILL' 1;">public</span>
+                    </div>
+
+                    <div class="bento-card">
+                        <div>
+                            <span class="material-symbols-outlined bento-icon" style="color: var(--signal-low);">bolt</span>
+                            <h4 class="bento-title">High Intent Leads</h4>
+                            <p class="bento-desc">You have <strong id="highIntentCount" style="color: var(--text-primary);">0</strong> leads identified as high priority.</p>
+                        </div>
+                        <a href="/leads.html" class="btn-ghost">
+                            View All Leads
+                        </a>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end;">
+                    <div>
+                        <h2 style="font-size: 20px; font-weight: 600; color: var(--text-primary); margin: 0 0 4px 0;">Recent Scans</h2>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="scansTable">
+                        <thead>
+                            <tr>
+                                <th>Query</th>
+                                <th>City</th>
+                                <th>Status</th>
+                                <th>Scored</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scansTableBody">
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: var(--text-muted);">Loading recent scans...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initLayout } from './js/layout.js';
+        import { apiFetch } from './js/api.js';
+
+        initLayout('Dashboard');
+
+        async function loadDashboard() {
+            try {
+                // Fetch recent scans
+                const response = await apiFetch('/scans');
+                const scans = response.data || [];
+                
+                const tbody = document.getElementById('scansTableBody');
+                tbody.innerHTML = '';
+                
+                if (scans.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No scans found. Start one in Discover!</td></tr>';
+                } else {
+                    scans.slice(0, 5).forEach(scan => {
+                        const tr = document.createElement('tr');
+                        
+                        let badgeClass = 'badge-low';
+                        if (scan.status === 'failed') badgeClass = 'badge-high';
+                        else if (scan.status === 'running') badgeClass = 'badge-medium';
+
+                        tr.innerHTML = `
+                            <td style="font-weight: 500; color: var(--text-primary);">${scan.query}</td>
+                            <td>${scan.city}</td>
+                            <td><span class="badge ${badgeClass}">${scan.status}</span></td>
+                            <td><span style="font-family: var(--font-mono);">${scan.places_scored}/${scan.places_fetched}</span></td>
+                            <td>${new Date(scan.created_at).toLocaleDateString()}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+                
+                // Fetch high intent leads count (Optional enhancement, for now mock or fetch leads)
+                const leadsResponse = await apiFetch('/leads');
+                const leads = leadsResponse.data || [];
+                const highIntentCount = leads.filter(l => l.score && l.score.normalized_score >= 70).length;
+                document.getElementById('highIntentCount').textContent = highIntentCount;
+
+            } catch (error) {
+                console.error("Failed to load dashboard data:", error);
+                document.getElementById('scansTableBody').innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--error);">Error loading data.</td></tr>`;
+            }
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>

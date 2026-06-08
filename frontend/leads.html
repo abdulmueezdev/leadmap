@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeadMap - Leads</title>
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <style>
+        .table-container {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+        th {
+            background-color: var(--bg-elevated);
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+            padding: 12px 16px;
+            letter-spacing: 0.02em;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+        }
+        th:hover {
+            color: var(--text-primary);
+        }
+        td {
+            padding: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            font-size: 14px;
+        }
+        tr:hover {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .badge-high {
+            background-color: rgba(248, 113, 113, 0.1);
+            color: var(--signal-high);
+            border: 1px solid rgba(248, 113, 113, 0.2);
+        }
+        .badge-medium {
+            background-color: rgba(251, 191, 36, 0.1);
+            color: var(--signal-medium);
+            border: 1px solid rgba(251, 191, 36, 0.2);
+        }
+        .badge-low {
+            background-color: rgba(52, 211, 153, 0.1);
+            color: var(--signal-low);
+            border: 1px solid rgba(52, 211, 153, 0.2);
+        }
+        .view-btn {
+            color: var(--text-muted);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+        }
+        .view-btn:hover {
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <div id="app-layout">
+        <main class="main-content" id="page-content">
+            <div style="max-width: 1440px; margin: 0 auto; width: 100%;">
+                
+                <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end;">
+                    <div>
+                        <h2 style="font-size: 24px; font-weight: 600; color: var(--text-primary); margin: 0 0 4px 0;">Leads Database</h2>
+                        <p style="color: var(--text-secondary); margin: 0;">View, sort, and analyze your generated leads.</p>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="leadsTable">
+                        <thead>
+                            <tr>
+                                <th>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        Company <span class="material-symbols-outlined" style="font-size: 14px;">unfold_more</span>
+                                    </div>
+                                </th>
+                                <th>City</th>
+                                <th>Website</th>
+                                <th>Risk Score</th>
+                                <th>Enriched</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leadsTableBody">
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: var(--text-muted);">Loading leads...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initLayout } from './js/layout.js';
+        import { apiFetch } from './js/api.js';
+
+        initLayout('Leads');
+
+        function getScoreBadgeClass(score) {
+            if (score >= 75) return 'badge-high';
+            if (score >= 50) return 'badge-medium';
+            return 'badge-low';
+        }
+
+        window.suppressLead = async function(id) {
+            if (!confirm('Are you sure you want to suppress this lead?')) return;
+            try {
+                await apiFetch('/suppression', {
+                    method: 'POST',
+                    body: JSON.stringify({ place_id: id })
+                });
+                loadLeads();
+            } catch (err) {
+                alert('Failed to suppress lead: ' + err.message);
+            }
+        };
+
+        async function loadLeads() {
+            try {
+                const response = await apiFetch('/leads');
+                const leads = response.data || [];
+                
+                const tbody = document.getElementById('leadsTableBody');
+                tbody.innerHTML = '';
+                
+                if (leads.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No leads found.</td></tr>';
+                } else {
+                    // Sort by score descending
+                    leads.sort((a, b) => {
+                        const scoreA = a.score ? a.score.normalized_score : 0;
+                        const scoreB = b.score ? b.score.normalized_score : 0;
+                        return scoreB - scoreA;
+                    });
+
+                    leads.forEach(lead => {
+                        const tr = document.createElement('tr');
+                        
+                        const score = lead.score ? lead.score.normalized_score : 0;
+                        const scoreClass = getScoreBadgeClass(score);
+                        const isEnriched = lead.enrichment && lead.enrichment.success;
+                        const initial = lead.name.charAt(0).toUpperCase();
+
+                        tr.innerHTML = `
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <div style="width: 32px; height: 32px; border-radius: var(--radius-sm); background-color: var(--bg-elevated); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--accent);">
+                                        ${initial}
+                                    </div>
+                                    <div>
+                                        <p style="font-weight: 600; color: var(--text-primary); margin: 0;">${lead.name}</p>
+                                        <p style="font-size: 11px; color: var(--text-muted); margin: 2px 0 0 0;">${lead.formatted_address || 'N/A'}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="color: var(--text-secondary);">${lead.city || 'N/A'}</td>
+                            <td style="color: var(--text-secondary);">${lead.website ? `<a href="${lead.website}" target="_blank" style="color: var(--accent); text-decoration: none;">Link</a>` : 'N/A'}</td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <div style="width: 8px; height: 8px; border-radius: 50%; background-color: ${score >= 75 ? 'var(--signal-high)' : score >= 50 ? 'var(--signal-medium)' : 'var(--signal-low)'}"></div>
+                                    <span style="color: var(--text-secondary); font-family: var(--font-mono);">${score}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="material-symbols-outlined" style="color: ${isEnriched ? 'var(--success)' : 'var(--text-muted)'}; font-size: 20px;">
+                                    ${isEnriched ? 'check_circle' : 'remove'}
+                                </span>
+                            </td>
+                            <td style="text-align: right;">
+                                    <button class="btn-ghost" onclick="suppressLead('${lead.id}')" style="padding: 4px; border: none; background: transparent; cursor: pointer; color: var(--text-muted);" title="Suppress">
+                                        <span class="material-symbols-outlined" style="font-size: 20px;">block</span>
+                                    </button>
+                                    <a href="/lead-detail.html?id=${lead.id}" class="view-btn">
+                                        <span class="material-symbols-outlined">chevron_right</span>
+                                    </a>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+
+            } catch (error) {
+                console.error("Failed to load leads:", error);
+                document.getElementById('leadsTableBody').innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--error);">Error loading data.</td></tr>`;
+            }
+        }
+
+        loadLeads();
+    </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeadMap - Offline</title>
+    <link rel="stylesheet" href="/css/base.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+        .container {
+            max-width: 400px;
+            padding: 32px;
+        }
+        .icon {
+            font-size: 64px;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <span class="material-symbols-outlined icon">wifi_off</span>
+        <h1 style="margin: 0 0 8px 0; font-size: 24px;">You're Offline</h1>
+        <p style="color: var(--text-secondary); margin: 0 0 24px 0;">It looks like you've lost your connection. We'll automatically reconnect when you're back online.</p>
+        <button onclick="window.location.reload()" style="background-color: var(--accent); color: white; border: none; padding: 12px 24px; border-radius: var(--radius-sm); font-weight: 600; cursor: pointer;">
+            Try Again
+        </button>
+    </div>
+</body>
+</html>

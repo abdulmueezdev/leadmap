@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeadMap - Settings</title>
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <style>
+        .settings-container {
+            max-width: 600px;
+        }
+        .form-section {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+        .form-group {
+            margin-bottom: 24px;
+        }
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        .form-hint {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        .form-input, .form-select {
+            width: 100%;
+            background-color: var(--bg-base);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 14px;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent);
+        }
+        .btn-primary {
+            background-color: var(--accent);
+            color: var(--text-primary);
+            border: none;
+            border-radius: var(--radius-sm);
+            padding: 12px 24px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+        .btn-primary:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        .status-message {
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            display: none;
+        }
+        .status-success {
+            background-color: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            color: var(--success);
+        }
+        .status-error {
+            background-color: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--error);
+        }
+        hr {
+            border: 0;
+            border-top: 1px solid var(--border);
+            margin: 32px 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="app-layout">
+        <main class="main-content" id="page-content">
+            <div class="settings-container">
+                <h2 style="font-size: 24px; font-weight: 600; color: var(--text-primary); margin: 0 0 8px 0;">Account Settings</h2>
+                <p style="color: var(--text-secondary); margin: 0 0 32px 0;">Manage your profile and application preferences.</p>
+
+                <form id="settingsForm">
+                    <div class="form-section">
+                        <h3 style="font-size: 18px; font-weight: 600; color: var(--text-primary); margin: 0 0 24px 0;">Personal Details</h3>
+                        <div class="form-group">
+                            <label class="form-label" for="user_first_name">First Name</label>
+                            <input type="text" id="user_first_name" name="user_first_name" class="form-input" placeholder="e.g. Alex">
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3 style="font-size: 18px; font-weight: 600; color: var(--text-primary); margin: 0 0 24px 0;">Global Search Preferences</h3>
+                        <div class="form-group">
+                            <label class="form-label" for="target_city">Default Target City</label>
+                            <input type="text" id="target_city" name="target_city" class="form-input" placeholder="e.g. Austin, TX">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="niche">Default Niche</label>
+                            <input type="text" id="niche" name="niche" class="form-input" placeholder="e.g. Roofing Contractors">
+                        </div>
+                        <div class="form-group checkbox-group">
+                            <input type="checkbox" id="mock_data_mode" name="mock_data_mode">
+                            <label class="form-label" for="mock_data_mode" style="margin: 0; cursor: pointer;">Enable Mock Data Mode (for testing without API costs)</label>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3 style="font-size: 18px; font-weight: 600; color: var(--text-primary); margin: 0 0 24px 0;">Scoring & Display Thresholds</h3>
+                        <div class="form-group">
+                            <label class="form-label" for="score_display_minimum">Minimum Score to Display (0-100)</label>
+                            <input type="number" id="score_display_minimum" name="score_display_minimum" class="form-input" min="0" max="100">
+                            <p class="form-hint">Leads below this score will be hidden from the dashboard by default.</p>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="high_intent_threshold">High Intent Threshold (0-100)</label>
+                            <input type="number" id="high_intent_threshold" name="high_intent_threshold" class="form-input" min="0" max="100">
+                            <p class="form-hint">Leads above this score will be highlighted as high priority.</p>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3 style="font-size: 18px; font-weight: 600; color: var(--text-primary); margin: 0 0 24px 0;">Outreach Settings</h3>
+                        <div class="form-group">
+                            <label class="form-label" for="outreach_tone">Default Outreach Tone</label>
+                            <select id="outreach_tone" name="outreach_tone" class="form-select">
+                                <option value="friendly_professional">Friendly & Professional</option>
+                                <option value="direct_concise">Direct & Concise</option>
+                                <option value="technical">Technical</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3 style="font-size: 18px; font-weight: 600; color: var(--text-primary); margin: 0 0 24px 0;">API Integrations</h3>
+                        <div class="form-group">
+                            <label class="form-label" for="google_api_key">Google Places API Key</label>
+                            <input type="password" id="google_api_key" name="google_api_key" class="form-input" placeholder="••••••••••••••••••••••••••••••••">
+                            <p class="form-hint">Required for live map scraping. Leave blank to keep existing key.</p>
+                        </div>
+                    </div>
+
+                    <div id="statusMessage" class="status-message"></div>
+
+                    <div style="display: flex; justify-content: flex-end;">
+                        <button type="submit" id="saveBtn" class="btn-primary">
+                            <span class="material-symbols-outlined" style="font-size: 20px;">save</span>
+                            Save Preferences
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initLayout } from './js/layout.js';
+        import { apiFetch } from './js/api.js';
+
+        // Initialize Shared Layout
+        initLayout('Settings');
+
+        const form = document.getElementById('settingsForm');
+        const saveBtn = document.getElementById('saveBtn');
+        const statusMessage = document.getElementById('statusMessage');
+
+        // Load existing settings
+        async function loadSettings() {
+            try {
+                const response = await apiFetch('/settings');
+                const settings = response.data;
+                
+                if (settings) {
+                    if (settings.user_first_name) document.getElementById('user_first_name').value = settings.user_first_name;
+                    if (settings.target_city) document.getElementById('target_city').value = settings.target_city;
+                    if (settings.niche) document.getElementById('niche').value = settings.niche;
+                    document.getElementById('mock_data_mode').checked = settings.mock_data_mode === true;
+                    if (settings.score_display_minimum !== undefined) document.getElementById('score_display_minimum').value = settings.score_display_minimum;
+                    if (settings.high_intent_threshold !== undefined) document.getElementById('high_intent_threshold').value = settings.high_intent_threshold;
+                    if (settings.outreach_tone) document.getElementById('outreach_tone').value = settings.outreach_tone;
+                }
+            } catch (error) {
+                showStatus('Error loading settings: ' + error.message, 'error');
+            }
+        }
+
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = 'status-message status-' + type;
+            statusMessage.style.display = 'block';
+            setTimeout(() => {
+                statusMessage.style.display = 'none';
+            }, 5000);
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size: 20px;">sync</span> Saving...';
+            
+            const payload = {
+                user_first_name: document.getElementById('user_first_name').value || null,
+                target_city: document.getElementById('target_city').value || null,
+                niche: document.getElementById('niche').value || null,
+                mock_data_mode: document.getElementById('mock_data_mode').checked,
+                score_display_minimum: parseInt(document.getElementById('score_display_minimum').value, 10),
+                high_intent_threshold: parseInt(document.getElementById('high_intent_threshold').value, 10),
+                outreach_tone: document.getElementById('outreach_tone').value
+            };
+
+            const apiKey = document.getElementById('google_api_key').value;
+            if (apiKey) {
+                payload.google_api_key = apiKey;
+            }
+
+            try {
+                await apiFetch('/settings', {
+                    method: 'PATCH',
+                    body: JSON.stringify(payload)
+                });
+                
+                showStatus('Preferences saved successfully.', 'success');
+                // Clear password field after successful save
+                document.getElementById('google_api_key').value = '';
+            } catch (error) {
+                showStatus('Failed to save settings: ' + error.message, 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size: 20px;">save</span> Save Preferences';
+            }
+        });
+
+        // Initialize
+        loadSettings();
+    </script>
+</body>
+</html>

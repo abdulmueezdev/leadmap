@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeadMap - Lead Detail</title>
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <style>
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
+            gap: 24px;
+        }
+        @media (min-width: 1024px) {
+            .bento-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .bento-main {
+                grid-column: span 2;
+            }
+        }
+        .detail-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 24px;
+        }
+        .score-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            border: 4px solid var(--border);
+        }
+        .score-high { color: var(--signal-high); border-color: rgba(248, 113, 113, 0.2); }
+        .score-medium { color: var(--signal-medium); border-color: rgba(251, 191, 36, 0.2); }
+        .score-low { color: var(--signal-low); border-color: rgba(52, 211, 153, 0.2); }
+        
+        .data-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .data-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .data-item:last-child {
+            border-bottom: none;
+        }
+        .data-label {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+        .data-value {
+            color: var(--text-primary);
+            font-weight: 500;
+            font-size: 14px;
+            text-align: right;
+            max-width: 60%;
+            word-wrap: break-word;
+        }
+        .chip {
+            display: inline-block;
+            padding: 4px 12px;
+            background-color: var(--bg-elevated);
+            border-radius: 9999px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin: 0 8px 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="app-layout">
+        <main class="main-content" id="page-content">
+            <div style="max-width: 1440px; margin: 0 auto; width: 100%;">
+                
+                <div style="margin-bottom: 24px;">
+                    <a href="/leads.html" style="color: var(--text-muted); text-decoration: none; display: flex; align-items: center; gap: 4px; font-size: 14px; margin-bottom: 16px;">
+                        <span class="material-symbols-outlined" style="font-size: 16px;">arrow_back</span>
+                        Back to Leads
+                    </a>
+                    <div id="loadingIndicator" style="color: var(--text-secondary);">Loading lead details...</div>
+                    <div id="leadContent" style="display: none;">
+                        <div class="bento-grid">
+                            
+                            <div class="bento-main">
+                                <div class="detail-card">
+                                    <div class="header-section">
+                                        <div>
+                                            <h2 id="leadName" style="font-size: 28px; font-weight: 700; color: var(--text-primary); margin: 0 0 8px 0;">Lead Name</h2>
+                                            <p id="leadAddress" style="color: var(--text-secondary); margin: 0; font-size: 15px;">Address</p>
+                                        </div>
+                                        <div id="leadScore" class="score-circle">--</div>
+                                    </div>
+                                    <div style="display: flex; gap: 16px; margin-bottom: 32px;">
+                                        <a id="websiteBtn" href="#" target="_blank" class="chip" style="background-color: var(--accent); color: white; text-decoration: none; display: none;">
+                                            <span class="material-symbols-outlined" style="font-size: 14px; vertical-align: text-bottom;">public</span> Website
+                                        </a>
+                                        <button id="suppressBtn" class="chip" style="background-color: transparent; border: 1px solid var(--border); color: var(--text-muted); cursor: pointer;">
+                                            <span class="material-symbols-outlined" style="font-size: 14px; vertical-align: text-bottom;">block</span> Suppress Lead
+                                        </button>
+                                    </div>
+
+                                    <h3 style="font-size: 16px; font-weight: 600; color: var(--text-primary); margin: 0 0 16px 0;">Outreach Draft</h3>
+                                    <div style="position: relative; margin-bottom: 32px;">
+                                        <div id="draftLoading" style="color: var(--text-muted); font-size: 13px;">Generating draft...</div>
+                                        <textarea id="draftContent" style="width: 100%; height: 150px; background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; color: var(--text-primary); font-family: var(--font-sans); font-size: 14px; resize: vertical; display: none;" readonly></textarea>
+                                        <button id="copyDraftBtn" style="position: absolute; top: 8px; right: 8px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); cursor: pointer; padding: 4px 8px; font-size: 12px; display: none;">Copy</button>
+                                    </div>
+
+                                    <h3 style="font-size: 16px; font-weight: 600; color: var(--text-primary); margin: 0 0 16px 0;">Enrichment Data</h3>
+                                    <ul class="data-list" id="enrichmentList">
+                                        <li class="data-item"><span class="data-label">Status</span><span class="data-value text-muted">Not Enriched</span></li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="bento-sidebar">
+                                <div class="detail-card">
+                                    <h3 style="font-size: 16px; font-weight: 600; color: var(--text-primary); margin: 0 0 16px 0;">Google Places Data</h3>
+                                    <ul class="data-list" id="placesList">
+                                        <!-- Populated via JS -->
+                                    </ul>
+                                </div>
+                                <div class="detail-card">
+                                    <h3 style="font-size: 16px; font-weight: 600; color: var(--text-primary); margin: 0 0 16px 0;">Scoring Rules Fired</h3>
+                                    <div id="firedRulesList">
+                                        <!-- Populated via JS -->
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initLayout } from './js/layout.js';
+        import { apiFetch } from './js/api.js';
+
+        initLayout('Lead Detail');
+
+        const params = new URLSearchParams(window.location.search);
+        const leadId = params.get('id');
+
+        async function loadLeadDetail() {
+            if (!leadId) {
+                document.getElementById('loadingIndicator').textContent = "No lead ID provided.";
+                return;
+            }
+
+            try {
+                const response = await apiFetch(`/leads/${leadId}`);
+                const lead = response.data;
+
+                if (!lead) {
+                    document.getElementById('loadingIndicator').textContent = "Lead not found.";
+                    return;
+                }
+
+                document.getElementById('loadingIndicator').style.display = 'none';
+                document.getElementById('leadContent').style.display = 'block';
+
+                document.getElementById('leadName').textContent = lead.name;
+                document.getElementById('leadAddress').textContent = lead.formatted_address || lead.city || 'No address available';
+
+                if (lead.website) {
+                    const btn = document.getElementById('websiteBtn');
+                    btn.href = lead.website;
+                    btn.style.display = 'inline-block';
+                }
+
+                // Score
+                const scoreCircle = document.getElementById('leadScore');
+                if (lead.score) {
+                    const score = lead.score.normalized_score;
+                    scoreCircle.textContent = score;
+                    if (score >= 75) scoreCircle.classList.add('score-high');
+                    else if (score >= 50) scoreCircle.classList.add('score-medium');
+                    else scoreCircle.classList.add('score-low');
+                    
+                    // Fired Rules
+                    const rulesList = document.getElementById('firedRulesList');
+                    if (lead.score.fired_rules && lead.score.fired_rules.length > 0) {
+                        rulesList.innerHTML = lead.score.fired_rules.map(r => `<span class="chip">${r}</span>`).join('');
+                    } else {
+                        rulesList.innerHTML = '<span class="data-label">No rules fired.</span>';
+                    }
+                } else {
+                    scoreCircle.textContent = 'N/A';
+                }
+
+                // Places Data
+                document.getElementById('placesList').innerHTML = `
+                    <li class="data-item"><span class="data-label">Rating</span><span class="data-value">${lead.rating || 'N/A'} (${lead.user_ratings_total || 0} reviews)</span></li>
+                    <li class="data-item"><span class="data-label">Phone</span><span class="data-value">${lead.phone || 'N/A'}</span></li>
+                    <li class="data-item"><span class="data-label">Types</span><span class="data-value">${(lead.place_types || []).join(', ')}</span></li>
+                `;
+
+                // Enrichment Data
+                const enrichmentList = document.getElementById('enrichmentList');
+                if (lead.enrichment && lead.enrichment.success) {
+                    const e = lead.enrichment;
+                    enrichmentList.innerHTML = `
+                        <li class="data-item"><span class="data-label">Website Status</span><span class="data-value" style="color: var(--success);">Live (${e.http_status})</span></li>
+                        <li class="data-item"><span class="data-label">CMS</span><span class="data-value">${e.cms_detected || 'Unknown'}</span></li>
+                        <li class="data-item"><span class="data-label">Contact Form</span><span class="data-value">${e.has_contact_form ? 'Yes' : 'No'}</span></li>
+                        <li class="data-item"><span class="data-label">Booking Link</span><span class="data-value">${e.has_booking_link ? 'Yes' : 'No'}</span></li>
+                        <li class="data-item"><span class="data-label">Primary CTA</span><span class="data-value">${e.cta_button_text || 'N/A'}</span></li>
+                        <li class="data-item"><span class="data-label">Emails Found</span><span class="data-value">${(e.emails_found || []).join(', ') || 'None'}</span></li>
+                    `;
+                } else if (lead.enrichment && !lead.enrichment.success) {
+                    enrichmentList.innerHTML = `<li class="data-item"><span class="data-label">Status</span><span class="data-value" style="color: var(--error);">Failed: ${lead.enrichment.error_message}</span></li>`;
+                }
+
+                // Suppress Button Logic
+                document.getElementById('suppressBtn').onclick = async () => {
+                    if (!confirm('Are you sure you want to suppress this lead?')) return;
+                    try {
+                        await apiFetch('/suppression', {
+                            method: 'POST',
+                            body: JSON.stringify({ place_id: leadId })
+                        });
+                        window.location.href = '/leads.html';
+                    } catch (err) {
+                        alert('Failed to suppress lead: ' + err.message);
+                    }
+                };
+
+                // Fetch Draft
+                try {
+                    const draftRes = await apiFetch(`/leads/${leadId}/outreach-draft`, { method: 'POST' });
+                    if (draftRes.data && draftRes.data.content) {
+                        document.getElementById('draftLoading').style.display = 'none';
+                        const draftEl = document.getElementById('draftContent');
+                        draftEl.value = draftRes.data.content;
+                        draftEl.style.display = 'block';
+                        
+                        const copyBtn = document.getElementById('copyDraftBtn');
+                        copyBtn.style.display = 'block';
+                        copyBtn.onclick = () => {
+                            navigator.clipboard.writeText(draftEl.value);
+                            copyBtn.textContent = 'Copied!';
+                            setTimeout(() => copyBtn.textContent = 'Copy', 2000);
+                        };
+                    }
+                } catch (e) {
+                    document.getElementById('draftLoading').textContent = "Failed to generate draft.";
+                }
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById('loadingIndicator').textContent = "Error loading lead details.";
+            }
+        }
+
+        loadLeadDetail();
+    </script>
+</body>
+</html>
