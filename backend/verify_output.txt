@@ -1,0 +1,303 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 8cf9868b468c, init
+INFO:     Started server process [37591]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+2026-06-08 22:43:15,461 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+2026-06-08 22:43:15,461 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-06-08 22:43:15,463 INFO sqlalchemy.engine.Engine select current_schema()
+2026-06-08 22:43:15,464 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-06-08 22:43:15,465 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+2026-06-08 22:43:15,465 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-06-08 22:43:15,467 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-06-08 22:43:15,468 INFO sqlalchemy.engine.Engine CREATE SCHEMA IF NOT EXISTS auth;
+2026-06-08 22:43:15,468 INFO sqlalchemy.engine.Engine [generated in 0.00018s] ()
+2026-06-08 22:43:15,469 INFO sqlalchemy.engine.Engine CREATE TABLE IF NOT EXISTS auth.users (id UUID PRIMARY KEY);
+2026-06-08 22:43:15,469 INFO sqlalchemy.engine.Engine [generated in 0.00019s] ()
+2026-06-08 22:43:15,470 INFO sqlalchemy.engine.Engine INSERT INTO auth.users (id) VALUES ('be582a90-13e0-4a0b-8fb0-dbd15cf701d2') ON CONFLICT DO NOTHING;
+2026-06-08 22:43:15,471 INFO sqlalchemy.engine.Engine [generated in 0.00015s] ()
+2026-06-08 22:43:15,472 INFO sqlalchemy.engine.Engine COMMIT
+2026-06-08 22:43:15,506 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-06-08 22:43:15,507 INFO sqlalchemy.engine.Engine INSERT INTO users (id, email, created_at) VALUES ($1::UUID, $2::VARCHAR, $3::TIMESTAMP WITHOUT TIME ZONE)
+2026-06-08 22:43:15,507 INFO sqlalchemy.engine.Engine [generated in 0.00022s] (UUID('be582a90-13e0-4a0b-8fb0-dbd15cf701d2'), 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2@test.com', datetime.datetime(2026, 6, 8, 17, 43, 15, 507710))
+2026-06-08 22:43:15,510 INFO sqlalchemy.engine.Engine INSERT INTO rule_sets (id, user_id, name, niche, is_default, created_at, updated_at) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::VARCHAR, $5::BOOLEAN, $6::TIMESTAMP WITHOUT TIME ZONE, $7::TIMESTAMP WITHOUT TIME ZONE)
+2026-06-08 22:43:15,510 INFO sqlalchemy.engine.Engine [generated in 0.00025s] (UUID('a788d475-9b14-4f14-90b2-274031a3aed4'), UUID('be582a90-13e0-4a0b-8fb0-dbd15cf701d2'), 'Default', None, True, datetime.datetime(2026, 6, 8, 17, 43, 15, 510740), datetime.datetime(2026, 6, 8, 17, 43, 15, 510746))
+2026-06-08 22:43:15,514 INFO sqlalchemy.engine.Engine COMMIT
+2026-06-08 22:43:15,516 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-06-08 22:43:15,518 INFO sqlalchemy.engine.Engine SELECT rule_sets.id, rule_sets.user_id, rule_sets.name, rule_sets.niche, rule_sets.is_default, rule_sets.created_at, rule_sets.updated_at 
+FROM rule_sets 
+WHERE rule_sets.id = $1::UUID
+2026-06-08 22:43:15,518 INFO sqlalchemy.engine.Engine [generated in 0.00014s] (UUID('a788d475-9b14-4f14-90b2-274031a3aed4'),)
+2026-06-08 22:43:15,521 INFO sqlalchemy.engine.Engine INSERT INTO rules (id, rule_set_id, name, type, field, operator, value, weight, is_enabled, created_at, updated_at) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::INTEGER, $9::BOOLEAN, $10::TIMESTAMP WITHOUT TIME ZONE, $11::TIMESTAMP WITHOUT TIME ZONE), ($12::UUID, $13::UUID, $14::VARCHAR, $15::VARCHAR, $16::VARCHAR, $17::VARCHAR, $18::VARCHAR, $19::INTEGER, $20::BOOLEAN, $21::TIMESTAMP WITHOUT TIME ZONE, $22::TIMESTAMP WITHOUT TIME ZONE)
+2026-06-08 22:43:15,522 INFO sqlalchemy.engine.Engine [generated in 0.00018s (insertmanyvalues) 1/1 (unordered)] (UUID('d9e66d0b-faa5-473f-a889-16ee672aaaff'), UUID('a788d475-9b14-4f14-90b2-274031a3aed4'), 'No Website', 'boolean', 'website', 'is_null', None, 50, True, datetime.datetime(2026, 6, 8, 17, 43, 15, 521723), datetime.datetime(2026, 6, 8, 17, 43, 15, 521727), UUID('8a6f8b33-0021-4385-872f-c4dece0c25da'), UUID('a788d475-9b14-4f14-90b2-274031a3aed4'), 'Contact Form', 'boolean', 'has_contact_form', 'is_true', None, 30, True, datetime.datetime(2026, 6, 8, 17, 43, 15, 521741), datetime.datetime(2026, 6, 8, 17, 43, 15, 521742))
+2026-06-08 22:43:15,526 INFO sqlalchemy.engine.Engine COMMIT
+2026-06-08 22:43:15,528 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-06-08 22:43:15,530 INFO sqlalchemy.engine.Engine INSERT INTO settings (id, user_id, google_api_key_encrypted, niche, target_city, mock_data_mode, score_display_minimum, high_intent_threshold, outreach_tone, user_first_name, created_at, updated_at) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::BOOLEAN, $7::INTEGER, $8::INTEGER, $9::VARCHAR, $10::VARCHAR, $11::TIMESTAMP WITHOUT TIME ZONE, $12::TIMESTAMP WITHOUT TIME ZONE)
+2026-06-08 22:43:15,530 INFO sqlalchemy.engine.Engine [generated in 0.00040s] (UUID('cf53eee3-43d0-49ee-98a7-33ea35720270'), UUID('be582a90-13e0-4a0b-8fb0-dbd15cf701d2'), None, None, None, True, 40, 70, 'friendly_professional', None, datetime.datetime(2026, 6, 8, 17, 43, 15, 530063), datetime.datetime(2026, 6, 8, 17, 43, 15, 530069))
+2026-06-08 22:43:15,532 INFO sqlalchemy.engine.Engine COMMIT
+2026-06-08 22:43:15,674 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+select pg_catalog.version()
+2026-06-08 22:43:15,674 INFO sqlalchemy.engine.Engine [raw sql] ()
+[raw sql] ()
+2026-06-08 22:43:15,676 INFO sqlalchemy.engine.Engine select current_schema()
+select current_schema()
+2026-06-08 22:43:15,676 INFO sqlalchemy.engine.Engine [raw sql] ()
+[raw sql] ()
+2026-06-08 22:43:15,677 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+show standard_conforming_strings
+2026-06-08 22:43:15,677 INFO sqlalchemy.engine.Engine [raw sql] ()
+[raw sql] ()
+2026-06-08 22:43:15,678 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+BEGIN (implicit)
+2026-06-08 22:43:15,679 INFO sqlalchemy.engine.Engine INSERT INTO audit_logs (id, user_id, action, details, created_at) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::JSONB, $5::TIMESTAMP WITHOUT TIME ZONE)
+INSERT INTO audit_logs (id, user_id, action, details, created_at) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::JSONB, $5::TIMESTAMP WITHOUT TIME ZONE)
+2026-06-08 22:43:15,679 INFO sqlalchemy.engine.Engine [generated in 0.00022s] (UUID('e40dd3b1-4e7b-4fd2-84d4-ca0f6104c603'), 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2', 'scan_started', '{"query": "restaurants in Austin, TX", "city": "Austin"}', datetime.datetime(2026, 6, 8, 17, 43, 15, 679512))
+[generated in 0.00022s] (UUID('e40dd3b1-4e7b-4fd2-84d4-ca0f6104c603'), 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2', 'scan_started', '{"query": "restaurants in Austin, TX", "city": "Austin"}', datetime.datetime(2026, 6, 8, 17, 43, 15, 679512))
+2026-06-08 22:43:15,682 INFO sqlalchemy.engine.Engine INSERT INTO search_sessions (id, user_id, rule_set_id, status, query, city, places_fetched, places_enriched, places_scored, created_at, completed_at) VALUES ($1::UUID, $2::UUID, $3::UUID, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::INTEGER, $8::INTEGER, $9::INTEGER, $10::TIMESTAMP WITHOUT TIME ZONE, $11::TIMESTAMP WITHOUT TIME ZONE)
+INSERT INTO search_sessions (id, user_id, rule_set_id, status, query, city, places_fetched, places_enriched, places_scored, created_at, completed_at) VALUES ($1::UUID, $2::UUID, $3::UUID, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::INTEGER, $8::INTEGER, $9::INTEGER, $10::TIMESTAMP WITHOUT TIME ZONE, $11::TIMESTAMP WITHOUT TIME ZONE)
+2026-06-08 22:43:15,682 INFO sqlalchemy.engine.Engine [generated in 0.00027s] (UUID('da9c92c0-11a8-48b4-9f0a-7196e902d5c9'), 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2', None, 'pending', 'restaurants in Austin, TX', 'Austin', 0, 0, 0, datetime.datetime(2026, 6, 8, 17, 43, 15, 682618), None)
+[generated in 0.00027s] (UUID('da9c92c0-11a8-48b4-9f0a-7196e902d5c9'), 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2', None, 'pending', 'restaurants in Austin, TX', 'Austin', 0, 0, 0, datetime.datetime(2026, 6, 8, 17, 43, 15, 682618), None)
+2026-06-08 22:43:15,684 INFO sqlalchemy.engine.Engine COMMIT
+COMMIT
+2026-06-08 22:43:15,686 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+BEGIN (implicit)
+2026-06-08 22:43:15,688 INFO sqlalchemy.engine.Engine SELECT search_sessions.id, search_sessions.user_id, search_sessions.rule_set_id, search_sessions.status, search_sessions.query, search_sessions.city, search_sessions.places_fetched, search_sessions.places_enriched, search_sessions.places_scored, search_sessions.created_at, search_sessions.completed_at 
+FROM search_sessions 
+WHERE search_sessions.id = $1::UUID
+SELECT search_sessions.id, search_sessions.user_id, search_sessions.rule_set_id, search_sessions.status, search_sessions.query, search_sessions.city, search_sessions.places_fetched, search_sessions.places_enriched, search_sessions.places_scored, search_sessions.created_at, search_sessions.completed_at 
+FROM search_sessions 
+WHERE search_sessions.id = $1::UUID
+2026-06-08 22:43:15,688 INFO sqlalchemy.engine.Engine [generated in 0.00015s] (UUID('da9c92c0-11a8-48b4-9f0a-7196e902d5c9'),)
+[generated in 0.00015s] (UUID('da9c92c0-11a8-48b4-9f0a-7196e902d5c9'),)
+{"session_id": "da9c92c0-11a8-48b4-9f0a-7196e902d5c9", "query": "restaurants in Austin, TX", "event": "Scan created and enqueued", "request_id": "8cf52691-22d4-4066-916c-6fdb62913b4d", "level": "info", "logger": "api", "timestamp": "2026-06-08T17:43:15.718262Z"}
+{"method": "POST", "path": "/v1/scans", "status_code": 200, "user_id": "be582a90-13e0-4a0b-8fb0-dbd15cf701d2", "duration_ms": 108, "event": "Request completed", "request_id": "8cf52691-22d4-4066-916c-6fdb62913b4d", "level": "info", "logger": "request", "timestamp": "2026-06-08T17:43:15.718686Z"}
+!!! enqueue_scan called for da9c92c0-11a8-48b4-9f0a-7196e902d5c9 !!!
+INFO:     127.0.0.1:45272 - "POST /v1/scans HTTP/1.1" 200 OK
+2026-06-08 22:43:15,719 INFO sqlalchemy.engine.Engine ROLLBACK
+ROLLBACK
+2026-06-08 22:43:15,722 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+BEGIN (implicit)
+2026-06-08 22:43:15,723 INFO sqlalchemy.engine.Engine SELECT search_sessions.id AS search_sessions_id, search_sessions.user_id AS search_sessions_user_id, search_sessions.rule_set_id AS search_sessions_rule_set_id, search_sessions.status AS search_sessions_status, search_sessions.query AS search_sessions_query, search_sessions.city AS search_sessions_city, search_sessions.places_fetched AS search_sessions_places_fetched, search_sessions.places_enriched AS search_sessions_places_enriched, search_sessions.places_scored AS search_sessions_places_scored, search_sessions.created_at AS search_sessions_created_at, search_sessions.completed_at AS search_sessions_completed_at 
+FROM search_sessions 
+WHERE search_sessions.id = $1::UUID
+SELECT search_sessions.id AS search_sessions_id, search_sessions.user_id AS search_sessions_user_id, search_sessions.rule_set_id AS search_sessions_rule_set_id, search_sessions.status AS search_sessions_status, search_sessions.query AS search_sessions_query, search_sessions.city AS search_sessions_city, search_sessions.places_fetched AS search_sessions_places_fetched, search_sessions.places_enriched AS search_sessions_places_enriched, search_sessions.places_scored AS search_sessions_places_scored, search_sessions.created_at AS search_sessions_created_at, search_sessions.completed_at AS search_sessions_completed_at 
+FROM search_sessions 
+WHERE search_sessions.id = $1::UUID
+2026-06-08 22:43:15,724 INFO sqlalchemy.engine.Engine [generated in 0.00014s] (UUID('da9c92c0-11a8-48b4-9f0a-7196e902d5c9'),)
+[generated in 0.00014s] (UUID('da9c92c0-11a8-48b4-9f0a-7196e902d5c9'),)
+2026-06-08 22:43:15,725 INFO sqlalchemy.engine.Engine ROLLBACK
+ROLLBACK
+{"method": "GET", "path": "/v1/scans/da9c92c0-11a8-48b4-9f0a-7196e902d5c9", "status_code": 404, "user_id": "be582a90-13e0-4a0b-8fb0-dbd15cf701d2", "duration_ms": 4, "event": "Request completed", "request_id": "ebed4de4-8573-49cb-85cd-7ad30ac7867d", "level": "info", "logger": "request", "timestamp": "2026-06-08T17:43:15.726289Z"}
+INFO:     127.0.0.1:45272 - "GET /v1/scans/da9c92c0-11a8-48b4-9f0a-7196e902d5c9 HTTP/1.1" 404 Not Found
+
+--- 1. Full Mock Scan End-to-End ---
+curl -X POST http://localhost:8000/v1/scans \
+  -H 'Authorization: Bearer <token>' \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "restaurants in Austin, TX", "city": "Austin", "mock_data_mode": true, "max_results": 20}'
+
+Polling GET /v1/scans/da9c92c0-11a8-48b4-9f0a-7196e902d5c9
+{
+  "detail": "Scan not found"
+}
+
+--- 2. Prove Scoring ---
+SELECT p.name, p.website, ls.normalized_score, ls.fired_rules FROM places p JOIN lead_scores ls ON p.id = ls.place_id WHERE p.user_id = 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2' ORDER BY ls.normalized_score DESC LIMIT 5;
+2026-06-08 22:43:15,728 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-06-08 22:43:15,730 INFO sqlalchemy.engine.Engine SELECT places.id, places.user_id, places.google_place_id, places.name, places.formatted_address, places.city, places.phone, places.website, places.rating, places.user_ratings_total, places.place_types, places.latitude, places.longitude, places.created_at, lead_scores.id AS id_1, lead_scores.place_id, lead_scores.rule_set_id, lead_scores.raw_score, lead_scores.normalized_score, lead_scores.fired_rules, lead_scores.created_at AS created_at_1 
+FROM places JOIN lead_scores ON places.id = lead_scores.place_id 
+WHERE places.user_id = $1::UUID ORDER BY lead_scores.normalized_score DESC 
+ LIMIT $2::INTEGER
+2026-06-08 22:43:15,730 INFO sqlalchemy.engine.Engine [generated in 0.00017s] (UUID('be582a90-13e0-4a0b-8fb0-dbd15cf701d2'), 5)
+2026-06-08 22:43:15,733 INFO sqlalchemy.engine.Engine ROLLBACK
+
+--- 3. Prove Enrichment Populated Signals ---
+SELECT p.name, p.website, er.has_contact_form, er.has_booking_link, er.cta_button_text, er.is_live FROM places p LEFT JOIN enrichment_results er ON p.id = er.place_id WHERE p.user_id = 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2' LIMIT 5;
+2026-06-08 22:43:15,734 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-06-08 22:43:15,735 INFO sqlalchemy.engine.Engine SELECT places.id, places.user_id, places.google_place_id, places.name, places.formatted_address, places.city, places.phone, places.website, places.rating, places.user_ratings_total, places.place_types, places.latitude, places.longitude, places.created_at, enrichment_results.id AS id_1, enrichment_results.place_id, enrichment_results.is_live, enrichment_results.http_status, enrichment_results.has_contact_form, enrichment_results.has_booking_link, enrichment_results.cta_button_text, enrichment_results.has_viewport_meta, enrichment_results.cms_detected, enrichment_results.success, enrichment_results.error_message, enrichment_results.emails_found, enrichment_results.social_links, enrichment_results.tech_stack, enrichment_results.created_at AS created_at_1 
+FROM places LEFT OUTER JOIN enrichment_results ON places.id = enrichment_results.place_id 
+WHERE places.user_id = $1::UUID 
+ LIMIT $2::INTEGER
+2026-06-08 22:43:15,736 INFO sqlalchemy.engine.Engine [generated in 0.00014s] (UUID('be582a90-13e0-4a0b-8fb0-dbd15cf701d2'), 5)
+2026-06-08 22:43:15,738 INFO sqlalchemy.engine.Engine ROLLBACK
+
+--- 4. Prove robots.txt Compliance ---
+2026-06-08 22:43:15,738 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-06-08 22:43:15,739 INFO sqlalchemy.engine.Engine SELECT places.id, places.user_id, places.google_place_id, places.name, places.formatted_address, places.city, places.phone, places.website, places.rating, places.user_ratings_total, places.place_types, places.latitude, places.longitude, places.created_at 
+FROM places 
+WHERE places.user_id = $1::UUID 
+ LIMIT $2::INTEGER
+2026-06-08 22:43:15,739 INFO sqlalchemy.engine.Engine [generated in 0.00012s] (UUID('be582a90-13e0-4a0b-8fb0-dbd15cf701d2'), 1)
+2026-06-08 22:43:15,740 INFO sqlalchemy.engine.Engine ROLLBACK
+{"method": "POST", "path": "/v1/suppression", "status_code": 422, "user_id": "be582a90-13e0-4a0b-8fb0-dbd15cf701d2", "duration_ms": 1, "event": "Request completed", "request_id": "bf8ca772-18bb-48c3-a3d3-8a04d5ae0ab9", "level": "info", "logger": "request", "timestamp": "2026-06-08T17:43:15.743844Z"}
+INFO:     127.0.0.1:45272 - "POST /v1/suppression HTTP/1.1" 422 Unprocessable Content
+2026-06-08 22:43:15,747 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+BEGIN (implicit)
+2026-06-08 22:43:15,750 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM (SELECT places.id AS id, places.user_id AS user_id, places.google_place_id AS google_place_id, places.name AS name, places.formatted_address AS formatted_address, places.city AS city, places.phone AS phone, places.website AS website, places.rating AS rating, places.user_ratings_total AS user_ratings_total, places.place_types AS place_types, places.latitude AS latitude, places.longitude AS longitude, places.created_at AS created_at 
+FROM places 
+WHERE places.user_id = $1::UUID AND (places.google_place_id NOT IN (SELECT suppression_entries.google_place_id 
+FROM suppression_entries 
+WHERE suppression_entries.user_id = $2::UUID))) AS anon_1
+SELECT count(*) AS count_1 
+FROM (SELECT places.id AS id, places.user_id AS user_id, places.google_place_id AS google_place_id, places.name AS name, places.formatted_address AS formatted_address, places.city AS city, places.phone AS phone, places.website AS website, places.rating AS rating, places.user_ratings_total AS user_ratings_total, places.place_types AS place_types, places.latitude AS latitude, places.longitude AS longitude, places.created_at AS created_at 
+FROM places 
+WHERE places.user_id = $1::UUID AND (places.google_place_id NOT IN (SELECT suppression_entries.google_place_id 
+FROM suppression_entries 
+WHERE suppression_entries.user_id = $2::UUID))) AS anon_1
+2026-06-08 22:43:15,750 INFO sqlalchemy.engine.Engine [generated in 0.00020s] ('be582a90-13e0-4a0b-8fb0-dbd15cf701d2', 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2')
+[generated in 0.00020s] ('be582a90-13e0-4a0b-8fb0-dbd15cf701d2', 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2')
+2026-06-08 22:43:15,755 INFO sqlalchemy.engine.Engine SELECT places.id, places.user_id, places.google_place_id, places.name, places.formatted_address, places.city, places.phone, places.website, places.rating, places.user_ratings_total, places.place_types, places.latitude, places.longitude, places.created_at 
+FROM places 
+WHERE places.user_id = $1::UUID AND (places.google_place_id NOT IN (SELECT suppression_entries.google_place_id 
+FROM suppression_entries 
+WHERE suppression_entries.user_id = $2::UUID)) 
+ LIMIT $3::INTEGER OFFSET $4::INTEGER
+SELECT places.id, places.user_id, places.google_place_id, places.name, places.formatted_address, places.city, places.phone, places.website, places.rating, places.user_ratings_total, places.place_types, places.latitude, places.longitude, places.created_at 
+FROM places 
+WHERE places.user_id = $1::UUID AND (places.google_place_id NOT IN (SELECT suppression_entries.google_place_id 
+FROM suppression_entries 
+WHERE suppression_entries.user_id = $2::UUID)) 
+ LIMIT $3::INTEGER OFFSET $4::INTEGER
+2026-06-08 22:43:15,755 INFO sqlalchemy.engine.Engine [generated in 0.00015s] ('be582a90-13e0-4a0b-8fb0-dbd15cf701d2', 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2', 20, 0)
+[generated in 0.00015s] ('be582a90-13e0-4a0b-8fb0-dbd15cf701d2', 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2', 20, 0)
+{"method": "GET", "path": "/v1/leads", "status_code": 200, "user_id": "be582a90-13e0-4a0b-8fb0-dbd15cf701d2", "duration_ms": 10, "event": "Request completed", "request_id": "bb368618-dd70-463d-87c8-1929558e4f09", "level": "info", "logger": "request", "timestamp": "2026-06-08T17:43:15.756823Z"}
+INFO:     127.0.0.1:45272 - "GET /v1/leads HTTP/1.1" 200 OK
+2026-06-08 22:43:15,757 INFO sqlalchemy.engine.Engine ROLLBACK
+ROLLBACK
+2026-06-08 22:43:15,760 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+BEGIN (implicit)
+2026-06-08 22:43:15,761 INFO sqlalchemy.engine.Engine SELECT rule_sets.id AS rule_sets_id, rule_sets.user_id AS rule_sets_user_id, rule_sets.name AS rule_sets_name, rule_sets.niche AS rule_sets_niche, rule_sets.is_default AS rule_sets_is_default, rule_sets.created_at AS rule_sets_created_at, rule_sets.updated_at AS rule_sets_updated_at 
+FROM rule_sets 
+WHERE rule_sets.id = $1::UUID
+SELECT rule_sets.id AS rule_sets_id, rule_sets.user_id AS rule_sets_user_id, rule_sets.name AS rule_sets_name, rule_sets.niche AS rule_sets_niche, rule_sets.is_default AS rule_sets_is_default, rule_sets.created_at AS rule_sets_created_at, rule_sets.updated_at AS rule_sets_updated_at 
+FROM rule_sets 
+WHERE rule_sets.id = $1::UUID
+2026-06-08 22:43:15,762 INFO sqlalchemy.engine.Engine [generated in 0.00013s] (UUID('a788d475-9b14-4f14-90b2-274031a3aed4'),)
+[generated in 0.00013s] (UUID('a788d475-9b14-4f14-90b2-274031a3aed4'),)
+2026-06-08 22:43:15,765 INFO sqlalchemy.engine.Engine SELECT rules.rule_set_id AS rules_rule_set_id, rules.id AS rules_id, rules.name AS rules_name, rules.type AS rules_type, rules.field AS rules_field, rules.operator AS rules_operator, rules.value AS rules_value, rules.weight AS rules_weight, rules.is_enabled AS rules_is_enabled, rules.created_at AS rules_created_at, rules.updated_at AS rules_updated_at 
+FROM rules 
+WHERE rules.rule_set_id IN ($1::UUID)
+SELECT rules.rule_set_id AS rules_rule_set_id, rules.id AS rules_id, rules.name AS rules_name, rules.type AS rules_type, rules.field AS rules_field, rules.operator AS rules_operator, rules.value AS rules_value, rules.weight AS rules_weight, rules.is_enabled AS rules_is_enabled, rules.created_at AS rules_created_at, rules.updated_at AS rules_updated_at 
+FROM rules 
+WHERE rules.rule_set_id IN ($1::UUID)
+2026-06-08 22:43:15,765 INFO sqlalchemy.engine.Engine [generated in 0.00019s] (UUID('a788d475-9b14-4f14-90b2-274031a3aed4'),)
+[generated in 0.00019s] (UUID('a788d475-9b14-4f14-90b2-274031a3aed4'),)
+2026-06-08 22:43:15,767 INFO sqlalchemy.engine.Engine ROLLBACK
+ROLLBACK
+{"method": "POST", "path": "/v1/rule-sets/a788d475-9b14-4f14-90b2-274031a3aed4/preview", "status_code": 404, "user_id": "be582a90-13e0-4a0b-8fb0-dbd15cf701d2", "duration_ms": 8, "event": "Request completed", "request_id": "6dc87c6d-0708-4071-bdc2-2b41b9b2a35e", "level": "info", "logger": "request", "timestamp": "2026-06-08T17:43:15.767879Z"}
+INFO:     127.0.0.1:45272 - "POST /v1/rule-sets/a788d475-9b14-4f14-90b2-274031a3aed4/preview HTTP/1.1" 404 Not Found
+
+--- 5. Prove Suppression Filter ---
+curl -X POST http://localhost:8000/v1/suppression -d '{"google_place_id": "mock_001", "reason": "not_interested"}'
+GET /v1/leads
+Leads total: 0, includes mock_001? False
+
+--- 6. Prove Rule Preview ---
+curl -X POST http://localhost:8000/v1/rule-sets/a788d475-9b14-4f14-90b2-274031a3aed4/preview
+{
+  "detail": "RuleSet not found"
+}
+
+--- 7. Prove CSV Export ---
+curl -X POST http://localhost:8000/v1/exports
+2026-06-08 22:43:15,769 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-06-08 22:43:15,770 INFO sqlalchemy.engine.Engine SELECT places.id 
+FROM places 
+WHERE places.user_id = $1::UUID 
+ LIMIT $2::INTEGER
+2026-06-08 22:43:15,770 INFO sqlalchemy.engine.Engine [generated in 0.00016s] (UUID('be582a90-13e0-4a0b-8fb0-dbd15cf701d2'), 3)
+2026-06-08 22:43:15,772 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-06-08 22:43:15,776 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+BEGIN (implicit)
+2026-06-08 22:43:15,777 INFO sqlalchemy.engine.Engine INSERT INTO audit_logs (id, user_id, action, details, created_at) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::JSONB, $5::TIMESTAMP WITHOUT TIME ZONE)
+INSERT INTO audit_logs (id, user_id, action, details, created_at) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::JSONB, $5::TIMESTAMP WITHOUT TIME ZONE)
+2026-06-08 22:43:15,777 INFO sqlalchemy.engine.Engine [cached since 0.09773s ago] (UUID('65c7c250-06f1-424d-a87d-1ad263521bbd'), 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2', 'export_created', '{"place_ids": "all"}', datetime.datetime(2026, 6, 8, 17, 43, 15, 776997))
+[cached since 0.09773s ago] (UUID('65c7c250-06f1-424d-a87d-1ad263521bbd'), 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2', 'export_created', '{"place_ids": "all"}', datetime.datetime(2026, 6, 8, 17, 43, 15, 776997))
+2026-06-08 22:43:15,779 INFO sqlalchemy.engine.Engine INSERT INTO export_jobs (id, user_id, status, file_url, created_at, completed_at) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::VARCHAR, $5::TIMESTAMP WITHOUT TIME ZONE, $6::TIMESTAMP WITHOUT TIME ZONE)
+INSERT INTO export_jobs (id, user_id, status, file_url, created_at, completed_at) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::VARCHAR, $5::TIMESTAMP WITHOUT TIME ZONE, $6::TIMESTAMP WITHOUT TIME ZONE)
+2026-06-08 22:43:15,779 INFO sqlalchemy.engine.Engine [generated in 0.00022s] (UUID('639586fd-8901-4afa-b5fb-63b04aa3ce65'), 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2', 'pending', None, datetime.datetime(2026, 6, 8, 17, 43, 15, 779285), None)
+[generated in 0.00022s] (UUID('639586fd-8901-4afa-b5fb-63b04aa3ce65'), 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2', 'pending', None, datetime.datetime(2026, 6, 8, 17, 43, 15, 779285), None)
+2026-06-08 22:43:15,781 INFO sqlalchemy.engine.Engine COMMIT
+COMMIT
+2026-06-08 22:43:15,782 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+BEGIN (implicit)
+2026-06-08 22:43:15,783 INFO sqlalchemy.engine.Engine SELECT export_jobs.id, export_jobs.user_id, export_jobs.status, export_jobs.file_url, export_jobs.filter_criteria, export_jobs.created_at, export_jobs.completed_at 
+FROM export_jobs 
+WHERE export_jobs.id = $1::UUID
+SELECT export_jobs.id, export_jobs.user_id, export_jobs.status, export_jobs.file_url, export_jobs.filter_criteria, export_jobs.created_at, export_jobs.completed_at 
+FROM export_jobs 
+WHERE export_jobs.id = $1::UUID
+2026-06-08 22:43:15,783 INFO sqlalchemy.engine.Engine [generated in 0.00015s] (UUID('639586fd-8901-4afa-b5fb-63b04aa3ce65'),)
+[generated in 0.00015s] (UUID('639586fd-8901-4afa-b5fb-63b04aa3ce65'),)
+{"method": "POST", "path": "/v1/exports", "status_code": 200, "user_id": "be582a90-13e0-4a0b-8fb0-dbd15cf701d2", "duration_ms": 10, "event": "Request completed", "request_id": "18b88e90-08cf-4eaa-839e-afd800e7761f", "level": "info", "logger": "request", "timestamp": "2026-06-08T17:43:15.785197Z"}
+INFO:     127.0.0.1:45272 - "POST /v1/exports HTTP/1.1" 200 OK
+2026-06-08 22:43:15,817 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+BEGIN (implicit)
+2026-06-08 22:43:15,818 INFO sqlalchemy.engine.Engine SELECT export_jobs.id AS export_jobs_id, export_jobs.user_id AS export_jobs_user_id, export_jobs.status AS export_jobs_status, export_jobs.file_url AS export_jobs_file_url, export_jobs.filter_criteria AS export_jobs_filter_criteria, export_jobs.created_at AS export_jobs_created_at, export_jobs.completed_at AS export_jobs_completed_at 
+FROM export_jobs 
+WHERE export_jobs.id = $1::UUID
+SELECT export_jobs.id AS export_jobs_id, export_jobs.user_id AS export_jobs_user_id, export_jobs.status AS export_jobs_status, export_jobs.file_url AS export_jobs_file_url, export_jobs.filter_criteria AS export_jobs_filter_criteria, export_jobs.created_at AS export_jobs_created_at, export_jobs.completed_at AS export_jobs_completed_at 
+FROM export_jobs 
+WHERE export_jobs.id = $1::UUID
+2026-06-08 22:43:15,818 INFO sqlalchemy.engine.Engine [generated in 0.00017s] (UUID('639586fd-8901-4afa-b5fb-63b04aa3ce65'),)
+[generated in 0.00017s] (UUID('639586fd-8901-4afa-b5fb-63b04aa3ce65'),)
+2026-06-08 22:43:15,822 INFO sqlalchemy.engine.Engine SELECT places.id, places.user_id, places.google_place_id, places.name, places.formatted_address, places.city, places.phone, places.website, places.rating, places.user_ratings_total, places.place_types, places.latitude, places.longitude, places.created_at 
+FROM places 
+WHERE places.user_id = $1::UUID
+SELECT places.id, places.user_id, places.google_place_id, places.name, places.formatted_address, places.city, places.phone, places.website, places.rating, places.user_ratings_total, places.place_types, places.latitude, places.longitude, places.created_at 
+FROM places 
+WHERE places.user_id = $1::UUID
+2026-06-08 22:43:15,822 INFO sqlalchemy.engine.Engine [generated in 0.00023s] ('be582a90-13e0-4a0b-8fb0-dbd15cf701d2',)
+[generated in 0.00023s] ('be582a90-13e0-4a0b-8fb0-dbd15cf701d2',)
+2026-06-08 22:43:15,825 INFO sqlalchemy.engine.Engine UPDATE export_jobs SET status=$1::VARCHAR, file_url=$2::VARCHAR WHERE export_jobs.id = $3::UUID
+UPDATE export_jobs SET status=$1::VARCHAR, file_url=$2::VARCHAR WHERE export_jobs.id = $3::UUID
+2026-06-08 22:43:15,825 INFO sqlalchemy.engine.Engine [generated in 0.00017s] ('completed', '/tmp/export_639586fd-8901-4afa-b5fb-63b04aa3ce65.csv', UUID('639586fd-8901-4afa-b5fb-63b04aa3ce65'))
+[generated in 0.00017s] ('completed', '/tmp/export_639586fd-8901-4afa-b5fb-63b04aa3ce65.csv', UUID('639586fd-8901-4afa-b5fb-63b04aa3ce65'))
+2026-06-08 22:43:15,827 INFO sqlalchemy.engine.Engine COMMIT
+COMMIT
+2026-06-08 22:43:15,828 INFO sqlalchemy.engine.Engine ROLLBACK
+ROLLBACK
+name,city,phone,website,score,fired_rules,google_maps_url
+
+
+--- 8. Prove Audit Logs ---
+SELECT action, created_at FROM audit_logs WHERE user_id = 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2' ORDER BY created_at DESC LIMIT 10;
+2026-06-08 22:43:16,790 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-06-08 22:43:16,792 INFO sqlalchemy.engine.Engine SELECT audit_logs.id, audit_logs.user_id, audit_logs.action, audit_logs.details, audit_logs.created_at 
+FROM audit_logs 
+WHERE audit_logs.user_id = $1::UUID ORDER BY audit_logs.created_at DESC 
+ LIMIT $2::INTEGER
+2026-06-08 22:43:16,792 INFO sqlalchemy.engine.Engine [generated in 0.00025s] (UUID('be582a90-13e0-4a0b-8fb0-dbd15cf701d2'), 10)
+Action: export_created, Created: 2026-06-08 17:43:15.776997
+Action: scan_started, Created: 2026-06-08 17:43:15.679512
+2026-06-08 22:43:16,795 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-06-08 22:43:16,803 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+BEGIN (implicit)
+2026-06-08 22:43:16,804 INFO sqlalchemy.engine.Engine SELECT rule_sets.id, rule_sets.user_id, rule_sets.name, rule_sets.niche, rule_sets.is_default, rule_sets.created_at, rule_sets.updated_at 
+FROM rule_sets 
+WHERE rule_sets.user_id = $1::UUID
+SELECT rule_sets.id, rule_sets.user_id, rule_sets.name, rule_sets.niche, rule_sets.is_default, rule_sets.created_at, rule_sets.updated_at 
+FROM rule_sets 
+WHERE rule_sets.user_id = $1::UUID
+2026-06-08 22:43:16,804 INFO sqlalchemy.engine.Engine [generated in 0.00025s] ('be582a90-13e0-4a0b-8fb0-dbd15cf701d2',)
+[generated in 0.00025s] ('be582a90-13e0-4a0b-8fb0-dbd15cf701d2',)
+2026-06-08 22:43:16,810 INFO sqlalchemy.engine.Engine SELECT rules.rule_set_id AS rules_rule_set_id, rules.id AS rules_id, rules.name AS rules_name, rules.type AS rules_type, rules.field AS rules_field, rules.operator AS rules_operator, rules.value AS rules_value, rules.weight AS rules_weight, rules.is_enabled AS rules_is_enabled, rules.created_at AS rules_created_at, rules.updated_at AS rules_updated_at 
+FROM rules 
+WHERE rules.rule_set_id IN ($1::UUID)
+SELECT rules.rule_set_id AS rules_rule_set_id, rules.id AS rules_id, rules.name AS rules_name, rules.type AS rules_type, rules.field AS rules_field, rules.operator AS rules_operator, rules.value AS rules_value, rules.weight AS rules_weight, rules.is_enabled AS rules_is_enabled, rules.created_at AS rules_created_at, rules.updated_at AS rules_updated_at 
+FROM rules 
+WHERE rules.rule_set_id IN ($1::UUID)
+2026-06-08 22:43:16,811 INFO sqlalchemy.engine.Engine [cached since 1.046s ago] (UUID('a788d475-9b14-4f14-90b2-274031a3aed4'),)
+[cached since 1.046s ago] (UUID('a788d475-9b14-4f14-90b2-274031a3aed4'),)
+{"method": "GET", "path": "/v1/rule-sets", "status_code": 200, "user_id": "be582a90-13e0-4a0b-8fb0-dbd15cf701d2", "duration_ms": 19, "event": "Request completed", "request_id": "5ed862a2-5b5c-45f5-b9f5-30ef3e46938c", "level": "info", "logger": "request", "timestamp": "2026-06-08T17:43:16.817306Z"}
+INFO:     127.0.0.1:45272 - "GET /v1/rule-sets HTTP/1.1" 200 OK
+2026-06-08 22:43:16,818 INFO sqlalchemy.engine.Engine ROLLBACK
+ROLLBACK
+
+--- 9. Prove Envelope ---
+GET /v1/leads keys: ['data', 'meta', 'errors']
+GET /v1/scans/{id} keys: ['detail']
+GET /v1/rule-sets keys: ['data', 'meta', 'errors']
