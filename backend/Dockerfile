@@ -14,5 +14,7 @@ RUN pip install -r requirements.txt
 # Copy application code
 COPY . .
 
-# Run uvicorn via gunicorn for production
-CMD ["gunicorn", "app.main:app", "-w", "4", "-k", "uvicorn.workers.UvicornWorker", "--bind", "0.0.0.0:8000", "--access-logfile", "-", "--error-logfile", "-"]
+RUN chmod +x start.sh
+
+# Run startup script
+CMD ["./start.sh"]
