@@ -32,6 +32,22 @@ export async function login(email, password) {
     return data;
 }
 
+export async function signUp(email, password) {
+    const { data, error } = await supabase.auth.signUp({
+        email: email,
+        password: password,
+    });
+    
+    if (error) {
+        throw error;
+    }
+    
+    if (data.session) {
+        window.location.href = '/index.html';
+    }
+    return data;
+}
+
 export async function logout() {
     const { error } = await supabase.auth.signOut();
     if (error) {

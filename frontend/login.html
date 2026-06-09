@@ -141,15 +141,20 @@
                 
                 <div id="errorMessage" class="error-message"></div>
                 
-                <button type="submit" id="submitBtn" class="btn-primary" style="margin-top: 8px;">
-                    Sign In
-                </button>
+                <div style="display: flex; gap: 12px; margin-top: 8px;">
+                    <button type="button" id="signUpBtn" class="btn-primary" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border);">
+                        Sign Up
+                    </button>
+                    <button type="submit" id="submitBtn" class="btn-primary">
+                        Sign In
+                    </button>
+                </div>
             </form>
         </div>
     </div>
 
     <script type="module">
-        import { login } from './js/auth.js';
+        import { login, signUp } from './js/auth.js';
 
         // PWA Registration
         if ('serviceWorker' in navigator) {
@@ -160,7 +165,49 @@
 
         const form = document.getElementById('loginForm');
         const submitBtn = document.getElementById('submitBtn');
+        const signUpBtn = document.getElementById('signUpBtn');
         const errorMessage = document.getElementById('errorMessage');
+        
+        signUpBtn.addEventListener('click', async () => {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            if (!email || !password) {
+                errorMessage.textContent = 'Please enter an email and password to sign up.';
+                errorMessage.style.display = 'block';
+                return;
+            }
+            
+            try {
+                signUpBtn.disabled = true;
+                submitBtn.disabled = true;
+                signUpBtn.textContent = 'Signing up...';
+                errorMessage.style.display = 'none';
+                
+                const data = await signUp(email, password);
+                
+                if (!data.session) {
+                    errorMessage.style.color = '#10b981';
+                    errorMessage.style.backgroundColor = 'rgba(16, 185, 129, 0.1)';
+                    errorMessage.style.borderColor = 'rgba(16, 185, 129, 0.2)';
+                    errorMessage.textContent = 'Account created! You can now click Sign In (or check your email if verification is required).';
+                    errorMessage.style.display = 'block';
+                    signUpBtn.textContent = 'Sign Up';
+                    signUpBtn.disabled = false;
+                    submitBtn.disabled = false;
+                }
+                
+            } catch (error) {
+                errorMessage.style.color = 'var(--error)';
+                errorMessage.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+                errorMessage.style.borderColor = 'rgba(239, 68, 68, 0.2)';
+                errorMessage.textContent = error.message || 'Error signing up.';
+                errorMessage.style.display = 'block';
+                signUpBtn.disabled = false;
+                submitBtn.disabled = false;
+                signUpBtn.textContent = 'Sign Up';
+            }
+        });
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
