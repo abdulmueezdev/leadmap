@@ -73,3 +73,4 @@ Automated map scraping and lead scoring engine. LeadMap consists of a lightweigh
 
 ### Final Setup
 Add your new Vercel production URL to the `CORS_ORIGINS` variable in your Railway dashboard to allow cross-origin requests.
+
