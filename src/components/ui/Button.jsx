@@ -4,6 +4,7 @@ const Button = React.forwardRef(({
   className = '', 
   variant = 'primary', 
   size = 'default', 
+  style = {},
   children, 
   ...props 
 }, ref) => {
@@ -57,6 +58,7 @@ const Button = React.forwardRef(({
     ...baseStyle,
     ...variants[variant],
     ...sizes[size],
+    ...style
   };
 
   return (

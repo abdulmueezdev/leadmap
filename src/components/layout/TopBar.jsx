@@ -1,8 +1,17 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Bell, Clock, HelpCircle } from 'lucide-react';
-import Input from '../ui/Input';
+import { useAuth } from '../../hooks/useAuth';
 
 const TopBar = () => {
+  const navigate = useNavigate();
+  const { signOut } = useAuth();
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/login');
+  };
+
   return (
     <div style={{
       display: 'flex',
@@ -35,7 +44,9 @@ const TopBar = () => {
         <Bell size={24} color="var(--black)" cursor="pointer" />
         <Clock size={24} color="var(--black)" cursor="pointer" />
         <HelpCircle size={24} color="var(--black)" cursor="pointer" />
-        <button style={{
+        <button 
+          onClick={handleSignOut}
+          style={{
           backgroundColor: 'var(--white)',
           border: 'var(--border-red)',
           color: 'var(--red)',

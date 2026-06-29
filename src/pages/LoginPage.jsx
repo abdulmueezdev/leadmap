@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Input from '../components/ui/Input';
 import { Mail, Lock } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
@@ -13,10 +14,19 @@ const LoginPage = () => {
   const [buttonText, setButtonText] = useState('ENTER');
 
   const navigate = useNavigate();
+  const { signIn, signUp } = useAuth();
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (password.length < 3) {
+    let result;
+    
+    if (isSignIn) {
+      result = await signIn(email, password);
+    } else {
+      result = await signUp(email, password);
+    }
+
+    if (result.error) {
       setIsError(true);
       setButtonText('TRY AGAIN');
       setTimeout(() => {
@@ -26,8 +36,6 @@ const LoginPage = () => {
       return;
     }
     
-    console.log("Mock logging in with:", email, password);
-    localStorage.setItem('leadmap_mock_auth', 'mock-token');
     navigate('/');
   };
 
