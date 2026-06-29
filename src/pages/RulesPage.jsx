@@ -111,7 +111,7 @@ const RuleCard = ({ rule, onUpdateWeight, onToggle }) => {
             position: 'absolute',
             top: '6px',
             left: 0,
-            width: \`\${rule.weight}%\`,
+            width: `${rule.weight}%`,
             height: '4px',
             backgroundColor: rule.enabled ? 'var(--gold)' : 'var(--gray-light)',
             zIndex: 1
@@ -124,7 +124,7 @@ const RuleCard = ({ rule, onUpdateWeight, onToggle }) => {
             value={rule.weight}
             disabled={!rule.enabled}
             onChange={(e) => onUpdateWeight(rule.id, parseInt(e.target.value, 10))}
-            className={\`brutalist-slider-\${rule.id}\`}
+            className={`brutalist-slider-${rule.id}`}
           />
         </div>
         <span style={{ fontFamily: 'var(--font-body)', fontSize: '11px', color: 'var(--gray-mid)' }}>Max: 100</span>

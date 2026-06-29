@@ -96,7 +96,7 @@ const SuppressionPage = () => {
     setUnsuppressing(prev => new Set([...prev, item.id]));
     setTimeout(() => {
       unsuppress(item.id);
-      setToastMessage(\`\${item.businessName} restored to leads.\`);
+      setToastMessage(`${item.businessName} restored to leads.`);
       setUnsuppressing(prev => {
         const next = new Set(prev);
         next.delete(item.id);
@@ -113,7 +113,7 @@ const SuppressionPage = () => {
     const count = data.length;
     clearAll();
     setIsModalOpen(false);
-    setToastMessage(\`All suppressions cleared. \${count} leads restored.\`);
+    setToastMessage(`All suppressions cleared. ${count} leads restored.`);
   };
 
   return (
@@ -127,7 +127,7 @@ const SuppressionPage = () => {
             SUPPRESSION LIST
           </h1>
           <p style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-mid)', marginTop: '4px', marginBottom: 0 }}>
-            {isLoading ? 'Loading...' : \`\${data.length} businesses excluded from future scans.\`}
+            {isLoading ? 'Loading...' : `${data.length} businesses excluded from future scans.`}
           </p>
         </div>
         {!isLoading && data.length > 0 && (
@@ -243,7 +243,7 @@ const SuppressionPage = () => {
         onClose={() => setIsModalOpen(false)}
         onConfirm={confirmClearAll}
         title="CLEAR ALL SUPPRESSIONS?"
-        body={\`This will restore all \${data.length} suppressed businesses to your leads list. They will reappear in future scans and table views.\`}
+        body={`This will restore all ${data.length} suppressed businesses to your leads list. They will reappear in future scans and table views.`}
       />
 
     </div>

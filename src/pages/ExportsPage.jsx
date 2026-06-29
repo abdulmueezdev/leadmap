@@ -146,7 +146,7 @@ const ExportsPage = () => {
     setIsRequesting(true);
     requestExport(scoreFilter, scanFilter, includeDrafts).then((id) => {
       setIsRequesting(false);
-      setToastMessage(\`Export job #\${id} requested.\`);
+      setToastMessage(`Export job #${id} requested.`);
       setScoreFilter('All Scores');
       setScanFilter('All Scans');
       setIncludeDrafts(true);
@@ -154,7 +154,7 @@ const ExportsPage = () => {
   };
 
   const handleDownload = (id) => {
-    setToastMessage(\`Export #\${id} downloaded.\`);
+    setToastMessage(`Export #${id} downloaded.`);
   };
 
   return (
@@ -269,7 +269,7 @@ const ExportsPage = () => {
                     Export #{exp.id}
                   </div>
                   <div style={{ fontFamily: 'var(--font-body)', fontSize: '13px', color: 'var(--gray-mid)', margin: '4px 0' }}>
-                    {exp.filter} {exp.scan !== 'All Scans' && \`or \${exp.scan}\`}
+                    {exp.filter} {exp.scan !== 'All Scans' && `or ${exp.scan}`}
                   </div>
                   <div style={{ fontFamily: 'var(--font-body)', fontSize: '12px', color: 'var(--gray-mid)' }}>
                     {formatDate(exp.date)}

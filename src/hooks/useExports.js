@@ -36,7 +36,7 @@ export const useExports = () => {
             const since = exp.pendingSince || Date.now();
             if (Date.now() - since >= 15000) {
               changed = true;
-              setToastMessage(\`Export #\${exp.id} is ready for download.\`);
+              setToastMessage(`Export #${exp.id} is ready for download.`);
               return { ...exp, status: 'READY' };
             }
           }
