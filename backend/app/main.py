@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.logging import setup_logging, RequestLoggingMiddleware
@@ -8,7 +8,9 @@ from app.api.v1 import settings as settings_api, scans, leads, rule_sets, suppre
 import uuid
 import random
 import time
+from typing import Optional
 from pydantic import BaseModel
+from fastapi import Response
 
 # Initialize structlog
 setup_logging(settings.LOG_LEVEL)
@@ -134,6 +136,116 @@ def cancel_scan(job_id: str):
         _jobs[job_id]["status"] = "cancelled"
         return {"status": "cancelled"}
     return {"status": "not_found"}
+
+MOCK_LEADS = [
+    {
+        "id": "lead-0",
+        "name": "Acme Roofing Co.",
+        "city": "Chicago, IL",
+        "rating": 3.8,
+        "review_count": 14,
+        "phone": "+1-312-555-0192",
+        "email": None,
+        "website": None,
+        "address": "123 N Michigan Ave, Chicago, IL 60601",
+        "social": {"facebook": True, "linkedin": False, "instagram": False, "yelp": True},
+        "tech_stack": [],
+        "score": 87,
+        "signals": ["No Website", "Low Rating", "Low Reviews"],
+        "score_breakdown": [
+            {"rule": "No Website", "points": 40},
+            {"rule": "Rating < 4.0", "points": 25},
+            {"rule": "Low Review Count", "points": 22},
+        ],
+    },
+    {
+        "id": "lead-1",
+        "name": "Windy City Plumbers",
+        "city": "Chicago, IL",
+        "rating": 4.5,
+        "review_count": 42,
+        "phone": "+1-312-555-9988",
+        "email": "info@windycityplumbers.com",
+        "website": "https://windycityplumbers.com",
+        "address": "456 W Randolph St, Chicago, IL 60606",
+        "social": {"facebook": False, "linkedin": True, "instagram": True, "yelp": False},
+        "tech_stack": ["WordPress", "Google Analytics"],
+        "score": 45,
+        "signals": ["No Facebook", "No Yelp"],
+        "score_breakdown": [
+            {"rule": "No Facebook Profile", "points": 20},
+            {"rule": "No Yelp Profile", "points": 25},
+        ],
+    }
+]
+
+@app.get("/api/leads")
+def get_leads(
+    response: Response,
+    score_min: Optional[int] = None,
+    score_max: Optional[int] = None,
+    signal: Optional[str] = None,
+    scan_id: Optional[str] = None,
+    search: Optional[str] = None,
+    page: int = 1,
+    limit: int = 50,
+):
+    leads_list = MOCK_LEADS.copy()
+    
+    if search:
+        leads_list = [l for l in leads_list if search.lower() in l["name"].lower() or search.lower() in l["city"].lower()]
+    if score_min is not None:
+        leads_list = [l for l in leads_list if l["score"] >= score_min]
+    if score_max is not None:
+        leads_list = [l for l in leads_list if l["score"] <= score_max]
+    if signal:
+        leads_list = [l for l in leads_list if signal in l["signals"]]
+    if scan_id:
+        pass
+    
+    total = len(leads_list)
+    start = (page - 1) * limit
+    end = start + limit
+    
+    response.headers["X-Total-Count"] = str(total)
+    response.headers["Access-Control-Expose-Headers"] = "X-Total-Count"
+    
+    return {
+        "leads": leads_list[start:end],
+        "total": total,
+        "page": page,
+        "limit": limit,
+    }
+
+@app.get("/api/leads/{lead_id}")
+def get_lead(lead_id: str):
+    for lead in MOCK_LEADS:
+        if lead["id"] == lead_id:
+            return lead
+    raise HTTPException(status_code=404, detail={"error": {"code": "not_found", "message": "Lead not found"}})
+
+@app.post("/api/leads/{lead_id}/generate-email")
+def generate_email(lead_id: str):
+    lead = next((l for l in MOCK_LEADS if l["id"] == lead_id), None)
+    if not lead:
+        raise HTTPException(status_code=404, detail={"error": {"code": "not_found", "message": "Lead not found"}})
+    
+    return {
+        "draft": {
+            "subject": f"Help {lead['name']} get found online",
+            "body": f"Hi,\n\nI came across {lead['name']} while researching businesses in {lead['city']}, and noticed you don't currently have a website...\n\nI'd love to help you build a professional online presence that attracts more customers.\n\nBest,\n[Your Name]"
+        }
+    }
+
+class SuppressionRequest(BaseModel):
+    lead_id: str
+    business_name: str
+
+@app.post("/api/suppression")
+def suppress_lead(data: SuppressionRequest):
+    if not data.lead_id:
+        raise HTTPException(status_code=400, detail={"error": {"code": "bad_request", "message": "lead_id is required"}})
+    return {"id": data.lead_id, "status": "suppressed"}
 
 # Include routers
 app.include_router(settings_api.router, prefix="/v1")
