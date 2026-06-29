@@ -1,0 +1,47 @@
+:root {
+  /* Colors — derived from Stitch output */
+  --white: #FFFFFF;
+  --black: #0A0A0A;
+  --red: #E84040;
+  --red-dim: rgba(232, 64, 64, 0.12);
+  --gold: #F5B000;
+  --gold-dim: rgba(245, 176, 0, 0.12);
+  --green: #22C55E;
+  --green-dim: rgba(34, 197, 94, 0.12);
+  --gray-light: #F4F4F4;
+  --gray-mid: #8B8B8B;
+  --gray-dark: #2A2A2A;
+
+  /* Score thresholds */
+  --score-high-color: var(--red);
+  --score-high-bg: var(--red-dim);
+  --score-mid-color: var(--gold);
+  --score-mid-bg: var(--gold-dim);
+  --score-low-color: var(--green);
+  --score-low-bg: var(--green-dim);
+
+  /* Borders — brutalist thick borders are the design signature */
+  --border: 2px solid var(--black);
+  --border-red: 2px solid var(--red);
+  --border-gold: 2px solid var(--gold);
+
+  /* Typography */
+  --font-display: 'Barlow Condensed', sans-serif;
+  --font-ui: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+
+  /* Spacing — 4px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Radius — minimal, brutalist */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-none: 0px;
+}
