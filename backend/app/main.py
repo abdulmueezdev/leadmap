@@ -247,6 +247,77 @@ def suppress_lead(data: SuppressionRequest):
         raise HTTPException(status_code=400, detail={"error": {"code": "bad_request", "message": "lead_id is required"}})
     return {"id": data.lead_id, "status": "suppressed"}
 
+@app.get("/api/suppression")
+def get_suppressions():
+    return {
+        "suppressions": [
+            { "id": "1", "business_name": "MOCK SUPPRESSED LEAD 1", "city": "Austin, TX", "date_suppressed": time.time() * 1000, "reason": "User suppressed" }
+        ]
+    }
+
+@app.delete("/api/suppression/{suppression_id}")
+def unsuppress_lead(suppression_id: str):
+    return {"status": "unsuppressed"}
+
+@app.delete("/api/suppression")
+def clear_suppressions():
+    return {"status": "cleared", "count": 1}
+
+@app.get("/api/rules")
+def get_rules():
+    return {
+        "rules": [
+            { "id": "rule_no_website", "name": "NO WEBSITE", "description": "Fires when a business has no website URL on record.", "type": "boolean", "defaultPoints": 40, "points": 40, "enabled": True },
+            { "id": "rule_rating_sub_4", "name": "RATING < 4.0", "description": "Fires when average rating is below 4 stars.", "type": "boolean", "defaultPoints": 25, "points": 25, "enabled": True },
+            { "id": "rule_low_reviews", "name": "LOW REVIEW COUNT", "description": "Fires when business has fewer than 10 reviews.", "type": "boolean", "defaultPoints": 20, "points": 20, "enabled": True },
+            { "id": "rule_no_facebook", "name": "NO FACEBOOK PROFILE", "description": "Fires when Facebook link is absent.", "type": "boolean", "defaultPoints": 15, "points": 15, "enabled": False }
+        ]
+    }
+
+@app.post("/api/rules")
+def save_rules(data: dict):
+    return {"status": "saved"}
+
+@app.get("/api/settings")
+def get_settings():
+    return {
+        "account": {
+            "display_name": "Abdulmueez",
+            "email": "abdulmueez@example.com"
+        },
+        "scan_defaults": {
+            "default_limit": "50",
+            "auto_enrich": True
+        },
+        "outreach": {
+            "sender_name": "Abdulmueez",
+            "signature": "LeadMap User"
+        }
+    }
+
+@app.patch("/api/settings")
+def update_settings(data: dict):
+    return {"status": "saved"}
+
+@app.post("/api/exports")
+def request_export(data: dict):
+    job_id = str(uuid.uuid4())
+    return {"job_id": job_id, "status": "pending"}
+
+@app.get("/api/exports")
+def get_exports():
+    return {
+        "exports": [
+            { "id": "export-1", "date": time.time() * 1000, "filters": "Score ≥ 75", "status": "READY", "rows": 12 },
+            { "id": "export-2", "date": (time.time() - 3600) * 1000, "filters": "All Scores", "status": "FAILED", "rows": 0 }
+        ]
+    }
+
+@app.get("/api/exports/{export_id}/download")
+def download_export(export_id: str):
+    csv_content = "business_name,city,score\nAcme Roofing Co.,Chicago IL,87\n"
+    return Response(content=csv_content, media_type="text/csv")
+
 # Include routers
 app.include_router(settings_api.router, prefix="/v1")
 app.include_router(scans.router, prefix="/v1/scans", tags=["Scans"])
