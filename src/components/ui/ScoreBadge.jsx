@@ -1,63 +1,43 @@
 import React from 'react';
 
-const ScoreBadge = ({ score, large = false }) => {
+const ScoreBadge = ({ score }) => {
   const isHigh = score >= 75;
-  const isMid = score >= 40 && score < 75;
+  const color = isHigh ? 'var(--green)' : (score >= 50 ? 'var(--gold)' : 'var(--red)');
   
-  const variant = isHigh ? 'high' : isMid ? 'mid' : 'low';
-  const labels = { high: 'HIGH', mid: 'MED', low: 'LOW' };
-  
-  const variantStyles = {
-    high: {
-      color: 'var(--red)',
-      backgroundColor: 'var(--red-dim)',
-      border: 'var(--border-red)',
-    },
-    mid: {
-      color: 'var(--gold)',
-      backgroundColor: 'var(--gold-dim)',
-      border: 'var(--border-gold)',
-    },
-    low: {
-      color: 'var(--green)',
-      backgroundColor: 'var(--green-dim)',
-      border: '2px solid var(--green)',
-    }
-  };
-
-  const containerStyle = {
-    display: 'inline-flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: large ? '12px 24px' : '6px 12px',
-    borderRadius: 'var(--radius-none)',
-    ...variantStyles[variant]
-  };
-
   return (
-    <div 
-      className={`score-badge ${isHigh ? 'score-badge--high' : ''}`}
-      style={containerStyle}
-      data-testid="score-badge"
-    >
-      <span style={{
-        fontFamily: 'var(--font-display)',
-        fontSize: large ? '36px' : '20px',
-        fontWeight: 'bold',
-        lineHeight: 1
-      }}>
-        {score}
-      </span>
-      <span style={{
-        fontFamily: 'var(--font-ui)',
-        fontSize: large ? '14px' : '10px',
-        fontWeight: '600',
-        letterSpacing: '0.05em',
-        marginTop: '2px'
-      }}>
-        {labels[variant]}
-      </span>
+    <div style={{
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      width: '32px',
+      height: '32px',
+      backgroundColor: 'var(--white)',
+      border: `2px solid ${color}`,
+      color: 'var(--black)',
+      fontFamily: 'var(--font-heading)',
+      fontSize: '16px',
+      fontWeight: 'bold',
+      position: 'relative',
+    }}>
+      {isHigh && (
+        <div style={{
+          position: 'absolute',
+          inset: '-4px',
+          border: `2px solid ${color}`,
+          animation: 'pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          zIndex: 0
+        }}>
+          <style>
+            {`
+              @keyframes pulse-ring {
+                0% { transform: scale(1); opacity: 1; }
+                100% { transform: scale(1.5); opacity: 0; }
+              }
+            `}
+          </style>
+        </div>
+      )}
+      <span style={{ position: 'relative', zIndex: 1 }}>{score}</span>
     </div>
   );
 };
