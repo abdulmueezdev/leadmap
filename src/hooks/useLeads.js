@@ -34,3 +34,53 @@ export const useLeads = (searchQuery) => {
 
   return { data, isLoading };
 };
+
+const MOCK_LEAD_DETAIL = {
+  id: 'lead-0',
+  name: 'Acme Roofing Co.',
+  city: 'Chicago',
+  state: 'IL',
+  rating: 3.8,
+  reviewCount: 14,
+  phone: '+1-312-555-0192',
+  email: 'Not found',
+  website: 'Not found',
+  address: '123 Fake St, Chicago, IL 60601',
+  social: {
+    facebook: true,
+    linkedin: false,
+    instagram: false,
+    yelp: true
+  },
+  techStack: [],
+  score: 87,
+  signals: ['No Website', 'Low Rating', 'Low Reviews'],
+  scoreBreakdown: [
+    { rule: 'NO WEBSITE', points: 40 },
+    { rule: 'RATING < 4.0', points: 25 },
+    { rule: 'LOW REVIEW COUNT', points: 22 }
+  ],
+  draft: null
+};
+
+export const useLeadDetail = (id) => {
+  const [data, setData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    setIsLoading(true);
+    const timer = setTimeout(() => {
+      // For mock purposes, if id === 'error', return null to test error state
+      if (id === 'error') {
+        setData(null);
+      } else {
+        setData({ ...MOCK_LEAD_DETAIL, id });
+      }
+      setIsLoading(false);
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [id]);
+
+  return { data, isLoading };
+};

@@ -1,21 +1,26 @@
 import React from 'react';
 
-const ScoreBadge = ({ score }) => {
+const ScoreBadge = ({ score, size = 'default' }) => {
   const isHigh = score >= 75;
   const color = isHigh ? 'var(--green)' : (score >= 50 ? 'var(--gold)' : 'var(--red)');
   
+  const isLg = size === 'lg';
+  const width = isLg ? '64px' : '32px';
+  const height = isLg ? '48px' : '32px';
+  const fontSize = isLg ? '22px' : '16px';
+
   return (
     <div style={{
       display: 'inline-flex',
       alignItems: 'center',
       justifyContent: 'center',
-      width: '32px',
-      height: '32px',
+      width,
+      height,
       backgroundColor: 'var(--white)',
       border: `2px solid ${color}`,
       color: 'var(--black)',
       fontFamily: 'var(--font-heading)',
-      fontSize: '16px',
+      fontSize,
       fontWeight: 'bold',
       position: 'relative',
     }}>
