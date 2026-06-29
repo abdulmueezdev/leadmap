@@ -47,3 +47,8 @@ app.include_router(suppression.router, prefix="/v1/suppression", tags=["Suppress
 app.include_router(campaigns.router, prefix="/v1/campaigns", tags=["Campaigns"])
 app.include_router(exports.router, prefix="/v1/exports", tags=["Exports"])
 
+if __name__ == "__main__":
+    import uvicorn
+    import os
+    port = int(os.environ.get("PORT", 8000))
+    uvicorn.run(app, host="0.0.0.0", port=port)
