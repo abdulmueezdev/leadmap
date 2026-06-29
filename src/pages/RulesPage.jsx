@@ -125,6 +125,12 @@ const RuleCard = ({ rule, onUpdateWeight, onToggle }) => {
             disabled={!rule.enabled}
             onChange={(e) => onUpdateWeight(rule.id, parseInt(e.target.value, 10))}
             className={`brutalist-slider-${rule.id}`}
+            role="slider"
+            aria-valuenow={rule.weight}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`${rule.name} point weight`}
+            aria-disabled={!rule.enabled}
           />
         </div>
         <span style={{ fontFamily: 'var(--font-body)', fontSize: '11px', color: 'var(--gray-mid)' }}>Max: 100</span>

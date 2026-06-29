@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Check, X, Star, Phone, ArrowLeft } from 'lucide-react';
 import { useLeadDetail, useGenerateEmail } from '../hooks/useLeads';
@@ -31,13 +31,63 @@ const SkeletonBox = ({ height, width = '100%', mb = '0' }) => (
 );
 
 const Modal = ({ isOpen, onClose, onConfirm, title, body, isPending }) => {
+  const modalRef = useRef(null);
+  const previousFocusRef = useRef(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      previousFocusRef.current = document.activeElement;
+      
+      const focusableElements = modalRef.current?.querySelectorAll(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusableElements && focusableElements.length > 0) {
+        focusableElements[0].focus();
+      }
+      
+      const handleKeyDown = (e) => {
+        if (e.key === 'Escape') {
+          onClose();
+        }
+        if (e.key === 'Tab') {
+          const firstElement = focusableElements[0];
+          const lastElement = focusableElements[focusableElements.length - 1];
+          if (e.shiftKey) {
+            if (document.activeElement === firstElement) {
+              lastElement.focus();
+              e.preventDefault();
+            }
+          } else {
+            if (document.activeElement === lastElement) {
+              firstElement.focus();
+              e.preventDefault();
+            }
+          }
+        }
+      };
+      
+      document.addEventListener('keydown', handleKeyDown);
+      return () => {
+        document.removeEventListener('keydown', handleKeyDown);
+        if (previousFocusRef.current) {
+          previousFocusRef.current.focus();
+        }
+      };
+    }
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
   return (
     <div style={{
       position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)', 
       display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '24px'
     }}>
-      <div style={{ backgroundColor: 'var(--white)', border: 'var(--border)', padding: '28px', maxWidth: '400px', width: '100%' }}>
+      <div 
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        style={{ backgroundColor: 'var(--white)', border: 'var(--border)', padding: '28px', maxWidth: '400px', width: '100%' }}
+      >
         <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 'bold' }}>{title}</h2>
         <p style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-mid)', marginTop: '8px', marginBottom: '24px', lineHeight: 1.5 }}>
           {body}

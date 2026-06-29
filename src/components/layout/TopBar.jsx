@@ -56,9 +56,15 @@ const TopBar = ({ showMockBadge }) => {
         </div>
       )}
       <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-        <Bell size={24} color="var(--black)" cursor="pointer" />
-        <Clock size={24} color="var(--black)" cursor="pointer" />
-        <HelpCircle size={24} color="var(--black)" cursor="pointer" />
+        <button aria-label="Notifications" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>
+          <Bell size={24} color="var(--black)" />
+        </button>
+        <button aria-label="Activity history" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>
+          <Clock size={24} color="var(--black)" />
+        </button>
+        <button aria-label="Help" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>
+          <HelpCircle size={24} color="var(--black)" />
+        </button>
         <button 
           onClick={handleSignOut}
           style={{

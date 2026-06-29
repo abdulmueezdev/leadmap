@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSettings, useUpdateSettings } from '../hooks/useSettings';
 import { api } from '../lib/api';
@@ -120,9 +120,12 @@ const Textarea = ({ value, onChange, placeholder }) => (
   />
 );
 
-const Toggle = ({ enabled, onToggle }) => (
+const Toggle = ({ enabled, onToggle, 'aria-label': ariaLabel }) => (
   <button
     type="button"
+    role="switch"
+    aria-checked={enabled}
+    aria-label={ariaLabel}
     onClick={onToggle}
     style={{
       width: '40px',
@@ -175,6 +178,51 @@ const Toast = ({ message, onClose }) => {
 };
 
 const Modal = ({ isOpen, onClose, children }) => {
+  const modalRef = useRef(null);
+  const previousFocusRef = useRef(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      previousFocusRef.current = document.activeElement;
+      
+      const focusableElements = modalRef.current?.querySelectorAll(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusableElements && focusableElements.length > 0) {
+        focusableElements[0].focus();
+      }
+      
+      const handleKeyDown = (e) => {
+        if (e.key === 'Escape') {
+          onClose();
+        }
+        if (e.key === 'Tab') {
+          const firstElement = focusableElements[0];
+          const lastElement = focusableElements[focusableElements.length - 1];
+          if (e.shiftKey) {
+            if (document.activeElement === firstElement) {
+              lastElement.focus();
+              e.preventDefault();
+            }
+          } else {
+            if (document.activeElement === lastElement) {
+              firstElement.focus();
+              e.preventDefault();
+            }
+          }
+        }
+      };
+      
+      document.addEventListener('keydown', handleKeyDown);
+      return () => {
+        document.removeEventListener('keydown', handleKeyDown);
+        if (previousFocusRef.current) {
+          previousFocusRef.current.focus();
+        }
+      };
+    }
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
   return (
     <div style={{
@@ -182,10 +230,15 @@ const Modal = ({ isOpen, onClose, children }) => {
       display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
       padding: '24px'
     }}>
-      <div style={{
-        backgroundColor: 'var(--white)', border: 'var(--border)', padding: '28px',
-        maxWidth: '420px', width: '100%'
-      }}>
+      <div 
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        style={{
+          backgroundColor: 'var(--white)', border: 'var(--border)', padding: '28px',
+          maxWidth: '420px', width: '100%'
+        }}
+      >
         {children}
       </div>
     </div>
@@ -365,7 +418,7 @@ const SettingsPage = () => {
         </div>
         <div>
           <FormLabel>MOCK DATA MODE</FormLabel>
-          <Toggle enabled={mockDataMode} onToggle={() => setMockDataMode(!mockDataMode)} />
+          <Toggle enabled={mockDataMode} onToggle={() => setMockDataMode(!mockDataMode)} aria-label="Mock Data Mode" />
           <FormNote>When enabled, all scans use synthetic data instead of live Google Places API.</FormNote>
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
