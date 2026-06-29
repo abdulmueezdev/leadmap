@@ -1,11 +1,36 @@
 import React, { useEffect, useState } from 'react';
-import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useNavigate } from 'react-router-dom';
-import { useDashboard } from '../hooks/useDashboard';
+import { useDashboardStats, useEmailVelocity, useConversionMass } from '../hooks/useDashboard';
 import TopBar from '../components/layout/TopBar';
 import Button from '../components/ui/Button';
+import EmailVelocityChart from '../components/charts/EmailVelocityChart';
+import ConversionMassChart from '../components/charts/ConversionMassChart';
 
-const AnimatedNumber = ({ end, duration = 1000 }) => {
+const MOCK_STATS = {
+  emailsGenerated: 84,
+  emailsCopied: 61,
+  leadsSuppressed: 38,
+  exportsCreated: 7
+};
+
+const MOCK_VELOCITY = [
+  {"date": "2025-06-01", "emails": 12},
+  {"date": "2025-06-02", "emails": 15},
+  {"date": "2025-06-03", "emails": 10},
+  {"date": "2025-06-04", "emails": 22},
+  {"date": "2025-06-05", "emails": 18},
+  {"date": "2025-06-06", "emails": 30},
+  {"date": "2025-06-07", "emails": 25},
+];
+
+const MOCK_MASS = [
+  {"category": "Restaurants", "discovered": 45, "scored": 32},
+  {"category": "Roofing", "discovered": 67, "scored": 51},
+  {"category": "Plumbers", "discovered": 54, "scored": 40},
+  {"category": "Lawyers", "discovered": 23, "scored": 18},
+];
+
+const AnimatedNumber = ({ end, duration = 800 }) => {
   const [count, setCount] = useState(0);
 
   useEffect(() => {
@@ -88,7 +113,7 @@ const KPICard = ({ title, value, variant = 'default' }) => {
         color: valueColor,
         zIndex: 1
       }}>
-        <AnimatedNumber end={value} />
+        {value !== undefined ? <AnimatedNumber end={value} /> : '-'}
       </div>
     </div>
   );
@@ -113,13 +138,54 @@ const SkeletonCard = ({ height = '140px' }) => (
   </div>
 );
 
+const DataError = ({ onRetry }) => (
+  <div style={{
+    border: '2px solid var(--red)',
+    backgroundColor: 'var(--white)',
+    padding: '16px',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '12px',
+    height: '100%'
+  }}>
+    <div style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: '500', color: 'var(--red)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+      DATA UNAVAILABLE
+    </div>
+    <button onClick={onRetry} style={{
+      background: 'none', border: '1px solid var(--black)', padding: '4px 12px', fontFamily: 'var(--font-ui)', fontSize: '10px', fontWeight: 'bold', cursor: 'pointer', textTransform: 'uppercase'
+    }}>
+      RETRY
+    </button>
+  </div>
+);
+
 const DashboardPage = () => {
-  const { data, isLoading } = useDashboard();
   const navigate = useNavigate();
+  const [days, setDays] = useState(30);
+
+  const { data: statsData, isLoading: statsLoading, isError: statsError, refetch: refetchStats } = useDashboardStats();
+  const { data: velocityData, isLoading: velocityLoading, isError: velocityError, refetch: refetchVelocity } = useEmailVelocity(days);
+  const { data: massData, isLoading: massLoading, isError: massError, refetch: refetchMass } = useConversionMass();
+
+  const stats = statsError ? MOCK_STATS : statsData;
+  const velocity = velocityError ? MOCK_VELOCITY : velocityData;
+  const mass = massError ? MOCK_MASS : massData;
+
+  const isAnyError = statsError || velocityError || massError;
+
+  const handleDaysChange = (e) => {
+    const val = e.target.value;
+    if (val === 'Last 7 Days') setDays(7);
+    else if (val === 'Last 30 Days') setDays(30);
+    else if (val === 'Last 90 Days') setDays(90);
+    else if (val === 'All Time') setDays(365);
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
-      <TopBar />
+      <TopBar showMockBadge={isAnyError} />
       
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '48px', textTransform: 'uppercase', margin: 0, lineHeight: 1 }}>
@@ -127,7 +193,7 @@ const DashboardPage = () => {
         </h1>
         <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
           <select 
-            onChange={(e) => console.log('Fetch data for:', e.target.value)}
+            onChange={handleDaysChange}
             defaultValue="Last 30 Days"
             style={{
               height: '44px',
@@ -156,7 +222,7 @@ const DashboardPage = () => {
 
       {/* KPI Grid */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '24px' }}>
-        {isLoading ? (
+        {statsLoading ? (
           <>
             <SkeletonCard />
             <SkeletonCard />
@@ -165,10 +231,10 @@ const DashboardPage = () => {
           </>
         ) : (
           <>
-            <KPICard title="Emails Generated" value={data.kpis.emailsGenerated} variant="default" />
-            <KPICard title="Emails Copied" value={data.kpis.emailsCopied} variant="red" />
-            <KPICard title="Leads Suppressed" value={data.kpis.leadsSuppressed} variant="red-accent" />
-            <KPICard title="Exports Created" value={data.kpis.exportsCreated} variant="green" />
+            <KPICard title="Emails Generated" value={stats?.emailsGenerated} variant="default" />
+            <KPICard title="Emails Copied" value={stats?.emailsCopied} variant="red" />
+            <KPICard title="Leads Suppressed" value={stats?.leadsSuppressed} variant="red-accent" />
+            <KPICard title="Exports Created" value={stats?.exportsCreated} variant="green" />
           </>
         )}
       </div>
@@ -187,29 +253,12 @@ const DashboardPage = () => {
           <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', textTransform: 'uppercase', margin: 0 }}>
             Email Velocity
           </h2>
-          {isLoading ? (
+          {velocityLoading ? (
             <SkeletonCard height="300px" />
+          ) : velocityError && !velocity ? (
+            <div style={{ height: '300px' }}><DataError onRetry={refetchVelocity} /></div>
           ) : (
-            <div style={{ height: '300px', width: '100%' }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data.emailVelocity} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorVelocity" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--red)" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="var(--red)" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--gray-light)" />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontFamily: 'var(--font-ui)', fontSize: 12, fill: 'var(--gray-dark)' }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontFamily: 'var(--font-ui)', fontSize: 12, fill: 'var(--gray-dark)' }} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: 'var(--white)', border: 'var(--border)', borderRadius: 0, fontFamily: 'var(--font-ui)' }}
-                    itemStyle={{ color: 'var(--red)', fontWeight: 'bold' }}
-                  />
-                  <Area type="monotone" dataKey="velocity" stroke="var(--red)" strokeWidth={3} fillOpacity={1} fill="url(#colorVelocity)" activeDot={{ r: 6, fill: 'var(--green)', stroke: 'var(--white)', strokeWidth: 2 }} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+            <EmailVelocityChart data={velocity} />
           )}
         </div>
 
@@ -225,23 +274,12 @@ const DashboardPage = () => {
           <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', textTransform: 'uppercase', margin: 0 }}>
             Conversion Mass
           </h2>
-          {isLoading ? (
+          {massLoading ? (
             <SkeletonCard height="300px" />
+          ) : massError && !mass ? (
+            <div style={{ height: '300px' }}><DataError onRetry={refetchMass} /></div>
           ) : (
-            <div style={{ height: '300px', width: '100%' }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.conversionMass} layout="vertical" margin={{ top: 10, right: 30, left: 20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--gray-light)" />
-                  <XAxis type="number" axisLine={false} tickLine={false} tick={{ fontFamily: 'var(--font-ui)', fontSize: 12, fill: 'var(--gray-dark)' }} />
-                  <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontFamily: 'var(--font-ui)', fontSize: 12, fill: 'var(--black)', fontWeight: 'bold' }} width={80} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: 'var(--white)', border: 'var(--border)', borderRadius: 0, fontFamily: 'var(--font-ui)' }}
-                    cursor={{ fill: 'var(--gray-light)' }}
-                  />
-                  <Bar dataKey="mass" fill="var(--black)" barSize={24} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <ConversionMassChart data={mass} />
           )}
         </div>
       </div>

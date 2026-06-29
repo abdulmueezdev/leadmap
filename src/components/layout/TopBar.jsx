@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, Clock, HelpCircle } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 
-const TopBar = () => {
+const TopBar = ({ showMockBadge }) => {
   const navigate = useNavigate();
   const { signOut } = useAuth();
 
@@ -40,6 +40,21 @@ const TopBar = () => {
           onBlur={(e) => { e.target.style.outline = 'none'; }}
         />
       </div>
+      {showMockBadge && (
+        <div style={{
+          backgroundColor: 'var(--gray-light)',
+          color: 'var(--red)',
+          border: '1px solid var(--red)',
+          fontFamily: 'var(--font-ui)',
+          fontSize: '10px',
+          fontWeight: 'bold',
+          padding: '4px 8px',
+          letterSpacing: '0.05em',
+          textTransform: 'uppercase'
+        }}>
+          LIVE DATA UNAVAILABLE — SHOWING MOCK
+        </div>
+      )}
       <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
         <Bell size={24} color="var(--black)" cursor="pointer" />
         <Clock size={24} color="var(--black)" cursor="pointer" />
