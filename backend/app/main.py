@@ -38,6 +38,36 @@ async def health_check():
     """Returns 200 OK if the API is running."""
     return {"status": "ok"}
 
+@app.get("/api/dashboard/stats")
+def dashboard_stats():
+    return {
+        "emailsGenerated": 84,
+        "emailsCopied": 61,
+        "leadsSuppressed": 38,
+        "exportsCreated": 7
+    }
+
+@app.get("/api/dashboard/email-velocity")
+def email_velocity(days: int = 30):
+    return [
+        {"name": "2025-06-01", "velocity": 12},
+        {"name": "2025-06-02", "velocity": 15},
+        {"name": "2025-06-03", "velocity": 10},
+        {"name": "2025-06-04", "velocity": 22},
+        {"name": "2025-06-05", "velocity": 18},
+        {"name": "2025-06-06", "velocity": 30},
+        {"name": "2025-06-07", "velocity": 25},
+    ]
+
+@app.get("/api/dashboard/conversion-mass")
+def conversion_mass():
+    return [
+        {"name": "Restaurants", "mass": 45},
+        {"name": "Roofing", "mass": 67},
+        {"name": "Plumbers", "mass": 54},
+        {"name": "Lawyers", "mass": 23},
+    ]
+
 # Include routers
 app.include_router(settings_api.router, prefix="/v1")
 app.include_router(scans.router, prefix="/v1/scans", tags=["Scans"])
