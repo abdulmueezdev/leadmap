@@ -5,6 +5,10 @@ from app.core.config import settings
 from app.core.logging import setup_logging, RequestLoggingMiddleware
 from app.core.auth import SupabaseAuthMiddleware
 from app.api.v1 import settings as settings_api, scans, leads, rule_sets, suppression, campaigns, exports
+import uuid
+import random
+import time
+from pydantic import BaseModel
 
 # Initialize structlog
 setup_logging(settings.LOG_LEVEL)
@@ -67,6 +71,69 @@ def conversion_mass():
         {"name": "Plumbers", "mass": 54},
         {"name": "Lawyers", "mass": 23},
     ]
+
+_jobs = {}
+
+class ScanRequest(BaseModel):
+    niche: str
+    city: str
+    useMockData: bool = False
+
+@app.post("/api/scan")
+def start_scan(req: ScanRequest):
+    job_id = str(uuid.uuid4())
+    _jobs[job_id] = {
+        "status": "gathering",
+        "stage": 1,
+        "progress": 0,
+        "found": 0,
+        "message": "Gathering businesses...",
+        "created_at": time.time(),
+    }
+    return {"jobId": job_id}
+
+@app.get("/api/scan/{job_id}/progress")
+def scan_progress(job_id: str):
+    job = _jobs.get(job_id)
+    if not job:
+        return {"status": "failed", "message": "Job not found"}
+    
+    if job.get("status") == "cancelled":
+        return job
+
+    # Simulate progression
+    elapsed = time.time() - job["created_at"]
+    if elapsed < 5:
+        job["status"] = "gathering"
+        job["stage"] = 1
+        job["progress"] = min(int((elapsed / 5) * 100), 100)
+        job["found"] = random.randint(10, 30)
+        job["message"] = "Gathering businesses..."
+    elif elapsed < 10:
+        job["status"] = "enriching"
+        job["stage"] = 2
+        job["progress"] = min(int(((elapsed - 5) / 5) * 100), 100)
+        job["message"] = "Enriching profiles..."
+    elif elapsed < 15:
+        job["status"] = "scoring"
+        job["stage"] = 3
+        job["progress"] = min(int(((elapsed - 10) / 5) * 100), 100)
+        job["message"] = "Scoring leads..."
+    else:
+        job["status"] = "complete"
+        job["stage"] = 3
+        job["progress"] = 100
+        job["found"] = random.randint(20, 50)
+        job["message"] = "Scan complete"
+    
+    return job
+
+@app.post("/api/scan/{job_id}/cancel")
+def cancel_scan(job_id: str):
+    if job_id in _jobs:
+        _jobs[job_id]["status"] = "cancelled"
+        return {"status": "cancelled"}
+    return {"status": "not_found"}
 
 # Include routers
 app.include_router(settings_api.router, prefix="/v1")
