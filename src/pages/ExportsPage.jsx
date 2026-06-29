@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Download, Check } from 'lucide-react';
-import { useExports } from '../hooks/useExports';
+import { useExports, useRequestExport, useDownloadExport } from '../hooks/useExports';
 import Button from '../components/ui/Button';
 
 const formatDate = (isoString) => {
@@ -135,26 +135,39 @@ const SkeletonRow = () => (
 );
 
 const ExportsPage = () => {
-  const { exportsList, isLoading, requestExport, retryExport, toastMessage, setToastMessage } = useExports();
+  const { data, isLoading } = useExports();
+  const requestExport = useRequestExport();
+  const downloadExport = useDownloadExport();
+  
+  const exportsList = data?.exports || [];
   
   const [scoreFilter, setScoreFilter] = useState('All Scores');
   const [scanFilter, setScanFilter] = useState('All Scans');
   const [includeDrafts, setIncludeDrafts] = useState(true);
-  const [isRequesting, setIsRequesting] = useState(false);
+  const [toastMessage, setToastMessage] = useState(null);
 
   const handleRequest = () => {
-    setIsRequesting(true);
-    requestExport(scoreFilter, scanFilter, includeDrafts).then((id) => {
-      setIsRequesting(false);
-      setToastMessage(`Export job #${id} requested.`);
-      setScoreFilter('All Scores');
-      setScanFilter('All Scans');
-      setIncludeDrafts(true);
+    requestExport.mutate({ scoreFilter, scanFilter, includeDrafts }, {
+      onSuccess: (res) => {
+        setToastMessage(`Export job #${res.job_id || res.jobId} requested.`);
+        setScoreFilter('All Scores');
+        setScanFilter('All Scans');
+        setIncludeDrafts(true);
+      }
     });
   };
 
   const handleDownload = (id) => {
-    setToastMessage(`Export #${id} downloaded.`);
+    setToastMessage(`Export #${id} downloading...`);
+    downloadExport.mutate(id);
+  };
+  
+  const handleRetry = (exp) => {
+    requestExport.mutate({ scoreFilter: exp.filters, scanFilter: exp.scan || 'All Scans', includeDrafts: true }, {
+      onSuccess: (res) => {
+        setToastMessage(`Export job #${res.job_id || res.jobId} requested (Retry).`);
+      }
+    });
   };
 
   return (
@@ -208,7 +221,7 @@ const ExportsPage = () => {
 
           <button 
             onClick={handleRequest}
-            disabled={isRequesting}
+            disabled={requestExport.isPending}
             style={{
               backgroundColor: 'var(--red)',
               color: 'var(--white)',
@@ -218,15 +231,15 @@ const ExportsPage = () => {
               textTransform: 'uppercase',
               padding: '12px 24px',
               border: 'var(--border)',
-              cursor: isRequesting ? 'not-allowed' : 'pointer',
+              cursor: requestExport.isPending ? 'not-allowed' : 'pointer',
               marginTop: '8px',
               width: '100%',
               transition: 'all 0.2s'
             }}
-            onMouseEnter={(e) => !isRequesting && (e.target.style.filter = 'brightness(1.1)')}
-            onMouseLeave={(e) => !isRequesting && (e.target.style.filter = 'brightness(1)')}
+            onMouseEnter={(e) => !requestExport.isPending && (e.target.style.filter = 'brightness(1.1)')}
+            onMouseLeave={(e) => !requestExport.isPending && (e.target.style.filter = 'brightness(1)')}
           >
-            {isRequesting ? 'REQUESTING...' : 'REQUEST EXPORT'}
+            {requestExport.isPending ? 'REQUESTING...' : 'REQUEST EXPORT'}
           </button>
         </div>
       </div>
@@ -304,7 +317,7 @@ const ExportsPage = () => {
                   )}
                   {exp.status === 'FAILED' && (
                     <button 
-                      onClick={() => retryExport(exp.id)}
+                      onClick={() => handleRetry(exp)}
                       style={{
                         backgroundColor: 'transparent',
                         color: 'var(--red)',

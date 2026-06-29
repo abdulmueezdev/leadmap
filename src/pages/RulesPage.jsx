@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useRules } from '../hooks/useRules';
+import { useRules, useSaveRules } from '../hooks/useRules';
 import { useLeads } from '../hooks/useLeads';
 import Button from '../components/ui/Button';
 
@@ -246,22 +246,57 @@ const PreviewTable = ({ rules, leads }) => {
 };
 
 const RulesPage = () => {
-  const { rules, isLoading, updateRuleWeight, toggleRule, resetRules } = useRules();
-  const { data: leads, isLoading: leadsLoading } = useLeads(''); // mock leads
-  const [isSaving, setIsSaving] = useState(false);
+  const { data: fetchedRules, isLoading, isError, refetch } = useRules();
+  const saveRules = useSaveRules();
+  
+  const [localRules, setLocalRules] = useState([]);
+  const [toastMessage, setToastMessage] = useState(null);
 
-  const handleSave = () => {
-    setIsSaving(true);
-    setTimeout(() => {
-      setIsSaving(false);
-      alert('Rules saved successfully.');
-    }, 400);
+  useEffect(() => {
+    if (fetchedRules) {
+      setLocalRules(fetchedRules);
+    }
+  }, [fetchedRules]);
+
+  const { data: leadsData, isLoading: leadsLoading } = useLeads({}); 
+  const leads = leadsData?.leads || [];
+
+  const updateRuleWeight = (id, weight) => {
+    setLocalRules(prev => prev.map(r => r.id === id ? { ...r, weight, points: weight } : r));
   };
 
-  const enabledCount = rules.filter(r => r.enabled).length;
+  const toggleRule = (id) => {
+    setLocalRules(prev => prev.map(r => r.id === id ? { ...r, enabled: !r.enabled } : r));
+  };
+
+  const resetRules = () => {
+    if (fetchedRules) setLocalRules(fetchedRules);
+  };
+
+  const handleSave = () => {
+    saveRules.mutate(localRules, {
+      onSuccess: () => {
+        setToastMessage('Rules saved successfully.');
+        setTimeout(() => setToastMessage(null), 3000);
+      }
+    });
+  };
+
+  const enabledCount = localRules.filter(r => r.enabled).length;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100vh - 48px)', position: 'relative', paddingBottom: '100px' }}>
+      
+      {toastMessage && (
+        <div style={{
+          position: 'fixed', bottom: '100px', left: '50%', transform: 'translateX(-50%)',
+          backgroundColor: 'var(--green)', color: 'var(--white)', padding: '12px 24px',
+          fontFamily: 'var(--font-ui)', fontSize: '14px', fontWeight: 'bold', zIndex: 2000,
+          border: 'var(--border)', boxShadow: 'var(--shadow)'
+        }}>
+          {toastMessage}
+        </div>
+      )}
       
       <header style={{ marginBottom: '32px' }}>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', fontWeight: '800', textTransform: 'uppercase', margin: 0, color: 'var(--black)' }}>
@@ -279,11 +314,15 @@ const RulesPage = () => {
             <SkeletonCard />
             <SkeletonCard />
           </>
+        ) : isError ? (
+          <div style={{ color: 'var(--red)', padding: '24px', border: 'var(--border)', backgroundColor: 'var(--white)' }}>
+            Failed to load rules.
+          </div>
         ) : (
-          rules.map(rule => (
+          localRules.map(rule => (
             <RuleCard 
               key={rule.id} 
-              rule={rule} 
+              rule={{ ...rule, weight: rule.weight ?? rule.points }} 
               onUpdateWeight={updateRuleWeight} 
               onToggle={toggleRule} 
             />
@@ -292,7 +331,7 @@ const RulesPage = () => {
       </div>
 
       {!isLoading && !leadsLoading && (
-        <PreviewTable rules={rules} leads={leads} />
+        <PreviewTable rules={localRules} leads={leads} />
       )}
 
       {/* Save Footer */}
@@ -316,8 +355,8 @@ const RulesPage = () => {
           <Button variant="ghost" onClick={resetRules}>
             RESET TO DEFAULTS
           </Button>
-          <Button variant="primary" onClick={handleSave} disabled={isSaving}>
-            {isSaving ? 'SAVING...' : 'SAVE RULE CHANGES'}
+          <Button variant="primary" onClick={handleSave} disabled={saveRules.isPending}>
+            {saveRules.isPending ? 'SAVING...' : 'SAVE RULE CHANGES'}
           </Button>
         </div>
       </div>

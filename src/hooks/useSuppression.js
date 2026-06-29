@@ -1,5 +1,49 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+
+export const useSuppressionList = () => {
+  return useQuery({
+    queryKey: ['suppression'],
+    queryFn: async () => {
+      const res = await api.get('/api/suppression');
+      // map backend snake_case to frontend camelCase
+      return res.data.suppressions.map(s => ({
+        ...s,
+        businessName: s.business_name,
+        dateSuppressed: s.date_suppressed
+      }));
+    },
+    staleTime: 60 * 1000,
+  });
+};
+
+export const useUnsuppressLead = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id) => {
+      const res = await api.delete(`/api/suppression/${id}`);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['suppression'] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+    },
+  });
+};
+
+export const useClearAllSuppressions = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await api.delete('/api/suppression');
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['suppression'] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+    },
+  });
+};
 
 export const useSuppressLead = () => {
   const queryClient = useQueryClient();
@@ -12,21 +56,7 @@ export const useSuppressLead = () => {
     onSuccess: () => {
       // Invalidate leads cache so suppressed lead disappears
       queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['suppression'] });
     },
   });
-};
-
-import { useState } from 'react';
-
-// Mock hook restored for SuppressionPage.jsx since backend GET for suppressions isn't wired yet
-export const useSuppression = () => {
-  const [data, setData] = useState([
-    { id: '1', businessName: 'MOCK SUPPRESSED LEAD 1', city: 'Austin, TX', dateSuppressed: new Date().toISOString(), reason: 'User suppressed' }
-  ]);
-  const isLoading = false;
-  
-  const unsuppress = (id) => setData(prev => prev.filter(x => x.id !== id));
-  const clearAll = () => setData([]);
-  
-  return { data, isLoading, unsuppress, clearAll };
 };

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import { useSuppression } from '../hooks/useSuppression';
+import { useSuppressionList, useUnsuppressLead, useClearAllSuppressions } from '../hooks/useSuppression';
 import Button from '../components/ui/Button';
 
 const formatDate = (isoString) => {
@@ -87,22 +87,33 @@ const SkeletonTable = () => (
 );
 
 const SuppressionPage = () => {
-  const { data, isLoading, unsuppress, clearAll } = useSuppression();
+  const { data = [], isLoading, isError } = useSuppressionList();
+  const unsuppressLead = useUnsuppressLead();
+  const clearAllSuppressions = useClearAllSuppressions();
+  
   const [unsuppressing, setUnsuppressing] = useState(new Set());
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
   const handleUnsuppress = (item) => {
     setUnsuppressing(prev => new Set([...prev, item.id]));
-    setTimeout(() => {
-      unsuppress(item.id);
-      setToastMessage(`${item.businessName} restored to leads.`);
-      setUnsuppressing(prev => {
-        const next = new Set(prev);
-        next.delete(item.id);
-        return next;
-      });
-    }, 300);
+    unsuppressLead.mutate(item.id, {
+      onSuccess: () => {
+        setToastMessage(`${item.businessName} restored to leads.`);
+        setUnsuppressing(prev => {
+          const next = new Set(prev);
+          next.delete(item.id);
+          return next;
+        });
+      },
+      onError: () => {
+        setUnsuppressing(prev => {
+          const next = new Set(prev);
+          next.delete(item.id);
+          return next;
+        });
+      }
+    });
   };
 
   const handleClearAll = () => {
@@ -110,10 +121,12 @@ const SuppressionPage = () => {
   };
 
   const confirmClearAll = () => {
-    const count = data.length;
-    clearAll();
-    setIsModalOpen(false);
-    setToastMessage(`All suppressions cleared. ${count} leads restored.`);
+    clearAllSuppressions.mutate(undefined, {
+      onSuccess: (res) => {
+        setIsModalOpen(false);
+        setToastMessage(`All suppressions cleared. ${res.count || data.length} leads restored.`);
+      }
+    });
   };
 
   return (
@@ -139,6 +152,10 @@ const SuppressionPage = () => {
 
       {isLoading ? (
         <SkeletonTable />
+      ) : isError ? (
+        <div style={{ padding: '64px', textAlign: 'center', color: 'var(--red)', border: 'var(--border)', backgroundColor: 'var(--white)' }}>
+          Failed to load suppressions.
+        </div>
       ) : data.length === 0 ? (
         <div style={{ padding: '64px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
           <ShieldCheck size={48} color="var(--gray-mid)" />
