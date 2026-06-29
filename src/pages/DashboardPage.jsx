@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { useNavigate } from 'react-router-dom';
 import { useDashboard } from '../hooks/useDashboard';
+import TopBar from '../components/layout/TopBar';
+import Button from '../components/ui/Button';
 
 const AnimatedNumber = ({ end, duration = 1000 }) => {
   const [count, setCount] = useState(0);
@@ -14,9 +17,7 @@ const AnimatedNumber = ({ end, duration = 1000 }) => {
       const progress = timestamp - startTime;
       const percentage = Math.min(progress / duration, 1);
       
-      // Easing out function
       const easeOutQuart = 1 - Math.pow(1 - percentage, 4);
-      
       setCount(Math.floor(end * easeOutQuart));
 
       if (progress < duration) {
@@ -31,34 +32,67 @@ const AnimatedNumber = ({ end, duration = 1000 }) => {
   return <span>{count}</span>;
 };
 
-const KPICard = ({ title, value }) => (
-  <div style={{
-    backgroundColor: 'var(--white)',
-    border: 'var(--border)',
-    padding: '24px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '16px'
-  }}>
-    <h3 style={{
-      fontFamily: 'var(--font-ui)',
-      fontSize: '12px',
-      color: 'var(--gray-dark)',
-      textTransform: 'uppercase',
-      letterSpacing: '0.05em',
-      fontWeight: '600'
-    }}>{title}</h3>
+const KPICard = ({ title, value, variant = 'default' }) => {
+  let bgColor = 'var(--white)';
+  let titleColor = 'var(--gray-dark)';
+  let valueColor = 'var(--black)';
+  let accentStyles = {};
+
+  if (variant === 'red') {
+    bgColor = 'var(--red)';
+    titleColor = 'rgba(255, 255, 255, 0.8)';
+    valueColor = 'var(--white)';
+  } else if (variant === 'green') {
+    bgColor = 'var(--green)';
+    titleColor = 'var(--black)';
+    valueColor = 'var(--black)';
+  } else if (variant === 'red-accent') {
+    valueColor = 'var(--red)';
+    accentStyles = {
+      position: 'absolute',
+      width: '100%',
+      height: '50%',
+      bottom: 0,
+      left: 0,
+      backgroundColor: 'rgba(232, 64, 64, 0.1)',
+      zIndex: 0
+    };
+  }
+
+  return (
     <div style={{
-      fontFamily: 'var(--font-heading)',
-      fontSize: '48px',
-      fontWeight: 'bold',
-      lineHeight: 1,
-      color: 'var(--red)'
+      backgroundColor: bgColor,
+      border: 'var(--border)',
+      padding: '24px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '16px',
+      position: 'relative',
+      overflow: 'hidden'
     }}>
-      <AnimatedNumber end={value} />
+      {variant === 'red-accent' && <div style={accentStyles} />}
+      <h3 style={{
+        fontFamily: 'var(--font-ui)',
+        fontSize: '12px',
+        color: titleColor,
+        textTransform: 'uppercase',
+        letterSpacing: '0.05em',
+        fontWeight: '600',
+        zIndex: 1
+      }}>{title}</h3>
+      <div style={{
+        fontFamily: 'var(--font-heading)',
+        fontSize: '48px',
+        fontWeight: 'bold',
+        lineHeight: 1,
+        color: valueColor,
+        zIndex: 1
+      }}>
+        <AnimatedNumber end={value} />
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const SkeletonCard = ({ height = '140px' }) => (
   <div style={{
@@ -81,13 +115,43 @@ const SkeletonCard = ({ height = '140px' }) => (
 
 const DashboardPage = () => {
   const { data, isLoading } = useDashboard();
+  const navigate = useNavigate();
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
-      <header>
-        <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '48px', textTransform: 'uppercase' }}>
+      <TopBar />
+      
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
+        <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '48px', textTransform: 'uppercase', margin: 0, lineHeight: 1 }}>
           PIPELINE KINETICS
         </h1>
+        <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+          <select 
+            onChange={(e) => console.log('Fetch data for:', e.target.value)}
+            defaultValue="Last 30 Days"
+            style={{
+              height: '44px',
+              backgroundColor: 'var(--white)',
+              border: 'var(--border)',
+              borderRadius: 0,
+              padding: '0 16px',
+              fontFamily: 'var(--font-ui)',
+              fontSize: '12px',
+              fontWeight: 'bold',
+              textTransform: 'uppercase',
+              outline: 'none',
+              cursor: 'pointer'
+            }}
+          >
+            <option>Last 7 Days</option>
+            <option>Last 30 Days</option>
+            <option>Last 90 Days</option>
+            <option>All Time</option>
+          </select>
+          <Button variant="outline" onClick={() => navigate('/exports')} style={{ height: '44px' }}>
+            EXPORT REPORT
+          </Button>
+        </div>
       </header>
 
       {/* KPI Grid */}
@@ -101,10 +165,10 @@ const DashboardPage = () => {
           </>
         ) : (
           <>
-            <KPICard title="Emails Generated" value={data.kpis.emailsGenerated} />
-            <KPICard title="Emails Copied" value={data.kpis.emailsCopied} />
-            <KPICard title="Leads Suppressed" value={data.kpis.leadsSuppressed} />
-            <KPICard title="Exports Created" value={data.kpis.exportsCreated} />
+            <KPICard title="Emails Generated" value={data.kpis.emailsGenerated} variant="default" />
+            <KPICard title="Emails Copied" value={data.kpis.emailsCopied} variant="red" />
+            <KPICard title="Leads Suppressed" value={data.kpis.leadsSuppressed} variant="red-accent" />
+            <KPICard title="Exports Created" value={data.kpis.exportsCreated} variant="green" />
           </>
         )}
       </div>
@@ -120,7 +184,7 @@ const DashboardPage = () => {
           flexDirection: 'column',
           gap: '24px'
         }}>
-          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', textTransform: 'uppercase' }}>
+          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', textTransform: 'uppercase', margin: 0 }}>
             Email Velocity
           </h2>
           {isLoading ? (
@@ -158,7 +222,7 @@ const DashboardPage = () => {
           flexDirection: 'column',
           gap: '24px'
         }}>
-          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', textTransform: 'uppercase' }}>
+          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', textTransform: 'uppercase', margin: 0 }}>
             Conversion Mass
           </h2>
           {isLoading ? (

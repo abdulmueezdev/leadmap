@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Search, Download, MoreHorizontal, AlertCircle, Compass } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { Search, Download, MoreHorizontal, Compass } from 'lucide-react';
 import { useLeads } from '../hooks/useLeads';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -94,7 +94,7 @@ const LeadsPage = () => {
       )}
 
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '48px', textTransform: 'uppercase' }}>
+        <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '48px', textTransform: 'uppercase', margin: 0, lineHeight: 1 }}>
           LEAD INTELLIGENCE
         </h1>
       </header>
@@ -106,7 +106,10 @@ const LeadsPage = () => {
         backgroundColor: 'var(--white)', 
         padding: '16px', 
         border: 'var(--border)',
-        alignItems: 'flex-end'
+        alignItems: 'flex-end',
+        position: 'sticky',
+        top: 0,
+        zIndex: 50
       }}>
         <div style={{ flex: 1 }}>
           <Input 
@@ -163,7 +166,7 @@ const LeadsPage = () => {
               font-family: var(--font-body); font-size: 14px;
             }
             tr:nth-child(even) { background-color: #FAFAFA; }
-            tr:hover { background-color: #F0F0F0; cursor: pointer; }
+            tr:hover { background-color: var(--gray-light); }
             .suppressing td {
               padding-top: 0; padding-bottom: 0; height: 0; opacity: 0;
               transition: all 0.3s ease-out;
@@ -191,12 +194,12 @@ const LeadsPage = () => {
                     onChange={toggleSelectAll} 
                   />
                 </th>
-                <th>Score</th>
                 <th>Business Name</th>
                 <th>City</th>
+                <th>Rating</th>
+                <th>Reviews</th>
+                <th>Score</th>
                 <th>Signals</th>
-                <th>Scan Source</th>
-                <th>Date</th>
                 <th style={{ width: '60px', textAlign: 'center' }}>Actions</th>
               </tr>
             </thead>
@@ -208,17 +211,24 @@ const LeadsPage = () => {
                       type="checkbox" 
                       checked={selectedIds.has(lead.id)} 
                       onChange={() => toggleSelect(lead.id)}
-                      onClick={(e) => e.stopPropagation()}
                     />
                   </td>
                   <td>
-                    <div style={{ transition: 'all 0.3s', overflow: 'hidden', display: 'flex', alignItems: 'center', height: suppressing.has(lead.id) ? 0 : '100%' }}>
-                      <ScoreBadge score={lead.score} />
-                    </div>
-                  </td>
-                  <td style={{ fontWeight: 'bold' }}>
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
-                      {lead.name}
+                      <Link 
+                        to={`/leads/${lead.id}`}
+                        style={{ 
+                          fontFamily: 'var(--font-body)', 
+                          fontSize: '14px', 
+                          fontWeight: '500', 
+                          color: 'var(--black)',
+                          textDecoration: 'none'
+                        }}
+                        onMouseEnter={(e) => e.target.style.textDecoration = 'underline'}
+                        onMouseLeave={(e) => e.target.style.textDecoration = 'none'}
+                      >
+                        {lead.name}
+                      </Link>
                     </div>
                   </td>
                   <td>
@@ -226,37 +236,56 @@ const LeadsPage = () => {
                       {lead.city}
                     </div>
                   </td>
+                  <td style={{ 
+                    fontFamily: 'var(--font-body)', 
+                    fontSize: '14px',
+                    color: lead.rating < 4.0 ? 'var(--gold)' : 'var(--black)'
+                  }}>
+                    <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
+                      {lead.rating} ★
+                    </div>
+                  </td>
+                  <td style={{ 
+                    fontFamily: 'var(--font-heading)', 
+                    fontSize: '14px',
+                    fontWeight: 'bold'
+                  }}>
+                    <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
+                      {lead.reviews}
+                    </div>
+                  </td>
+                  <td>
+                    <div style={{ transition: 'all 0.3s', overflow: 'hidden', display: 'flex', alignItems: 'center', height: suppressing.has(lead.id) ? 0 : '100%' }}>
+                      <ScoreBadge score={lead.score} />
+                    </div>
+                  </td>
                   <td>
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
                       <SignalChip signals={lead.signals} />
-                    </div>
-                  </td>
-                  <td style={{ fontFamily: 'var(--font-ui)', fontSize: '12px' }}>
-                    <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
-                      {lead.scan}
-                    </div>
-                  </td>
-                  <td style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--gray-dark)' }}>
-                    <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
-                      {lead.date}
                     </div>
                   </td>
                   <td style={{ position: 'relative', textAlign: 'center' }}>
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <button 
                         style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '8px' }}
-                        onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === lead.id ? null : lead.id); }}
+                        onClick={() => setOpenMenuId(openMenuId === lead.id ? null : lead.id)}
                       >
                         <MoreHorizontal size={20} />
                       </button>
                       {openMenuId === lead.id && (
-                        <div style={{
-                          position: 'absolute', right: '40px', top: '10px', backgroundColor: 'var(--white)', border: 'var(--border)', boxShadow: 'var(--shadow)', zIndex: 10, display: 'flex', flexDirection: 'column', width: '150px'
-                        }}>
-                          <button onClick={() => navigate(`/leads/${lead.id}`)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>View Detail</button>
-                          <button style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>Copy Email Draft</button>
-                          <button onClick={(e) => { e.stopPropagation(); handleSuppress(lead.id); }} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', color: 'var(--red)', fontWeight: 'bold' }}>Suppress Lead</button>
-                        </div>
+                        <>
+                          <div 
+                            style={{ position: 'fixed', inset: 0, zIndex: 9 }} 
+                            onClick={() => setOpenMenuId(null)}
+                          />
+                          <div style={{
+                            position: 'absolute', right: '40px', top: '10px', backgroundColor: 'var(--white)', border: 'var(--border)', boxShadow: 'var(--shadow)', zIndex: 10, display: 'flex', flexDirection: 'column', width: '150px'
+                          }}>
+                            <button onClick={() => navigate(`/leads/${lead.id}`)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>View Detail</button>
+                            <button style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>Copy Email Draft</button>
+                            <button onClick={() => handleSuppress(lead.id)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', color: 'var(--red)', fontWeight: 'bold' }}>Suppress Lead</button>
+                          </div>
+                        </>
                       )}
                     </div>
                   </td>

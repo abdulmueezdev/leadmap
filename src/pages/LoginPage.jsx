@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import { Mail, Lock } from 'lucide-react';
 
@@ -8,10 +7,25 @@ const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSignIn, setIsSignIn] = useState(true);
+  
+  // Error state
+  const [isError, setIsError] = useState(false);
+  const [buttonText, setButtonText] = useState('ENTER');
+
   const navigate = useNavigate();
 
   const handleLogin = (e) => {
     e.preventDefault();
+    if (password.length < 3) {
+      setIsError(true);
+      setButtonText('TRY AGAIN');
+      setTimeout(() => {
+        setIsError(false);
+        setButtonText('ENTER');
+      }, 2000);
+      return;
+    }
+    
     console.log("Mock logging in with:", email, password);
     localStorage.setItem('leadmap_mock_auth', 'mock-token');
     navigate('/');
@@ -30,11 +44,12 @@ const LoginPage = () => {
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(12, 1fr)',
+        gridTemplateRows: 'auto auto',
         gap: '24px',
         maxWidth: '1200px',
         width: '100%'
       }}>
-        {/* Left branding block */}
+        {/* Top Left branding block */}
         <div style={{
           gridColumn: 'span 7',
           backgroundColor: 'var(--black)',
@@ -43,7 +58,8 @@ const LoginPage = () => {
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          border: 'var(--border)'
+          border: 'var(--border)',
+          minHeight: '400px'
         }}>
           <div>
             <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '80px', lineHeight: 1 }}>LEADMAP</h1>
@@ -54,9 +70,10 @@ const LoginPage = () => {
           <div style={{ width: '100px', height: '10px', backgroundColor: 'var(--gold)' }} />
         </div>
 
-        {/* Right login block */}
+        {/* Right login block (spans 2 rows) */}
         <div style={{
           gridColumn: 'span 5',
+          gridRow: 'span 2',
           backgroundColor: 'var(--white)',
           padding: '48px',
           border: 'var(--border)',
@@ -89,7 +106,7 @@ const LoginPage = () => {
             </button>
           </div>
 
-          <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '24px', flex: 1 }}>
             <Input 
               label="WORK EMAIL" 
               type="email" 
@@ -108,14 +125,43 @@ const LoginPage = () => {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-            <Button type="submit" variant="primary" size="lg" style={{ width: '100%', marginTop: '16px', backgroundColor: 'var(--red)' }}>
-              ENTER
-            </Button>
+            <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <button 
+                type="submit" 
+                style={{ 
+                  width: '100%', 
+                  backgroundColor: 'var(--red)',
+                  color: 'var(--white)',
+                  fontFamily: 'var(--font-ui)',
+                  fontSize: '16px',
+                  fontWeight: 'bold',
+                  letterSpacing: '0.05em',
+                  padding: '16px',
+                  border: isError ? '2px solid var(--red)' : '2px solid var(--black)',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                  outline: 'none'
+                }}
+              >
+                {buttonText}
+              </button>
+              {isError && (
+                <div style={{ 
+                  fontFamily: 'var(--font-ui)', 
+                  fontSize: '12px', 
+                  fontWeight: '500', 
+                  textTransform: 'uppercase', 
+                  color: 'var(--red)',
+                  textAlign: 'center'
+                }}>
+                  INVALID CREDENTIALS
+                </div>
+              )}
+            </div>
           </form>
 
           {/* Footer bar simulating the gold scan any block */}
           <div style={{
-            marginTop: 'auto',
             padding: '16px',
             backgroundColor: 'var(--gold)',
             border: 'var(--border)',
@@ -129,6 +175,45 @@ const LoginPage = () => {
             SCAN ANY
           </div>
         </div>
+
+        {/* Bottom Left Status Panel */}
+        <div style={{
+          gridColumn: 'span 7',
+          backgroundColor: 'var(--gray-dark)', // #2A2A2A roughly or exactly if I use hardcoded #2A2A2A
+          padding: '24px',
+          border: 'var(--border)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          color: 'var(--white)'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{
+              width: '12px',
+              height: '12px',
+              borderRadius: '50%',
+              backgroundColor: 'var(--green)',
+              border: '2px solid var(--black)'
+            }} />
+            <span style={{ 
+              fontFamily: 'var(--font-ui)', 
+              fontSize: '12px', 
+              fontWeight: '500', 
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em'
+            }}>
+              ONLINE
+            </span>
+          </div>
+          <div style={{ 
+            fontFamily: 'var(--font-body)', 
+            fontSize: '12px', 
+            color: 'var(--gray-mid)' 
+          }}>
+            2.4B+ ENTITIES
+          </div>
+        </div>
+
       </div>
     </div>
   );

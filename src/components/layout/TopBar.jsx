@@ -1,53 +1,56 @@
 import React from 'react';
-import { Search, Bell, Clock, HelpCircle } from 'lucide-react';
+import { Bell, Clock, HelpCircle } from 'lucide-react';
+import Input from '../ui/Input';
 
 const TopBar = () => {
   return (
-    <header style={{
-      height: '64px',
-      borderBottom: 'var(--border)',
+    <div style={{
       display: 'flex',
       alignItems: 'center',
-      padding: '0 24px',
-      backgroundColor: 'var(--white)',
-      justifyContent: 'space-between'
+      justifyContent: 'space-between',
+      gap: '24px',
+      marginBottom: '32px'
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', flexGrow: 1, maxWidth: '600px' }}>
-        <Search size={20} style={{ color: 'var(--gray-mid)', marginRight: '12px' }} />
+      <div style={{ flex: 1, maxWidth: '600px' }}>
         <input 
-          type="text" 
-          placeholder="SEARCH SIGNALS, LEADS, DRAFTS..." 
+          type="text"
+          placeholder="SEARCH SIGNALS, LEADS, DRAFTS..."
           style={{
             width: '100%',
-            border: 'none',
-            outline: 'none',
-            fontFamily: 'var(--font-ui)',
+            height: '40px',
+            backgroundColor: 'var(--white)',
+            border: 'var(--border)',
+            borderRadius: 0,
+            padding: '0 14px',
+            fontFamily: 'var(--font-body)',
             fontSize: '14px',
-            backgroundColor: 'transparent'
+            outline: 'none',
+            appearance: 'none'
           }}
+          onFocus={(e) => { e.target.style.outline = '2px solid var(--red)'; e.target.style.outlineOffset = '2px'; }}
+          onBlur={(e) => { e.target.style.outline = 'none'; }}
         />
       </div>
-
       <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-        <Bell size={24} style={{ color: 'var(--black)', cursor: 'pointer' }} />
-        <Clock size={24} style={{ color: 'var(--black)', cursor: 'pointer' }} />
-        <HelpCircle size={24} style={{ color: 'var(--black)', cursor: 'pointer' }} />
-        
+        <Bell size={24} color="var(--black)" cursor="pointer" />
+        <Clock size={24} color="var(--black)" cursor="pointer" />
+        <HelpCircle size={24} color="var(--black)" cursor="pointer" />
         <button style={{
-          padding: '6px 16px',
+          backgroundColor: 'var(--white)',
           border: 'var(--border-red)',
-          borderRadius: '9999px',
           color: 'var(--red)',
           fontFamily: 'var(--font-ui)',
           fontSize: '12px',
-          fontWeight: '600',
-          cursor: 'pointer',
-          backgroundColor: 'transparent'
+          fontWeight: '500',
+          textTransform: 'uppercase',
+          padding: '6px 16px',
+          borderRadius: '9999px',
+          cursor: 'pointer'
         }}>
           PROFILE
         </button>
       </div>
-    </header>
+    </div>
   );
 };
 

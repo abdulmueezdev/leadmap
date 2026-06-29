@@ -1,8 +1,10 @@
-import React from 'react'
-import { Outlet, NavLink } from 'react-router-dom'
-import { LayoutDashboard, Compass, Users, FileText, Settings, ShieldAlert, Download } from 'lucide-react'
+import React, { useState } from 'react';
+import { Outlet, NavLink } from 'react-router-dom';
+import { LayoutDashboard, Compass, Users, FileText, Settings, ShieldAlert, Download, Menu } from 'lucide-react';
 
 const AppLayout = () => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   const navItems = [
     { to: '/', icon: LayoutDashboard, label: 'DASHBOARD' },
     { to: '/discover', icon: Compass, label: 'DISCOVER' },
@@ -13,17 +15,62 @@ const AppLayout = () => {
     { to: '/settings', icon: Settings, label: 'SETTINGS' },
   ];
 
+  const bottomNavItems = [
+    { to: '/', icon: LayoutDashboard, label: 'DASHBOARD' },
+    { to: '/discover', icon: Compass, label: 'DISCOVER' },
+    { to: '/leads', icon: Users, label: 'LEADS' },
+    { to: '/settings', icon: Settings, label: 'SETTINGS' },
+  ];
+
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--white)' }}>
-      <aside style={{
-        width: '150px',
-        backgroundColor: 'var(--black)',
-        borderRight: 'var(--border)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        padding: '24px 0'
-      }}>
+    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--white)', position: 'relative' }}>
+      <style>
+        {`
+          .sidebar {
+            width: 150px;
+            background-color: var(--black);
+            border-right: var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 0;
+          }
+          .main-content {
+            flex: 1;
+            padding: 32px;
+            overflow-y: auto;
+            position: relative;
+          }
+          .bottom-nav {
+            display: none;
+          }
+          @media (max-width: 767px) {
+            .sidebar {
+              display: none;
+            }
+            .main-content {
+              padding: 16px;
+              padding-bottom: 72px; /* 56px + 16px extra */
+            }
+            .bottom-nav {
+              display: flex;
+              position: fixed;
+              bottom: 0;
+              left: 0;
+              width: 100%;
+              height: 56px;
+              background-color: var(--white);
+              border-top: var(--border);
+              z-index: 1000;
+              justify-content: space-around;
+              align-items: center;
+            }
+          }
+        `}
+      </style>
+
+      {/* Desktop Sidebar */}
+      <aside className="sidebar">
         <div style={{
           color: 'var(--white)',
           fontFamily: 'var(--font-heading)',
@@ -64,11 +111,93 @@ const AppLayout = () => {
           ))}
         </nav>
       </aside>
-      <main style={{ flex: 1, padding: '32px', overflowY: 'auto' }}>
+
+      <main className="main-content">
         <Outlet />
       </main>
-    </div>
-  )
-}
 
-export default AppLayout
+      {/* Mobile Bottom Nav */}
+      <nav className="bottom-nav">
+        {bottomNavItems.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.to === '/'}
+            style={({ isActive }) => ({
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: isActive ? 'var(--red)' : '#8B8B8B',
+              textDecoration: 'none',
+              minWidth: '44px',
+              minHeight: '44px',
+              outline: 'none'
+            })}
+          >
+            <item.icon size={24} strokeWidth={1.5} />
+          </NavLink>
+        ))}
+        <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          style={{
+            background: 'none',
+            border: 'none',
+            color: mobileMenuOpen ? 'var(--red)' : '#8B8B8B',
+            minWidth: '44px',
+            minHeight: '44px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            padding: 0
+          }}
+        >
+          <Menu size={24} strokeWidth={1.5} />
+        </button>
+      </nav>
+
+      {/* Mobile Overlay Menu */}
+      {mobileMenuOpen && (
+        <div style={{
+          position: 'fixed',
+          top: 0, left: 0, width: '100%', height: 'calc(100% - 56px)',
+          backgroundColor: 'var(--white)',
+          zIndex: 999,
+          padding: '24px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '24px'
+        }}>
+          <div style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', fontWeight: 'bold' }}>MENU</div>
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              onClick={() => setMobileMenuOpen(false)}
+              style={({ isActive }) => ({
+                display: 'flex',
+                alignItems: 'center',
+                gap: '16px',
+                color: isActive ? 'var(--red)' : 'var(--black)',
+                textDecoration: 'none',
+                fontFamily: 'var(--font-ui)',
+                fontSize: '16px',
+                fontWeight: 'bold',
+                padding: '16px 0',
+                borderBottom: '1px solid var(--gray-light)'
+              })}
+            >
+              <item.icon size={24} strokeWidth={1.5} />
+              {item.label}
+            </NavLink>
+          ))}
+        </div>
+      )}
+
+    </div>
+  );
+};
+
+export default AppLayout;
