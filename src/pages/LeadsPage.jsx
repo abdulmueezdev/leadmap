@@ -1,30 +1,67 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { Search, Download, MoreHorizontal, Compass } from 'lucide-react';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { Search, Download, MoreHorizontal, Compass, AlertTriangle } from 'lucide-react';
 import { useLeads } from '../hooks/useLeads';
+import { useSuppressLead } from '../hooks/useSuppression';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import ScoreBadge from '../components/ui/ScoreBadge';
 import SignalChip from '../components/ui/SignalChip';
 
+const SkeletonRow = () => (
+  <tr>
+    <td colSpan={8} style={{ padding: '0 16px' }}>
+      <div style={{ height: '24px', backgroundColor: 'var(--gray-light)', width: '100%', animation: 'pulse 2s infinite' }}></div>
+    </td>
+  </tr>
+);
+
+const DataError = ({ onRetry }) => (
+  <div style={{ padding: '64px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
+    <AlertTriangle size={48} color="var(--red)" />
+    <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', color: 'var(--red)' }}>DATA UNAVAILABLE</h3>
+    <Button variant="outline" onClick={onRetry}>RETRY</Button>
+  </div>
+);
+
 const LeadsPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const urlScanId = searchParams.get('scan_id') || 'All Scans';
+
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedTerm, setDebouncedTerm] = useState('');
-  
+  const [scoreFilter, setScoreFilter] = useState('All Scores');
+  const [signalFilter, setSignalFilter] = useState('Any Signal');
+  const [scanFilter, setScanFilter] = useState(urlScanId);
+  const [page, setPage] = useState(1);
+
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [suppressing, setSuppressing] = useState(new Set());
-  const [suppressed, setSuppressed] = useState(new Set());
   const [openMenuId, setOpenMenuId] = useState(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedTerm(searchTerm), 300);
+    const timer = setTimeout(() => {
+      setDebouncedTerm(searchTerm);
+      setPage(1); // Reset page on search
+    }, 300);
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  const { data, isLoading } = useLeads(debouncedTerm);
+  const filters = {
+    search: debouncedTerm,
+    scoreMin: scoreFilter === '≥ 75 (High)' ? 75 : scoreFilter === '≥ 50 (Med)' ? 50 : undefined,
+    signal: signalFilter !== 'Any Signal' ? signalFilter : undefined,
+    scanId: scanFilter !== 'All Scans' ? scanFilter : undefined,
+    page,
+    limit: 50,
+  };
 
-  const activeLeads = data.filter(l => !suppressed.has(l.id));
+  const { data, isLoading, isError, refetch } = useLeads(filters);
+  const suppressLead = useSuppressLead();
+
+  const activeLeads = data?.leads || [];
+  const total = data?.total || 0;
 
   const toggleSelectAll = (e) => {
     if (e.target.checked) {
@@ -41,26 +78,40 @@ const LeadsPage = () => {
     setSelectedIds(newSet);
   };
 
-  const handleSuppress = (id) => {
+  const handleSuppress = async (id, name) => {
     setSuppressing(prev => new Set([...prev, id]));
     setOpenMenuId(null);
-    setTimeout(() => {
-      setSuppressed(prev => new Set([...prev, id]));
+    try {
+      await suppressLead.mutateAsync({ leadId: id, businessName: name });
       setSelectedIds(prev => {
         const newSet = new Set(prev);
         newSet.delete(id);
         return newSet;
       });
-    }, 300);
+    } catch (err) {
+      alert("Failed to suppress lead.");
+      setSuppressing(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(id);
+        return newSet;
+      });
+    }
   };
 
-  const handleBulkSuppress = () => {
+  const handleBulkSuppress = async () => {
     const ids = Array.from(selectedIds);
     setSuppressing(prev => new Set([...prev, ...ids]));
-    setTimeout(() => {
-      setSuppressed(prev => new Set([...prev, ...ids]));
-      setSelectedIds(new Set());
-    }, 300);
+    for (const id of ids) {
+      const lead = activeLeads.find(l => l.id === id);
+      if (lead) {
+        try {
+          await suppressLead.mutateAsync({ leadId: lead.id, businessName: lead.name });
+        } catch (err) {
+          console.error("Failed to bulk suppress", id);
+        }
+      }
+    }
+    setSelectedIds(new Set());
   };
 
   return (
@@ -69,21 +120,10 @@ const LeadsPage = () => {
       {/* Bulk Action Bar */}
       {selectedIds.size > 0 && (
         <div style={{
-          position: 'fixed',
-          bottom: '32px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          backgroundColor: 'var(--black)',
-          color: 'var(--white)',
-          padding: '16px 32px',
-          border: 'var(--border)',
-          borderLeft: '4px solid var(--red)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '32px',
-          zIndex: 100,
-          boxShadow: 'var(--shadow)',
-          fontFamily: 'var(--font-ui)',
+          position: 'fixed', bottom: '32px', left: '50%', transform: 'translateX(-50%)',
+          backgroundColor: 'var(--black)', color: 'var(--white)', padding: '16px 32px',
+          border: 'var(--border)', borderLeft: '4px solid var(--red)', display: 'flex',
+          alignItems: 'center', gap: '32px', zIndex: 100, boxShadow: 'var(--shadow)', fontFamily: 'var(--font-ui)',
         }}>
           <span style={{ fontWeight: 'bold' }}>{selectedIds.size} LEADS SELECTED</span>
           <div style={{ display: 'flex', gap: '16px' }}>
@@ -101,36 +141,26 @@ const LeadsPage = () => {
 
       {/* Filter Bar */}
       <div style={{ 
-        display: 'flex', 
-        gap: '16px', 
-        backgroundColor: 'var(--white)', 
-        padding: '16px', 
-        border: 'var(--border)',
-        alignItems: 'flex-end',
-        position: 'sticky',
-        top: 0,
-        zIndex: 50
+        display: 'flex', gap: '16px', backgroundColor: 'var(--white)', padding: '16px', 
+        border: 'var(--border)', alignItems: 'flex-end', position: 'sticky', top: 0, zIndex: 50
       }}>
         <div style={{ flex: 1 }}>
           <Input 
-            label="Search" 
-            placeholder="Search by name or city..." 
-            icon={Search}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            label="Search" placeholder="Search by name or city..." icon={Search}
+            value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '150px' }}>
           <label style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold' }}>SCORE</label>
-          <select style={{ height: '44px', border: 'var(--border)', backgroundColor: 'var(--white)', fontFamily: 'var(--font-body)', padding: '0 12px' }}>
+          <select value={scoreFilter} onChange={(e) => { setScoreFilter(e.target.value); setPage(1); }} style={{ height: '44px', border: 'var(--border)', backgroundColor: 'var(--white)', fontFamily: 'var(--font-body)', padding: '0 12px' }}>
             <option>All Scores</option>
-            <option>&ge; 75 (High)</option>
-            <option>&ge; 50 (Med)</option>
+            <option>≥ 75 (High)</option>
+            <option>≥ 50 (Med)</option>
           </select>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '150px' }}>
           <label style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold' }}>SIGNAL</label>
-          <select style={{ height: '44px', border: 'var(--border)', backgroundColor: 'var(--white)', fontFamily: 'var(--font-body)', padding: '0 12px' }}>
+          <select value={signalFilter} onChange={(e) => { setSignalFilter(e.target.value); setPage(1); }} style={{ height: '44px', border: 'var(--border)', backgroundColor: 'var(--white)', fontFamily: 'var(--font-body)', padding: '0 12px' }}>
             <option>Any Signal</option>
             <option>No Website</option>
             <option>Low Reviews</option>
@@ -138,10 +168,11 @@ const LeadsPage = () => {
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '150px' }}>
           <label style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold' }}>SCAN</label>
-          <select style={{ height: '44px', border: 'var(--border)', backgroundColor: 'var(--white)', fontFamily: 'var(--font-body)', padding: '0 12px' }}>
+          <select value={scanFilter} onChange={(e) => { setScanFilter(e.target.value); setPage(1); }} style={{ height: '44px', border: 'var(--border)', backgroundColor: 'var(--white)', fontFamily: 'var(--font-body)', padding: '0 12px' }}>
             <option>All Scans</option>
-            <option>Scan-1</option>
-            <option>Scan-2</option>
+            {urlScanId !== 'All Scans' && <option value={urlScanId}>{urlScanId}</option>}
+            <option value="Scan-1">Scan-1</option>
+            <option value="Scan-2">Scan-2</option>
           </select>
         </div>
         <Button variant="outline" style={{ display: 'flex', gap: '8px', height: '44px' }}>
@@ -160,23 +191,36 @@ const LeadsPage = () => {
               background-color: var(--gray-light);
             }
             td { 
-              padding: 0 16px; 
-              height: 52px;
-              border-bottom: 1px solid var(--border); 
+              padding: 0 16px; height: 52px; border-bottom: 1px solid var(--border); 
               font-family: var(--font-body); font-size: 14px;
             }
             tr:nth-child(even) { background-color: #FAFAFA; }
             tr:hover { background-color: var(--gray-light); }
             .suppressing td {
               padding-top: 0; padding-bottom: 0; height: 0; opacity: 0;
-              transition: all 0.3s ease-out;
-              border-bottom: none;
+              transition: all 0.3s ease-out; border-bottom: none;
+            }
+            @keyframes pulse {
+              0%, 100% { opacity: 1; }
+              50% { opacity: .5; }
             }
           `}
         </style>
         
-        {isLoading ? (
-          <div style={{ padding: '64px', textAlign: 'center', fontFamily: 'var(--font-ui)' }}>LOADING...</div>
+        {isError ? (
+          <DataError onRetry={refetch} />
+        ) : isLoading ? (
+          <table>
+            <thead>
+              <tr>
+                <th style={{ width: '40px' }}><input type="checkbox" disabled /></th>
+                <th>Business Name</th><th>City</th><th>Rating</th><th>Reviews</th><th>Score</th><th>Signals</th><th style={{ width: '60px' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Array(10).fill(0).map((_, i) => <SkeletonRow key={i} />)}
+            </tbody>
+          </table>
         ) : activeLeads.length === 0 ? (
           <div style={{ padding: '64px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
             <Compass size={48} color="var(--gray-mid)" />
@@ -217,13 +261,7 @@ const LeadsPage = () => {
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
                       <Link 
                         to={`/leads/${lead.id}`}
-                        style={{ 
-                          fontFamily: 'var(--font-body)', 
-                          fontSize: '14px', 
-                          fontWeight: '500', 
-                          color: 'var(--black)',
-                          textDecoration: 'none'
-                        }}
+                        style={{ fontFamily: 'var(--font-body)', fontSize: '14px', fontWeight: '500', color: 'var(--black)', textDecoration: 'none' }}
                         onMouseEnter={(e) => e.target.style.textDecoration = 'underline'}
                         onMouseLeave={(e) => e.target.style.textDecoration = 'none'}
                       >
@@ -236,22 +274,14 @@ const LeadsPage = () => {
                       {lead.city}
                     </div>
                   </td>
-                  <td style={{ 
-                    fontFamily: 'var(--font-body)', 
-                    fontSize: '14px',
-                    color: lead.rating < 4.0 ? 'var(--gold)' : 'var(--black)'
-                  }}>
+                  <td style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: lead.rating && lead.rating < 4.0 ? 'var(--gold)' : 'var(--black)' }}>
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
-                      {lead.rating} ★
+                      {lead.rating ? `${lead.rating} ★` : 'N/A'}
                     </div>
                   </td>
-                  <td style={{ 
-                    fontFamily: 'var(--font-heading)', 
-                    fontSize: '14px',
-                    fontWeight: 'bold'
-                  }}>
+                  <td style={{ fontFamily: 'var(--font-heading)', fontSize: '14px', fontWeight: 'bold' }}>
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
-                      {lead.reviews}
+                      {lead.reviewCount || lead.reviews || 0}
                     </div>
                   </td>
                   <td>
@@ -274,16 +304,13 @@ const LeadsPage = () => {
                       </button>
                       {openMenuId === lead.id && (
                         <>
-                          <div 
-                            style={{ position: 'fixed', inset: 0, zIndex: 9 }} 
-                            onClick={() => setOpenMenuId(null)}
-                          />
+                          <div style={{ position: 'fixed', inset: 0, zIndex: 9 }} onClick={() => setOpenMenuId(null)} />
                           <div style={{
                             position: 'absolute', right: '40px', top: '10px', backgroundColor: 'var(--white)', border: 'var(--border)', boxShadow: 'var(--shadow)', zIndex: 10, display: 'flex', flexDirection: 'column', width: '150px'
                           }}>
                             <button onClick={() => navigate(`/leads/${lead.id}`)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>View Detail</button>
                             <button style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>Copy Email Draft</button>
-                            <button onClick={() => handleSuppress(lead.id)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', color: 'var(--red)', fontWeight: 'bold' }}>Suppress Lead</button>
+                            <button onClick={() => handleSuppress(lead.id, lead.name)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', color: 'var(--red)', fontWeight: 'bold' }}>Suppress Lead</button>
                           </div>
                         </>
                       )}
@@ -297,12 +324,12 @@ const LeadsPage = () => {
       </div>
 
       {/* Pagination */}
-      {!isLoading && activeLeads.length > 0 && (
+      {!isLoading && !isError && total > 0 && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontFamily: 'var(--font-ui)', fontSize: '14px', color: 'var(--gray-dark)' }}>Showing {activeLeads.length} of {activeLeads.length} leads</span>
+          <span style={{ fontFamily: 'var(--font-ui)', fontSize: '14px', color: 'var(--gray-dark)' }}>Showing {activeLeads.length} of {total} leads</span>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <Button variant="outline">PREV</Button>
-            <Button variant="outline">NEXT</Button>
+            <Button variant="outline" disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))}>PREV</Button>
+            <Button variant="outline" disabled={page * 50 >= total} onClick={() => setPage(p => p + 1)}>NEXT</Button>
           </div>
         </div>
       )}

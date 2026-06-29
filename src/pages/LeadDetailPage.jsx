@@ -1,19 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Check, X, Star, Phone, ArrowLeft, ChevronRight } from 'lucide-react';
-import { useLeadDetail } from '../hooks/useLeads';
+import { Check, X, Star, Phone, ArrowLeft } from 'lucide-react';
+import { useLeadDetail, useGenerateEmail } from '../hooks/useLeads';
+import { useSuppressLead } from '../hooks/useSuppression';
 import ScoreBadge from '../components/ui/ScoreBadge';
 import SignalChip from '../components/ui/SignalChip';
 import Button from '../components/ui/Button';
 
 const SectionLabel = ({ children }) => (
   <h3 style={{
-    fontFamily: 'var(--font-ui)',
-    fontSize: '12px',
-    fontWeight: '500',
-    textTransform: 'uppercase',
-    letterSpacing: '0.1em',
-    color: 'var(--gray-dark)',
+    fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: '500',
+    textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--gray-dark)',
     marginBottom: '8px'
   }}>
     {children}
@@ -21,45 +18,35 @@ const SectionLabel = ({ children }) => (
 );
 
 const Card = ({ children, style = {} }) => (
-  <div style={{
-    backgroundColor: 'var(--white)',
-    border: 'var(--border)',
-    padding: '24px',
-    ...style
-  }}>
+  <div style={{ backgroundColor: 'var(--white)', border: 'var(--border)', padding: '24px', ...style }}>
     {children}
   </div>
 );
 
 const SkeletonBox = ({ height, width = '100%', mb = '0' }) => (
   <div style={{
-    height,
-    width,
-    marginBottom: mb,
-    backgroundColor: 'var(--gray-light)',
+    height, width, marginBottom: mb, backgroundColor: 'var(--gray-light)',
     animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
   }} />
 );
 
-const Modal = ({ isOpen, onClose, onConfirm, title, body }) => {
+const Modal = ({ isOpen, onClose, onConfirm, title, body, isPending }) => {
   if (!isOpen) return null;
   return (
     <div style={{
       position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)', 
-      display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
-      padding: '24px'
+      display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '24px'
     }}>
-      <div style={{
-        backgroundColor: 'var(--white)', border: 'var(--border)', padding: '28px',
-        maxWidth: '400px', width: '100%'
-      }}>
+      <div style={{ backgroundColor: 'var(--white)', border: 'var(--border)', padding: '28px', maxWidth: '400px', width: '100%' }}>
         <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 'bold' }}>{title}</h2>
         <p style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-mid)', marginTop: '8px', marginBottom: '24px', lineHeight: 1.5 }}>
           {body}
         </p>
         <div style={{ display: 'flex', gap: '16px', justifyContent: 'flex-end' }}>
-          <Button variant="outline" onClick={onClose}>CANCEL</Button>
-          <Button variant="destructive" style={{ color: 'var(--red)' }} onClick={onConfirm}>CONFIRM SUPPRESS</Button>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>CANCEL</Button>
+          <Button variant="destructive" style={{ color: 'var(--red)' }} onClick={onConfirm} disabled={isPending}>
+            {isPending ? 'SUPPRESSING...' : 'CONFIRM SUPPRESS'}
+          </Button>
         </div>
       </div>
     </div>
@@ -69,14 +56,13 @@ const Modal = ({ isOpen, onClose, onConfirm, title, body }) => {
 const LeadDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { data, isLoading } = useLeadDetail(id);
+  const { data, isLoading, isError } = useLeadDetail(id);
+  const generateEmail = useGenerateEmail();
+  const suppressLead = useSuppressLead();
+
   const [draft, setDraft] = useState(null);
   const [copied, setCopied] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-
-  useEffect(() => {
-    if (data) setDraft(data.draft);
-  }, [data]);
 
   const handleCopy = () => {
     if (!draft) return;
@@ -86,18 +72,23 @@ const LeadDetailPage = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const generateDraft = () => {
-    setDraft({
-      subject: `Quick question about ${data.name}'s online presence`,
-      body: `Hi there,\n\nI noticed that ${data.name} currently doesn't have a website listed despite having a solid 3.8 rating on Yelp. Many customers in ${data.city} are likely searching for your services and missing out.\n\nAre you open to discussing a quick web presence setup?\n\nBest,\nLeadMap Operator`
-    });
+  const handleGenerateDraft = async () => {
+    try {
+      const res = await generateEmail.mutateAsync(id);
+      setDraft(res.draft);
+    } catch (err) {
+      alert("Failed to generate draft.");
+    }
   };
 
-  const confirmSuppress = () => {
-    setIsModalOpen(false);
-    // show toast and navigate
-    alert('Lead suppressed successfully.'); // fallback for toast
-    navigate('/leads');
+  const confirmSuppress = async () => {
+    try {
+      await suppressLead.mutateAsync({ leadId: data.id, businessName: data.name });
+      setIsModalOpen(false);
+      navigate('/leads');
+    } catch (err) {
+      alert("Failed to suppress lead.");
+    }
   };
 
   if (isLoading) {
@@ -105,10 +96,7 @@ const LeadDetailPage = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1000px', margin: '0 auto' }}>
         <div><SkeletonBox height="20px" width="120px" mb="24px" /></div>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <div>
-            <SkeletonBox height="40px" width="300px" mb="8px" />
-            <SkeletonBox height="20px" width="250px" />
-          </div>
+          <div><SkeletonBox height="40px" width="300px" mb="8px" /><SkeletonBox height="20px" width="250px" /></div>
           <SkeletonBox height="48px" width="64px" />
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
@@ -120,7 +108,7 @@ const LeadDetailPage = () => {
     );
   }
 
-  if (!data) {
+  if (isError || !data) {
     return (
       <div style={{ textAlign: 'center', padding: '64px 0' }}>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', fontWeight: 'bold', marginBottom: '24px' }}>LEAD NOT FOUND</h1>
@@ -132,71 +120,54 @@ const LeadDetailPage = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1000px', margin: '0 auto' }}>
       
-      {/* Top Navigation */}
       <div>
         <Link to="/leads" style={{
-          display: 'inline-flex', alignItems: 'center', gap: '8px',
-          fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold',
+          display: 'inline-flex', alignItems: 'center', gap: '8px', fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold',
           color: 'var(--black)', textDecoration: 'none', textTransform: 'uppercase'
         }}>
           <ArrowLeft size={16} /> BACK TO LEADS
         </Link>
       </div>
 
-      {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', fontWeight: '800' }}>{data.name}</h1>
           <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-mid)', display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
-            <span>{data.city}, {data.state}</span>
-            <span>&middot;</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Star size={14} fill="currentColor" color="var(--gold)" /> {data.rating} ({data.reviewCount} reviews)
-            </span>
-            <span>&middot;</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Phone size={14} /> {data.phone}
-            </span>
+            <span>{data.city}</span>
+            {data.rating && (
+              <>
+                <span>&middot;</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Star size={14} fill="currentColor" color="var(--gold)" /> {data.rating} ({data.reviewCount || 0} reviews)</span>
+              </>
+            )}
+            {data.phone && (
+              <>
+                <span>&middot;</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Phone size={14} /> {data.phone}</span>
+              </>
+            )}
           </div>
         </div>
         <ScoreBadge score={data.score} size="lg" />
       </div>
 
-      {/* Two Column Grid */}
-      <div style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', 
-        gap: '24px' 
-      }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
         
-        {/* Left Column - Business Profile */}
         <Card style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <div>
             <SectionLabel>CONTACT</SectionLabel>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontFamily: 'var(--font-body)', fontSize: '14px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--gray-dark)' }}>Phone</span>
-                <span style={{ fontFamily: 'var(--font-mono, monospace)' }}>{data.phone}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--gray-dark)' }}>Email</span>
-                <span style={{ color: data.email === 'Not found' ? 'var(--gray-mid)' : 'inherit' }}>{data.email}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--gray-dark)' }}>Website</span>
-                <span style={{ color: data.website === 'Not found' ? 'var(--gray-mid)' : 'inherit' }}>{data.website}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--gray-dark)' }}>Address</span>
-                <span>{data.address}</span>
-              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Phone</span><span style={{ fontFamily: 'var(--font-mono, monospace)' }}>{data.phone || 'N/A'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Email</span><span style={{ color: !data.email ? 'var(--gray-mid)' : 'inherit' }}>{data.email || 'Not found'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Website</span><span style={{ color: !data.website ? 'var(--gray-mid)' : 'inherit' }}>{data.website || 'Not found'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Address</span><span style={{ textAlign: 'right' }}>{data.address || 'N/A'}</span></div>
             </div>
           </div>
 
           <div>
             <SectionLabel>ONLINE PRESENCE</SectionLabel>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontFamily: 'var(--font-body)', fontSize: '14px' }}>
-              {Object.entries(data.social).map(([platform, exists]) => (
+              {data.social && Object.entries(data.social).map(([platform, exists]) => (
                 <div key={platform} style={{ display: 'flex', alignItems: 'center', gap: '8px', textTransform: 'capitalize' }}>
                   {exists ? <Check size={16} color="var(--green)" /> : <X size={16} color="var(--red)" />}
                   <span style={{ color: exists ? 'inherit' : 'var(--gray-mid)' }}>{platform}</span>
@@ -207,22 +178,18 @@ const LeadDetailPage = () => {
 
           <div>
             <SectionLabel>TECH STACK</SectionLabel>
-            {data.website === 'Not found' ? (
-              <div style={{ 
-                display: 'inline-block', padding: '4px 8px', backgroundColor: 'var(--gray-light)', 
-                fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--gray-dark)' 
-              }}>
+            {!data.website ? (
+              <div style={{ display: 'inline-block', padding: '4px 8px', backgroundColor: 'var(--gray-light)', fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--gray-dark)' }}>
                 [No Website Detected]
               </div>
             ) : (
               <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>
-                {data.techStack.join(', ') || 'None detected'}
+                {data.techStack?.join(', ') || 'None detected'}
               </div>
             )}
           </div>
         </Card>
 
-        {/* Right Column - Scoring Breakdown */}
         <Card style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <SectionLabel>SCORE BREAKDOWN</SectionLabel>
@@ -230,57 +197,47 @@ const LeadDetailPage = () => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontFamily: 'var(--font-ui)', fontSize: '14px' }}>
-            {data.scoreBreakdown.map((item, i) => (
+            {data.scoreBreakdown?.map((item, i) => (
               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gray-dark)' }}>
-                  <X size={14} color="var(--red)" /> {item.rule}
-                </span>
-                <span style={{ color: 'var(--gold)', fontFamily: 'var(--font-mono, monospace)', fontWeight: 'bold' }}>
-                  +{item.points} pts
-                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gray-dark)' }}><X size={14} color="var(--red)" /> {item.rule}</span>
+                <span style={{ color: 'var(--gold)', fontFamily: 'var(--font-mono, monospace)', fontWeight: 'bold' }}>+{item.points} pts</span>
               </div>
             ))}
             <div style={{ height: '2px', backgroundColor: 'var(--black)', margin: '8px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '16px' }}>
-              <span>TOTAL</span>
-              <span style={{ color: 'var(--red)' }}>+{data.score} pts</span>
+              <span>TOTAL</span><span style={{ color: 'var(--red)' }}>+{data.score} pts</span>
             </div>
           </div>
 
           <div>
             <SectionLabel>SIGNALS</SectionLabel>
-            <div style={{ marginTop: '8px' }}>
-              <SignalChip signals={data.signals} />
-            </div>
+            <div style={{ marginTop: '8px' }}><SignalChip signals={data.signals} /></div>
           </div>
         </Card>
 
       </div>
 
-      {/* AI Outreach Draft Panel */}
       <Card style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 'bold' }}>AI OUTREACH DRAFT</h2>
           {draft && (
-            <Button variant="ghost" size="sm" onClick={generateDraft} style={{ border: 'none', textDecoration: 'underline' }}>
-              REGENERATE
+            <Button variant="ghost" size="sm" onClick={handleGenerateDraft} disabled={generateEmail.isPending} style={{ border: 'none', textDecoration: 'underline' }}>
+              {generateEmail.isPending ? 'GENERATING...' : 'REGENERATE'}
             </Button>
           )}
         </div>
 
         {!draft ? (
           <div style={{ display: 'flex', justifyContent: 'center', padding: '32px 0' }}>
-            <Button onClick={generateDraft} size="lg">GENERATE DRAFT</Button>
+            <Button onClick={handleGenerateDraft} disabled={generateEmail.isPending} size="lg">
+              {generateEmail.isPending ? 'GENERATING...' : 'GENERATE DRAFT'}
+            </Button>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px', border: '1px solid var(--border)', padding: '16px' }}>
-              <div style={{ color: 'var(--gold)', fontWeight: '500', marginBottom: '16px' }}>
-                Subject: {draft.subject}
-              </div>
-              <div style={{ color: 'var(--black)', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
-                {draft.body}
-              </div>
+              <div style={{ color: 'var(--gold)', fontWeight: '500', marginBottom: '16px' }}>Subject: {draft.subject}</div>
+              <div style={{ color: 'var(--black)', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{draft.body}</div>
             </div>
             <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
               <Button onClick={handleCopy} variant="primary" style={{ minWidth: '150px' }}>
@@ -295,10 +252,8 @@ const LeadDetailPage = () => {
       </Card>
 
       <Modal 
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onConfirm={confirmSuppress}
-        title="SUPPRESS LEAD?"
+        isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onConfirm={confirmSuppress}
+        isPending={suppressLead.isPending} title="SUPPRESS LEAD?"
         body={`${data.name} will be excluded from all future scans and hidden from your leads list.`}
       />
     </div>
