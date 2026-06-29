@@ -1,23 +1,9 @@
-import React from 'react';
-import { Navigate } from 'react-router-dom';
-import { useAuth } from '../../hooks/useAuth';
+import { Navigate } from 'react-router-dom'
 
 const AuthGuard = ({ children }) => {
-  const { session, loading } = useAuth();
+  const token = localStorage.getItem('leadmap_mock_auth')
+  if (!token) return <Navigate to="/login" replace />
+  return children
+}
 
-  if (loading) {
-    return (
-      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div className="skeleton" style={{ width: '200px', height: '40px' }} data-testid="auth-loading" />
-      </div>
-    );
-  }
-
-  if (!session) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return children;
-};
-
-export default AuthGuard;
+export default AuthGuard
