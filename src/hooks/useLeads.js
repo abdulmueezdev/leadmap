@@ -49,8 +49,8 @@ export const useLeads = (filters) => {
     if (scoreMax !== undefined) mockLeads = mockLeads.filter(l => l.score <= scoreMax);
     
     if (signal && signal !== 'All Signals' && signal !== 'Any Signal') {
-      const sigUpper = signal.toUpperCase();
-      mockLeads = mockLeads.filter(l => l.signals.includes(sigUpper));
+      const sigLower = signal.toLowerCase();
+      mockLeads = mockLeads.filter(l => l.signals.some(s => s.toLowerCase() === sigLower));
     }
 
     return {
