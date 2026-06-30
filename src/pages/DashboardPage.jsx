@@ -244,10 +244,10 @@ const DashboardPage = () => {
           </>
         ) : (
           <>
-            <KPICard title="Emails Generated" value={stats?.emailsGenerated} variant="default" />
-            <KPICard title="Emails Copied" value={stats?.emailsCopied} variant="red" />
-            <KPICard title="Leads Suppressed" value={stats?.leadsSuppressed} variant="red-accent" />
-            <KPICard title="Exports Created" value={stats?.exportsCreated} variant="green" />
+            <KPICard title="Total Leads Discovered" value={stats?.totalLeadsDiscovered} variant="default" />
+            <KPICard title="Average Lead Score" value={stats?.averageLeadScore} variant="red" />
+            <KPICard title="High Priority Leads" value={stats?.highPriorityLeads} variant="red-accent" />
+            <KPICard title="Emails Generated" value={stats?.emailsGenerated} variant="green" />
           </>
         )}
       </div>
