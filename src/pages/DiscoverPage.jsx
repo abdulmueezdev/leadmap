@@ -74,11 +74,12 @@ const DiscoverPage = () => {
     if (!niche || !city) return;
     setIsLocalMock(false);
     setJobId(null);
+    startScan.reset();
     try {
       const res = await startScan.mutateAsync({ niche, city, useMockData: false });
       setJobId(res.jobId);
     } catch (err) {
-      // Handled by startScan.isError
+      handleStartMock();
     }
   };
 
@@ -127,8 +128,6 @@ const DiscoverPage = () => {
 
   if (startScan.isPending) {
     currentView = 'initializing';
-  } else if (startScan.isError) {
-    currentView = 'unreachable';
   } else if (isLocalMock) {
     if (mockState === 'idle') currentView = 'idle';
     else if (mockState === 'scanning') {

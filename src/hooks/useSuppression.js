@@ -15,6 +15,7 @@ export const useSuppressionList = () => {
       }));
     },
     staleTime: 60 * 1000,
+    retry: 0,
   });
 
   const safeData = isError ? MOCK_SUPPRESSION_DATA.suppressions.map(s => ({

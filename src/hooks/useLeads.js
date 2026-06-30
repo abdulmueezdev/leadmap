@@ -31,6 +31,7 @@ export const useLeads = (filters) => {
       };
     },
     staleTime: 60 * 1000,
+    retry: 0,
   });
 
   const safeData = isError ? {
@@ -66,6 +67,7 @@ export const useLeadDetail = (id) => {
     },
     enabled: !!id,
     staleTime: 2 * 60 * 1000,
+    retry: 0,
   });
 
   const safeData = isError ? {

@@ -10,6 +10,7 @@ export const useDashboardStats = () => {
       return res.data;
     },
     staleTime: 5 * 60 * 1000,
+    retry: 0,
   });
 
   const safeData = isError ? MOCK_STATS : data;
@@ -31,6 +32,7 @@ export const useEmailVelocity = (days = 30) => {
       return res.data;
     },
     staleTime: 5 * 60 * 1000,
+    retry: 0,
   });
 
   const safeData = isError ? MOCK_VELOCITY : data;
@@ -52,6 +54,7 @@ export const useConversionMass = () => {
       return res.data;
     },
     staleTime: 5 * 60 * 1000,
+    retry: 0,
   });
 
   const safeData = isError ? MOCK_MASS : data;
