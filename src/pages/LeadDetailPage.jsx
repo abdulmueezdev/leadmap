@@ -158,7 +158,7 @@ const LeadDetailPage = () => {
     );
   }
 
-  if (isError || !data) {
+  if (isError && !data) {
     return (
       <div style={{ textAlign: 'center', padding: '64px 0' }}>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', fontWeight: 'bold', marginBottom: '24px' }}>LEAD NOT FOUND</h1>
