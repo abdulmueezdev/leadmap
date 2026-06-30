@@ -14,7 +14,8 @@ export const useExports = () => {
       const data = query?.state?.data || query; // fallback for different react-query v5/v4 signatures
       const exportsList = data?.exports || [];
       return exportsList.some(e => e.status === 'pending' || e.status === 'PENDING') ? 5000 : false;
-    }
+    },
+    retry: 0,
   });
 
   const safeData = isError ? MOCK_EXPORTS_DATA : data;

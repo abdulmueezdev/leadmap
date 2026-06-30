@@ -24,6 +24,7 @@ export const useSettings = () => {
       };
     },
     staleTime: 5 * 60 * 1000,
+    retry: 0,
   });
 
   const safeData = isError ? {
@@ -32,10 +33,14 @@ export const useSettings = () => {
       email: MOCK_SETTINGS_DATA.account.email,
     },
     scanDefaults: {
+      targetNiche: MOCK_SETTINGS_DATA.scan_defaults.target_niche,
+      targetCity: MOCK_SETTINGS_DATA.scan_defaults.target_city,
+      mockDataMode: MOCK_SETTINGS_DATA.scan_defaults.mock_data_mode,
       defaultLimit: MOCK_SETTINGS_DATA.scan_defaults.default_limit,
       autoEnrich: MOCK_SETTINGS_DATA.scan_defaults.auto_enrich,
     },
     outreach: {
+      tone: MOCK_SETTINGS_DATA.outreach.tone,
       senderName: MOCK_SETTINGS_DATA.outreach.sender_name,
       signature: MOCK_SETTINGS_DATA.outreach.signature,
     }

@@ -324,7 +324,7 @@ const LeadsPage = () => {
       </div>
 
       {/* Pagination */}
-      {!isLoading && !isError && total > 0 && (
+      {!isLoading && total > 0 && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontFamily: 'var(--font-ui)', fontSize: '14px', color: 'var(--gray-dark)' }}>Showing {activeLeads.length} of {total} leads</span>
           <div style={{ display: 'flex', gap: '8px' }}>

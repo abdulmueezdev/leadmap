@@ -10,6 +10,7 @@ export const useRules = () => {
       return res.data.rules;
     },
     staleTime: 5 * 60 * 1000,
+    retry: 0,
   });
 
   const safeData = isError ? MOCK_RULES_DATA.rules : data;
