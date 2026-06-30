@@ -3,7 +3,11 @@ builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
 
 [deploy]
+<<<<<<< HEAD
 startCommand = "bash ./start.sh"
+=======
+startCommand = "./start.sh"
+>>>>>>> c7f7742f (fix: change railway.toml startCommand to use start.sh)
 healthcheckPath = "/health"
 healthcheckTimeout = 100
 restartPolicyType = "ON_FAILURE"
