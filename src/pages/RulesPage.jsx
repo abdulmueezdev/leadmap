@@ -320,7 +320,7 @@ const RulesPage = () => {
             <SkeletonCard />
             <SkeletonCard />
           </>
-        ) : isError ? (
+        ) : isError && localRules.length === 0 ? (
           <div style={{ color: 'var(--red)', padding: '24px', border: 'var(--border)', backgroundColor: 'var(--white)' }}>
             Failed to load rules.
           </div>
