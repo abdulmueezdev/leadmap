@@ -169,9 +169,22 @@ const DashboardPage = () => {
   const { data: velocityData, isLoading: velocityLoading, isError: velocityError, refetch: refetchVelocity } = useEmailVelocity(days);
   const { data: massData, isLoading: massLoading, isError: massError, refetch: refetchMass } = useConversionMass();
 
-  const stats = statsError ? MOCK_STATS : statsData;
-  const velocity = velocityError ? MOCK_VELOCITY : velocityData;
-  const mass = massError ? MOCK_MASS : massData;
+  let stats = statsError ? MOCK_STATS : statsData;
+  let velocity = velocityError ? MOCK_VELOCITY : velocityData;
+  let mass = massError ? MOCK_MASS : massData;
+
+  // Apply mock data filtering based on 'days' state
+  if (velocityError) {
+    if (days === 7) velocity = MOCK_VELOCITY.slice(-3); // show fewer points
+    else if (days === 30) velocity = MOCK_VELOCITY;
+    else if (days >= 90) velocity = [...MOCK_VELOCITY, { "date": "2025-06-08", "emails": 40 }]; // show more
+  }
+  
+  if (massError) {
+    if (days === 7) mass = MOCK_MASS.map(m => ({ ...m, discovered: Math.floor(m.discovered / 2), scored: Math.floor(m.scored / 2) }));
+    else if (days === 30) mass = MOCK_MASS;
+    else if (days >= 90) mass = MOCK_MASS.map(m => ({ ...m, discovered: m.discovered * 2, scored: m.scored * 2 }));
+  }
 
   const isAnyError = statsError || velocityError || massError;
 

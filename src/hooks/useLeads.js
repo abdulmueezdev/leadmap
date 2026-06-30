@@ -34,15 +34,36 @@ export const useLeads = (filters) => {
     retry: 0,
   });
 
-  const safeData = isError ? {
-    ...MOCK_LEADS_DATA,
-    leads: MOCK_LEADS_DATA.leads.map(lead => ({
-      ...lead,
-      reviewCount: lead.review_count,
-      techStack: lead.tech_stack,
-      scoreBreakdown: lead.score_breakdown
-    }))
-  } : data;
+  const safeData = isError ? (() => {
+    let mockLeads = MOCK_LEADS_DATA.leads;
+    
+    if (search) {
+      const lowerSearch = search.toLowerCase();
+      mockLeads = mockLeads.filter(l => 
+        l.name.toLowerCase().includes(lowerSearch) || 
+        (l.city && l.city.toLowerCase().includes(lowerSearch))
+      );
+    }
+    
+    if (scoreMin !== undefined) mockLeads = mockLeads.filter(l => l.score >= scoreMin);
+    if (scoreMax !== undefined) mockLeads = mockLeads.filter(l => l.score <= scoreMax);
+    
+    if (signal && signal !== 'All Signals' && signal !== 'Any Signal') {
+      const sigUpper = signal.toUpperCase();
+      mockLeads = mockLeads.filter(l => l.signals.includes(sigUpper));
+    }
+
+    return {
+      ...MOCK_LEADS_DATA,
+      total: mockLeads.length,
+      leads: mockLeads.map(lead => ({
+        ...lead,
+        reviewCount: lead.review_count,
+        techStack: lead.tech_stack,
+        scoreBreakdown: lead.score_breakdown
+      }))
+    };
+  })() : data;
 
   return {
     data: safeData,

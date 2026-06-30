@@ -200,6 +200,17 @@ const LeadsPage = () => {
               padding-top: 0; padding-bottom: 0; height: 0; opacity: 0;
               transition: all 0.3s ease-out; border-bottom: none;
             }
+            .lead-link {
+              font-family: var(--font-body);
+              font-size: 14px;
+              font-weight: 500;
+              color: var(--black);
+              text-decoration: none;
+              cursor: pointer;
+            }
+            .lead-link:hover {
+              text-decoration: underline;
+            }
             @keyframes pulse {
               0%, 100% { opacity: 1; }
               50% { opacity: .5; }
@@ -261,9 +272,7 @@ const LeadsPage = () => {
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
                       <Link 
                         to={`/leads/${lead.id}`}
-                        style={{ fontFamily: 'var(--font-body)', fontSize: '14px', fontWeight: '500', color: 'var(--black)', textDecoration: 'none' }}
-                        onMouseEnter={(e) => e.target.style.textDecoration = 'underline'}
-                        onMouseLeave={(e) => e.target.style.textDecoration = 'none'}
+                        className="lead-link"
                       >
                         {lead.name}
                       </Link>

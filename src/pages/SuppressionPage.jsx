@@ -87,7 +87,7 @@ const SkeletonTable = () => (
 );
 
 const SuppressionPage = () => {
-  const { data = [], isLoading, isError } = useSuppressionList();
+  const { data: serverData = [], isLoading, isError } = useSuppressionList();
   const unsuppressLead = useUnsuppressLead();
   const clearAllSuppressions = useClearAllSuppressions();
   
@@ -95,8 +95,32 @@ const SuppressionPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
+  const [localData, setLocalData] = useState([]);
+  
+  useEffect(() => {
+    if (serverData) {
+      setLocalData(serverData);
+    }
+  }, [serverData]);
+
+  const data = isError ? localData : serverData;
+
   const handleUnsuppress = (item) => {
     setUnsuppressing(prev => new Set([...prev, item.id]));
+    
+    if (isError) {
+      setTimeout(() => {
+        setToastMessage(`${item.businessName} restored to leads.`);
+        setLocalData(prev => prev.filter(x => x.id !== item.id));
+        setUnsuppressing(prev => {
+          const next = new Set(prev);
+          next.delete(item.id);
+          return next;
+        });
+      }, 300);
+      return;
+    }
+
     unsuppressLead.mutate(item.id, {
       onSuccess: () => {
         setToastMessage(`${item.businessName} restored to leads.`);
@@ -121,6 +145,13 @@ const SuppressionPage = () => {
   };
 
   const confirmClearAll = () => {
+    if (isError) {
+      setIsModalOpen(false);
+      setToastMessage(`All suppressions cleared. ${localData.length} leads restored.`);
+      setLocalData([]);
+      return;
+    }
+
     clearAllSuppressions.mutate(undefined, {
       onSuccess: (res) => {
         setIsModalOpen(false);

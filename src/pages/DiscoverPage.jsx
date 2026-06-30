@@ -84,7 +84,14 @@ const DiscoverPage = () => {
   };
 
   const handleStartMock = () => {
-    if (!niche || !city) return;
+    let currentNiche = niche;
+    let currentCity = city;
+    if (!currentNiche || !currentCity) {
+      currentNiche = 'Restaurants';
+      currentCity = 'Lahore, Pakistan';
+      setNiche(currentNiche);
+      setCity(currentCity);
+    }
     setIsLocalMock(true);
     setJobId(null);
     setMockState('scanning');

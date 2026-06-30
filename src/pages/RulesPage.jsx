@@ -49,17 +49,19 @@ const RuleCard = ({ rule, onUpdateWeight, onToggle }) => {
         {rule.description}
       </p>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '8px' }}>
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-          POINT WEIGHT
-        </span>
-        <span style={{ fontFamily: 'var(--font-heading)', fontSize: '22px', fontWeight: 'bold', color: rule.enabled ? 'var(--black)' : 'var(--gray-mid)' }}>
-          {rule.weight} pts
-        </span>
-      </div>
+      {!rule.isSimpleMode && (
+        <>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '8px' }}>
+            <span style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+              POINT WEIGHT
+            </span>
+            <span style={{ fontFamily: 'var(--font-heading)', fontSize: '22px', fontWeight: 'bold', color: rule.enabled ? 'var(--black)' : 'var(--gray-mid)' }}>
+              {rule.weight} pts
+            </span>
+          </div>
 
-      {/* Slider */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          {/* Slider */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
         <span style={{ fontFamily: 'var(--font-body)', fontSize: '11px', color: 'var(--gray-mid)' }}>Min: 0</span>
         <div style={{ flex: 1, position: 'relative', display: 'flex', alignItems: 'center', height: '16px' }}>
           <style>
@@ -135,6 +137,8 @@ const RuleCard = ({ rule, onUpdateWeight, onToggle }) => {
         </div>
         <span style={{ fontFamily: 'var(--font-body)', fontSize: '11px', color: 'var(--gray-mid)' }}>Max: 100</span>
       </div>
+      </>
+      )}
     </div>
   );
 };
@@ -257,6 +261,7 @@ const RulesPage = () => {
   
   const [localRules, setLocalRules] = useState([]);
   const [toastMessage, setToastMessage] = useState(null);
+  const [isSimpleMode, setIsSimpleMode] = useState(true);
 
   useEffect(() => {
     if (fetchedRules) {
@@ -305,9 +310,37 @@ const RulesPage = () => {
       )}
       
       <header style={{ marginBottom: '32px' }}>
-        <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', fontWeight: '800', textTransform: 'uppercase', margin: 0, color: 'var(--black)' }}>
-          SCORING ENGINE
-        </h1>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', fontWeight: '800', textTransform: 'uppercase', margin: 0, color: 'var(--black)' }}>
+            SCORING ENGINE
+          </h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <span style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold' }}>SIMPLE MODE</span>
+            <button
+              type="button"
+              onClick={() => setIsSimpleMode(!isSimpleMode)}
+              style={{
+                width: '40px',
+                height: '20px',
+                border: '2px solid var(--black)',
+                borderRadius: '0px',
+                padding: '2px',
+                backgroundColor: isSimpleMode ? 'var(--red)' : 'var(--white)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: isSimpleMode ? 'flex-end' : 'flex-start',
+                transition: 'all 0.2s'
+              }}
+            >
+              <div style={{
+                width: '12px',
+                height: '12px',
+                backgroundColor: 'var(--black)',
+              }} />
+            </button>
+          </div>
+        </div>
         <p style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-mid)', margin: '4px 0 0 0' }}>
           Adjust signal weights. Preview impact in real-time.
         </p>
@@ -324,7 +357,7 @@ const RulesPage = () => {
           localRules.map(rule => (
             <RuleCard 
               key={rule.id} 
-              rule={{ ...rule, weight: rule.weight ?? rule.points }} 
+              rule={{ ...rule, weight: rule.weight ?? rule.points, isSimpleMode }} 
               onUpdateWeight={updateRuleWeight} 
               onToggle={toggleRule} 
             />
@@ -332,7 +365,7 @@ const RulesPage = () => {
         )}
       </div>
 
-      {!isLoading && !leadsLoading && (
+      {!isLoading && !leadsLoading && !isSimpleMode && (
         <PreviewTable rules={localRules} leads={leads} />
       )}
 
