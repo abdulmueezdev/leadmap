@@ -207,9 +207,9 @@ const LeadsPage = () => {
           `}
         </style>
         
-        {isError ? (
+        {isError && activeLeads.length === 0 ? (
           <DataError onRetry={refetch} />
-        ) : isLoading ? (
+        ) : isLoading && !isError ? (
           <table>
             <thead>
               <tr>

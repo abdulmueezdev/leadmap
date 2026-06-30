@@ -152,7 +152,7 @@ const SuppressionPage = () => {
 
       {isLoading ? (
         <SkeletonTable />
-      ) : isError ? (
+      ) : isError && data.length === 0 ? (
         <div style={{ padding: '64px', textAlign: 'center', color: 'var(--red)', border: 'var(--border)', backgroundColor: 'var(--white)' }}>
           Failed to load suppressions.
         </div>
