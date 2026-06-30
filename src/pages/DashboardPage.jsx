@@ -5,30 +5,7 @@ import TopBar from '../components/layout/TopBar';
 import Button from '../components/ui/Button';
 import EmailVelocityChart from '../components/charts/EmailVelocityChart';
 import ConversionMassChart from '../components/charts/ConversionMassChart';
-
-const MOCK_STATS = {
-  emailsGenerated: 84,
-  emailsCopied: 61,
-  leadsSuppressed: 38,
-  exportsCreated: 7
-};
-
-const MOCK_VELOCITY = [
-  {"date": "2025-06-01", "emails": 12},
-  {"date": "2025-06-02", "emails": 15},
-  {"date": "2025-06-03", "emails": 10},
-  {"date": "2025-06-04", "emails": 22},
-  {"date": "2025-06-05", "emails": 18},
-  {"date": "2025-06-06", "emails": 30},
-  {"date": "2025-06-07", "emails": 25},
-];
-
-const MOCK_MASS = [
-  {"category": "Restaurants", "discovered": 45, "scored": 32},
-  {"category": "Roofing", "discovered": 67, "scored": 51},
-  {"category": "Plumbers", "discovered": 54, "scored": 40},
-  {"category": "Lawyers", "discovered": 23, "scored": 18},
-];
+import { MOCK_STATS, MOCK_VELOCITY, MOCK_MASS } from '../lib/mockData';
 
 const AnimatedNumber = ({ end, duration = 800 }) => {
   const [count, setCount] = useState(0);
