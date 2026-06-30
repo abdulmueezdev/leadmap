@@ -4,3 +4,5 @@ backend/.pytest_cache/
 backend/raw_output.txt
 backend/clean_output.txt
 .env
+.vercel
+.env*

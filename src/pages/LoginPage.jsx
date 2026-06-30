@@ -11,6 +11,7 @@ const LoginPage = () => {
   
   // Error state
   const [isError, setIsError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const [buttonText, setButtonText] = useState('ENTER');
 
   const navigate = useNavigate();
@@ -28,11 +29,26 @@ const LoginPage = () => {
 
     if (result.error) {
       setIsError(true);
+      setErrorMessage(result.error.message || 'INVALID CREDENTIALS');
       setButtonText('TRY AGAIN');
       setTimeout(() => {
         setIsError(false);
+        setErrorMessage('');
         setButtonText('ENTER');
-      }, 2000);
+      }, 5000);
+      return;
+    }
+    
+    // If sign up succeeded but email confirmation is required, there might be no session
+    if (!isSignIn && !result.data?.session) {
+      setIsError(true);
+      setErrorMessage('Check your email for the confirmation link!');
+      setButtonText('EMAIL SENT');
+      setTimeout(() => {
+        setIsError(false);
+        setErrorMessage('');
+        setButtonText('ENTER');
+      }, 5000);
       return;
     }
     
@@ -164,7 +180,7 @@ const LoginPage = () => {
                   color: 'var(--red)',
                   textAlign: 'center'
                 }}>
-                  INVALID CREDENTIALS
+                  {errorMessage || 'INVALID CREDENTIALS'}
                 </div>
               )}
             </div>
