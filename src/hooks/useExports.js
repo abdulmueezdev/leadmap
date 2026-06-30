@@ -1,8 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { MOCK_EXPORTS_DATA } from '../lib/mockData';
 
 export const useExports = () => {
-  return useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['exports'],
     queryFn: async () => {
       const res = await api.get('/api/exports');
@@ -15,6 +16,16 @@ export const useExports = () => {
       return exportsList.some(e => e.status === 'pending' || e.status === 'PENDING') ? 5000 : false;
     }
   });
+
+  const safeData = isError ? MOCK_EXPORTS_DATA : data;
+
+  return {
+    data: safeData,
+    isLoading: isLoading && !isError,
+    isError,
+    error,
+    refetch
+  };
 };
 
 export const useRequestExport = () => {

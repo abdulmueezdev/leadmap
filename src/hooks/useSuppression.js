@@ -1,8 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { MOCK_SUPPRESSION_DATA } from '../lib/mockData';
 
 export const useSuppressionList = () => {
-  return useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['suppression'],
     queryFn: async () => {
       const res = await api.get('/api/suppression');
@@ -15,6 +16,20 @@ export const useSuppressionList = () => {
     },
     staleTime: 60 * 1000,
   });
+
+  const safeData = isError ? MOCK_SUPPRESSION_DATA.suppressions.map(s => ({
+    ...s,
+    businessName: s.business_name,
+    dateSuppressed: s.date_suppressed
+  })) : data;
+
+  return {
+    data: safeData,
+    isLoading: isLoading && !isError,
+    isError,
+    error,
+    refetch
+  };
 };
 
 export const useUnsuppressLead = () => {

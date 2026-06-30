@@ -52,7 +52,7 @@ const TopBar = ({ showMockBadge }) => {
           letterSpacing: '0.05em',
           textTransform: 'uppercase'
         }}>
-          LIVE DATA UNAVAILABLE — SHOWING MOCK
+          DEMO MODE — BACKEND UNREACHABLE
         </div>
       )}
       <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>

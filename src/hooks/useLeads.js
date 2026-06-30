@@ -1,10 +1,11 @@
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { MOCK_LEADS_DATA, MOCK_LEAD_DETAIL } from '../lib/mockData';
 
 export const useLeads = (filters) => {
   const { scoreMin, scoreMax, signal, scanId, search, page = 1, limit = 50 } = filters;
   
-  return useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['leads', filters],
     queryFn: async () => {
       const params = new URLSearchParams();
@@ -31,10 +32,28 @@ export const useLeads = (filters) => {
     },
     staleTime: 60 * 1000,
   });
+
+  const safeData = isError ? {
+    ...MOCK_LEADS_DATA,
+    leads: MOCK_LEADS_DATA.leads.map(lead => ({
+      ...lead,
+      reviewCount: lead.review_count,
+      techStack: lead.tech_stack,
+      scoreBreakdown: lead.score_breakdown
+    }))
+  } : data;
+
+  return {
+    data: safeData,
+    isLoading: isLoading && !isError,
+    isError,
+    error,
+    refetch
+  };
 };
 
 export const useLeadDetail = (id) => {
-  return useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['lead', id],
     queryFn: async () => {
       const res = await api.get(`/api/leads/${id}`);
@@ -48,6 +67,21 @@ export const useLeadDetail = (id) => {
     enabled: !!id,
     staleTime: 2 * 60 * 1000,
   });
+
+  const safeData = isError ? {
+    ...MOCK_LEAD_DETAIL,
+    reviewCount: MOCK_LEAD_DETAIL.review_count,
+    techStack: MOCK_LEAD_DETAIL.tech_stack,
+    scoreBreakdown: MOCK_LEAD_DETAIL.score_breakdown
+  } : data;
+
+  return {
+    data: safeData,
+    isLoading: isLoading && !isError,
+    isError,
+    error,
+    refetch
+  };
 };
 
 export const useGenerateEmail = () => {

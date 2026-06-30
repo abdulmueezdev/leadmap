@@ -1,8 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { MOCK_SETTINGS_DATA } from '../lib/mockData';
 
 export const useSettings = () => {
-  return useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['settings'],
     queryFn: async () => {
       const res = await api.get('/api/settings');
@@ -24,6 +25,29 @@ export const useSettings = () => {
     },
     staleTime: 5 * 60 * 1000,
   });
+
+  const safeData = isError ? {
+    account: {
+      displayName: MOCK_SETTINGS_DATA.account.display_name,
+      email: MOCK_SETTINGS_DATA.account.email,
+    },
+    scanDefaults: {
+      defaultLimit: MOCK_SETTINGS_DATA.scan_defaults.default_limit,
+      autoEnrich: MOCK_SETTINGS_DATA.scan_defaults.auto_enrich,
+    },
+    outreach: {
+      senderName: MOCK_SETTINGS_DATA.outreach.sender_name,
+      signature: MOCK_SETTINGS_DATA.outreach.signature,
+    }
+  } : data;
+
+  return {
+    data: safeData,
+    isLoading: isLoading && !isError,
+    isError,
+    error,
+    refetch
+  };
 };
 
 export const useUpdateSettings = () => {
