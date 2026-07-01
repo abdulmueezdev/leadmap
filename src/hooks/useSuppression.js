@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { MOCK_SUPPRESSION_DATA } from '../lib/mockData';
@@ -18,11 +19,13 @@ export const useSuppressionList = () => {
     retry: 0,
   });
 
-  const safeData = isError ? MOCK_SUPPRESSION_DATA.suppressions.map(s => ({
-    ...s,
-    businessName: s.business_name,
-    dateSuppressed: s.date_suppressed
-  })) : data;
+  const safeData = useMemo(() => {
+    return isError ? MOCK_SUPPRESSION_DATA.suppressions.map(s => ({
+      ...s,
+      businessName: s.business_name,
+      dateSuppressed: s.date_suppressed
+    })) : data;
+  }, [isError, data]);
 
   return {
     data: safeData,

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { MOCK_SETTINGS_DATA } from '../lib/mockData';
@@ -27,24 +28,26 @@ export const useSettings = () => {
     retry: 0,
   });
 
-  const safeData = isError ? {
-    account: {
-      displayName: MOCK_SETTINGS_DATA.account.display_name,
-      email: MOCK_SETTINGS_DATA.account.email,
-    },
-    scanDefaults: {
-      targetNiche: MOCK_SETTINGS_DATA.scan_defaults.target_niche,
-      targetCity: MOCK_SETTINGS_DATA.scan_defaults.target_city,
-      mockDataMode: MOCK_SETTINGS_DATA.scan_defaults.mock_data_mode,
-      defaultLimit: MOCK_SETTINGS_DATA.scan_defaults.default_limit,
-      autoEnrich: MOCK_SETTINGS_DATA.scan_defaults.auto_enrich,
-    },
-    outreach: {
-      tone: MOCK_SETTINGS_DATA.outreach.tone,
-      senderName: MOCK_SETTINGS_DATA.outreach.sender_name,
-      signature: MOCK_SETTINGS_DATA.outreach.signature,
-    }
-  } : data;
+  const safeData = useMemo(() => {
+    return isError ? {
+      account: {
+        displayName: MOCK_SETTINGS_DATA.account.display_name,
+        email: MOCK_SETTINGS_DATA.account.email,
+      },
+      scanDefaults: {
+        targetNiche: MOCK_SETTINGS_DATA.scan_defaults.target_niche,
+        targetCity: MOCK_SETTINGS_DATA.scan_defaults.target_city,
+        mockDataMode: MOCK_SETTINGS_DATA.scan_defaults.mock_data_mode,
+        defaultLimit: MOCK_SETTINGS_DATA.scan_defaults.default_limit,
+        autoEnrich: MOCK_SETTINGS_DATA.scan_defaults.auto_enrich,
+      },
+      outreach: {
+        tone: MOCK_SETTINGS_DATA.outreach.tone,
+        senderName: MOCK_SETTINGS_DATA.outreach.sender_name,
+        signature: MOCK_SETTINGS_DATA.outreach.signature,
+      }
+    } : data;
+  }, [isError, data]);
 
   return {
     data: safeData,
