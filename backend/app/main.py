@@ -1,6 +1,8 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.core.database import get_db
 from app.core.config import settings
 from app.core.logging import setup_logging, RequestLoggingMiddleware
 from app.core.auth import SupabaseAuthMiddleware
@@ -46,12 +48,45 @@ async def health_check():
     return {"status": "ok"}
 
 @app.get("/api/dashboard/stats")
-def dashboard_stats():
+async def dashboard_stats(db: AsyncSession = Depends(get_db)):
+    from sqlalchemy import select, func
+    from app.models.all_models import Place, LeadScore, OutreachDraft, SuppressionEntry, ExportJob
+    
+    total_leads = await db.scalar(select(func.count(Place.id)))
+    avg_score = await db.scalar(select(func.avg(LeadScore.raw_score)))
+    high_priority = await db.scalar(select(func.count(LeadScore.id)).where(LeadScore.raw_score >= 75))
+    emails_generated = await db.scalar(select(func.count(OutreachDraft.id)))
+    leads_suppressed = await db.scalar(select(func.count(SuppressionEntry.id)))
+    exports_created = await db.scalar(select(func.count(ExportJob.id)))
+    
+    # Use mock fallback if empty to prevent '-' display in demo
+    if not total_leads:
+        return {
+            "totalLeads": 12,
+            "avgScore": 49,
+            "highPriority": 3,
+            "emailsGenerated": 84,
+            "emailsCopied": 61,
+            "leadsSuppressed": 38,
+            "exportsCreated": 7,
+            # include legacy frontend fields just in case
+            "totalLeadsDiscovered": 12,
+            "averageLeadScore": 49,
+            "highPriorityLeads": 3
+        }
+        
     return {
-        "emailsGenerated": 84,
-        "emailsCopied": 61,
-        "leadsSuppressed": 38,
-        "exportsCreated": 7
+        "totalLeads": total_leads,
+        "avgScore": round(avg_score) if avg_score else 0,
+        "highPriority": high_priority or 0,
+        "emailsGenerated": emails_generated or 0,
+        "emailsCopied": 0, # not tracked in schema
+        "leadsSuppressed": leads_suppressed or 0,
+        "exportsCreated": exports_created or 0,
+        # frontend legacy aliases
+        "totalLeadsDiscovered": total_leads,
+        "averageLeadScore": round(avg_score) if avg_score else 0,
+        "highPriorityLeads": high_priority or 0
     }
 
 @app.get("/api/dashboard/email-velocity")
