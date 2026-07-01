@@ -277,27 +277,43 @@ class SuppressionRequest(BaseModel):
     lead_id: str
     business_name: str
 
+MOCK_SUPPRESSIONS = [
+    { "id": "sup-1", "business_name": "Fast Fix Plumbing", "city": "Austin, TX", "date_suppressed": "2026-06-28T14:30:00Z", "reason": "Already a client" },
+    { "id": "sup-2", "business_name": "London Legal Associates", "city": "London, UK", "date_suppressed": "2026-06-29T09:15:00Z", "reason": "Competitor" },
+    { "id": "sup-3", "business_name": "Old Town Cafe", "city": "Lahore, Pakistan", "date_suppressed": "2026-06-30T11:00:00Z", "reason": "Not interested" }
+]
+
 @app.post("/api/suppression")
 def suppress_lead(data: SuppressionRequest):
     if not data.lead_id:
         raise HTTPException(status_code=400, detail={"error": {"code": "bad_request", "message": "lead_id is required"}})
+    global MOCK_SUPPRESSIONS
+    MOCK_SUPPRESSIONS.append({
+        "id": data.lead_id, 
+        "business_name": data.business_name, 
+        "city": "Unknown", 
+        "date_suppressed": "Just now", 
+        "reason": "User suppressed"
+    })
     return {"id": data.lead_id, "status": "suppressed"}
 
 @app.get("/api/suppression")
 def get_suppressions():
     return {
-        "suppressions": [
-            { "id": "1", "business_name": "MOCK SUPPRESSED LEAD 1", "city": "Austin, TX", "date_suppressed": time.time() * 1000, "reason": "User suppressed" }
-        ]
+        "suppressions": MOCK_SUPPRESSIONS
     }
 
 @app.delete("/api/suppression/{suppression_id}")
 def unsuppress_lead(suppression_id: str):
+    global MOCK_SUPPRESSIONS
+    MOCK_SUPPRESSIONS = [s for s in MOCK_SUPPRESSIONS if s["id"] != suppression_id]
     return {"status": "unsuppressed"}
 
 @app.delete("/api/suppression")
 def clear_suppressions():
-    return {"status": "cleared", "count": 1}
+    global MOCK_SUPPRESSIONS
+    MOCK_SUPPRESSIONS = []
+    return {"status": "cleared", "count": len(MOCK_SUPPRESSIONS)}
 
 @app.get("/api/rules")
 def get_rules():
@@ -335,18 +351,26 @@ def get_settings():
 def update_settings(data: dict):
     return {"status": "saved"}
 
+MOCK_EXPORTS = [
+    { "id": "export-1", "date": "2026-06-25T10:00:00Z", "filters": "Score ≥ 75", "status": "READY", "rows": 12 },
+    { "id": "export-2", "date": "2026-06-26T12:30:00Z", "filters": "All Scores", "status": "FAILED", "rows": 0 },
+    { "id": "export-3", "date": "2026-06-27T14:00:00Z", "filters": "Restaurants", "status": "READY", "rows": 45 },
+    { "id": "export-4", "date": "2026-06-28T09:00:00Z", "filters": "Plumbers · Austin", "status": "READY", "rows": 8 },
+    { "id": "export-5", "date": "2026-06-29T16:45:00Z", "filters": "All · Score ≥ 50", "status": "READY", "rows": 5 },
+    { "id": "export-6", "date": "2026-06-30T08:15:00Z", "filters": "Dentists · Houston", "status": "PENDING", "rows": 0 }
+]
+
 @app.post("/api/exports")
 def request_export(data: dict):
     job_id = str(uuid.uuid4())
+    global MOCK_EXPORTS
+    MOCK_EXPORTS.insert(0, { "id": job_id, "date": "Just now", "filters": "New Export", "status": "PENDING", "rows": 0 })
     return {"job_id": job_id, "status": "pending"}
 
 @app.get("/api/exports")
 def get_exports():
     return {
-        "exports": [
-            { "id": "export-1", "date": time.time() * 1000, "filters": "Score ≥ 75", "status": "READY", "rows": 12 },
-            { "id": "export-2", "date": (time.time() - 3600) * 1000, "filters": "All Scores", "status": "FAILED", "rows": 0 }
-        ]
+        "exports": MOCK_EXPORTS
     }
 
 @app.get("/api/exports/{export_id}/download")
