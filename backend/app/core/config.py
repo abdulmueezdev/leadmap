@@ -26,7 +26,7 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> List[str]:
-        origins = os.getenv("CORS_ORIGINS", "")
+        origins = os.getenv("CORS_ORIGINS", "https://leadmap-seven.vercel.app,http://localhost:5500,http://localhost:3000")
         return [origin.strip() for origin in origins.split(",") if origin.strip()]
 
 settings = Settings()
