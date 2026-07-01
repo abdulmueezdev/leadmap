@@ -52,12 +52,23 @@ async def dashboard_stats(db: AsyncSession = Depends(get_db)):
     from sqlalchemy import select, func
     from app.models.all_models import Place, LeadScore, OutreachDraft, SuppressionEntry, ExportJob
     
-    total_leads = await db.scalar(select(func.count(Place.id)))
-    avg_score = await db.scalar(select(func.avg(LeadScore.raw_score)))
-    high_priority = await db.scalar(select(func.count(LeadScore.id)).where(LeadScore.raw_score >= 75))
-    emails_generated = await db.scalar(select(func.count(OutreachDraft.id)))
-    leads_suppressed = await db.scalar(select(func.count(SuppressionEntry.id)))
-    exports_created = await db.scalar(select(func.count(ExportJob.id)))
+    try:
+        total_leads = await db.scalar(select(func.count(Place.id)))
+        avg_score = await db.scalar(select(func.avg(LeadScore.raw_score)))
+        high_priority = await db.scalar(select(func.count(LeadScore.id)).where(LeadScore.raw_score >= 75))
+        emails_generated = await db.scalar(select(func.count(OutreachDraft.id)))
+        leads_suppressed = await db.scalar(select(func.count(SuppressionEntry.id)))
+        exports_created = await db.scalar(select(func.count(ExportJob.id)))
+    except Exception as e:
+        import structlog
+        logger = structlog.get_logger()
+        logger.error("dashboard_stats_error", error=str(e))
+        total_leads = 0
+        avg_score = 0
+        high_priority = 0
+        emails_generated = 0
+        leads_suppressed = 0
+        exports_created = 0
     
     # Use mock fallback if empty to prevent '-' display in demo
     if not total_leads:
