@@ -1,18 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { Download, Check } from 'lucide-react';
-import { useExports, useRequestExport, useDownloadExport } from '../hooks/useExports';
+import { generateCSV, downloadCSV } from '../lib/csvExport';
+import { MOCK_LEADS_DATA } from '../hooks/useLeads';
+import { MOCK_EXPORTS_DATA } from '../lib/mockData';
 import Button from '../components/ui/Button';
+import EmptyState from '../components/ui/EmptyState';
 
-const formatDate = (isoString) => {
-  const date = new Date(isoString);
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-};
-
-const Toast = ({ message, onClose }) => {
+const Toast = ({ message, type = 'success', onClose }) => {
   useEffect(() => {
     const timer = setTimeout(onClose, 3000);
     return () => clearTimeout(timer);
   }, [onClose]);
+
+  const bgColors = {
+    success: 'var(--green)',
+    warning: 'var(--gold)',
+    error: 'var(--red)'
+  };
 
   return (
     <div style={{
@@ -20,8 +24,8 @@ const Toast = ({ message, onClose }) => {
       bottom: '32px',
       left: '50%',
       transform: 'translateX(-50%)',
-      backgroundColor: 'var(--green)',
-      color: 'var(--white)',
+      backgroundColor: bgColors[type] || bgColors.success,
+      color: type === 'warning' ? 'var(--black)' : 'var(--white)',
       padding: '12px 24px',
       fontFamily: 'var(--font-ui)',
       fontSize: '14px',
@@ -34,61 +38,6 @@ const Toast = ({ message, onClose }) => {
     </div>
   );
 };
-
-const CardHeader = ({ children }) => (
-  <div style={{
-    fontFamily: 'var(--font-ui)',
-    fontSize: '12px',
-    fontWeight: '500',
-    textTransform: 'uppercase',
-    letterSpacing: '0.1em',
-    borderBottom: '1px solid var(--black)',
-    paddingBottom: '16px',
-    marginBottom: '24px'
-  }}>
-    {children}
-  </div>
-);
-
-const FormLabel = ({ children }) => (
-  <label style={{
-    fontFamily: 'var(--font-ui)',
-    fontSize: '11px',
-    fontWeight: '500',
-    textTransform: 'uppercase',
-    letterSpacing: '0.08em',
-    color: 'var(--gray-mid)',
-    marginBottom: '8px',
-    display: 'block'
-  }}>
-    {children}
-  </label>
-);
-
-const Select = ({ value, onChange, options }) => (
-  <select
-    value={value}
-    onChange={onChange}
-    style={{
-      width: '100%',
-      backgroundColor: 'var(--white)',
-      border: 'var(--border)',
-      borderRadius: 0,
-      padding: '10px 14px',
-      fontFamily: 'var(--font-body)',
-      fontSize: '14px',
-      outline: 'none',
-      appearance: 'none',
-      cursor: 'pointer'
-    }}
-    onFocus={(e) => { e.target.style.outline = '2px solid var(--red)'; e.target.style.outlineOffset = '2px'; }}
-    onBlur={(e) => { e.target.style.outline = 'none'; }}
-  >
-    {options.map((opt, i) => (
-      <option key={i} value={opt}>{opt}</option>
-    ))}
-  </select>
-);
 
 const StatusBadge = ({ status }) => {
   const styles = {
@@ -115,233 +64,180 @@ const StatusBadge = ({ status }) => {
   );
 };
 
-const SkeletonRow = () => (
-  <div style={{
-    backgroundColor: 'var(--white)',
-    border: 'var(--border)',
-    padding: '16px 20px',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: '16px'
-  }}>
-    <div style={{ width: '60%' }}>
-      <div style={{ height: '20px', width: '30%', backgroundColor: 'var(--gray-light)', marginBottom: '8px', animation: 'pulse 2s infinite' }} />
-      <div style={{ height: '14px', width: '50%', backgroundColor: 'var(--gray-light)', marginBottom: '4px', animation: 'pulse 2s infinite' }} />
-      <div style={{ height: '14px', width: '20%', backgroundColor: 'var(--gray-light)', animation: 'pulse 2s infinite' }} />
-    </div>
-    <div style={{ height: '32px', width: '100px', backgroundColor: 'var(--gray-light)', animation: 'pulse 2s infinite' }} />
-  </div>
-);
-
-const ExportsPage = () => {
-  const { data, isLoading } = useExports();
-  const requestExport = useRequestExport();
-  const downloadExport = useDownloadExport();
-  
-  const exportsList = data?.exports || [];
-  
-  const [scoreFilter, setScoreFilter] = useState('All Scores');
-  const [scanFilter, setScanFilter] = useState('All Scans');
-  const [includeDrafts, setIncludeDrafts] = useState(true);
+export default function ExportsPage() {
+  const [exports, setExports] = useState(MOCK_EXPORTS_DATA);
+  const [scoreFilter, setScoreFilter] = useState('all');
+  const [scanFilter, setScanFilter] = useState('all');
+  const [includeDrafts, setIncludeDrafts] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
-  const handleRequest = () => {
-    requestExport.mutate({ scoreFilter, scanFilter, includeDrafts }, {
-      onSuccess: (res) => {
-        setToastMessage(`Export job #${res.job_id || res.jobId} requested.`);
-        setScoreFilter('All Scores');
-        setScanFilter('All Scans');
-        setIncludeDrafts(true);
-      }
-    });
+  const toast = {
+    success: (msg) => setToastMessage({ text: msg, type: 'success' }),
+    warning: (msg) => setToastMessage({ text: msg, type: 'warning' }),
+    error: (msg) => setToastMessage({ text: msg, type: 'error' })
   };
 
-  const handleDownload = (id) => {
-    setToastMessage(`Export #${id} downloading...`);
-    downloadExport.mutate(id);
+  const handleRequestExport = () => {
+    // Filter leads
+    let leadsToExport = [...MOCK_LEADS_DATA];
+    
+    if (scoreFilter === 'high') {
+      leadsToExport = leadsToExport.filter(l => l.score >= 75);
+    } else if (scoreFilter === 'medium') {
+      leadsToExport = leadsToExport.filter(l => l.score >= 40 && l.score < 75);
+    } else if (scoreFilter === 'low') {
+      leadsToExport = leadsToExport.filter(l => l.score < 40 && l.score > 0);
+    } else if (scoreFilter === 'none') {
+      leadsToExport = leadsToExport.filter(l => l.score === 0);
+    }
+
+    if (scanFilter !== 'all') {
+      leadsToExport = leadsToExport.filter(l => l.scanId === scanFilter);
+    }
+
+    // Generate CSV
+    const csvContent = generateCSV(leadsToExport, includeDrafts);
+    const timestamp = new Date().toISOString().slice(0, 10);
+    const filename = `leadmap-export-${timestamp}.csv`;
+
+    // Download immediately
+    downloadCSV(csvContent, filename);
+
+    // Add to history
+    const newExport = {
+      id: `export-${Date.now()}`,
+      name: scoreFilter === 'all' ? 'All Leads' : `${scoreFilter.charAt(0).toUpperCase() + scoreFilter.slice(1)} Priority`,
+      filter: scoreFilter === 'all' ? 'All · Score ≥ 0' : `Score ${scoreFilter}`,
+      date: new Date().toISOString(),
+      status: 'READY',
+      recordCount: leadsToExport.length,
+      csvContent // Store for re-download
+    };
+
+    setExports(prev => [newExport, ...prev]);
+    
+    toast.success(`Export ready — ${leadsToExport.length} leads downloaded`);
   };
-  
-  const handleRetry = (exp) => {
-    requestExport.mutate({ scoreFilter: exp.filters, scanFilter: exp.scan || 'All Scans', includeDrafts: true }, {
-      onSuccess: (res) => {
-        setToastMessage(`Export job #${res.job_id || res.jobId} requested (Retry).`);
-      }
-    });
+
+  const handleDownload = (exportItem) => {
+    if (exportItem.status !== 'READY') {
+      toast.warning('Export is still being generated');
+      return;
+    }
+    
+    const filename = `leadmap-export-${exportItem.id.slice(-6)}.csv`;
+    downloadCSV(exportItem.csvContent, filename);
+    toast.success('Download started');
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '32px', maxWidth: '800px', margin: '0 auto', paddingBottom: '100px' }}>
-      
-      {toastMessage && <Toast message={toastMessage} onClose={() => setToastMessage(null)} />}
+    <div className="exports-page" style={{ paddingBottom: '100px' }}>
+      {toastMessage && (
+        <Toast 
+          message={toastMessage.text} 
+          type={toastMessage.type} 
+          onClose={() => setToastMessage(null)} 
+        />
+      )}
 
-      <header>
-        <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', fontWeight: '800', textTransform: 'uppercase', color: 'var(--black)', margin: 0 }}>
-          EXPORTS
-        </h1>
-        <p style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-mid)', marginTop: '4px', marginBottom: 0 }}>
-          Request and download lead exports.
-        </p>
-      </header>
-
-      {/* Request Export Card */}
-      <div style={{ backgroundColor: 'var(--white)', border: 'var(--border)', padding: '24px' }}>
-        <CardHeader>REQUEST EXPORT</CardHeader>
+      {/* Export Request Form */}
+      <div className="export-form-card">
+        <h2 className="page-title" style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', fontWeight: '800', textTransform: 'uppercase', margin: '0 0 24px 0' }}>EXPORT LEADS TO CSV</h2>
         
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div>
-            <FormLabel>SCORE FILTER</FormLabel>
-            <Select 
-              value={scoreFilter} 
-              onChange={(e) => setScoreFilter(e.target.value)} 
-              options={['All Scores', 'High Priority (≥75)', 'Medium (40–74)', 'Low (<40)']} 
-            />
-          </div>
-          
-          <div>
-            <FormLabel>SCAN FILTER</FormLabel>
-            <Select 
-              value={scanFilter} 
-              onChange={(e) => setScanFilter(e.target.value)} 
-              options={['All Scans', 'Roofers · Chicago (Jun 28)', 'Plumbers · Austin (Jun 27)', 'Dentists · Houston (Jun 26)']} 
-            />
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setIncludeDrafts(!includeDrafts)}>
-            <div style={{
-              width: '16px', height: '16px', border: 'var(--border)', backgroundColor: includeDrafts ? 'var(--red)' : 'var(--white)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center'
-            }}>
-              {includeDrafts && <Check size={12} color="var(--white)" strokeWidth={3} />}
-            </div>
-            <span style={{ fontFamily: 'var(--font-ui)', fontSize: '11px', fontWeight: '500', textTransform: 'uppercase' }}>
-              INCLUDE AI DRAFTS
-            </span>
-          </div>
-
-          <button 
-            onClick={handleRequest}
-            disabled={requestExport.isPending}
-            style={{
-              backgroundColor: 'var(--red)',
-              color: 'var(--white)',
-              fontFamily: 'var(--font-ui)',
-              fontSize: '14px',
-              fontWeight: '500',
-              textTransform: 'uppercase',
-              padding: '12px 24px',
-              border: 'var(--border)',
-              cursor: requestExport.isPending ? 'not-allowed' : 'pointer',
-              marginTop: '8px',
-              width: '100%',
-              transition: 'all 0.2s'
-            }}
-            onMouseEnter={(e) => !requestExport.isPending && (e.target.style.filter = 'brightness(1.1)')}
-            onMouseLeave={(e) => !requestExport.isPending && (e.target.style.filter = 'brightness(1)')}
+        <div className="form-group">
+          <label className="form-label">SCORE FILTER</label>
+          <select 
+            className="form-select" 
+            value={scoreFilter} 
+            onChange={e => setScoreFilter(e.target.value)}
           >
-            {requestExport.isPending ? 'REQUESTING...' : 'REQUEST EXPORT'}
-          </button>
+            <option value="all">All Leads</option>
+            <option value="high">High Priority (≥75)</option>
+            <option value="medium">Medium (40-74)</option>
+            <option value="low">Low (&lt;40)</option>
+            <option value="none">No Signals (0)</option>
+          </select>
         </div>
+
+        <div className="form-group">
+          <label className="form-label">SCAN</label>
+          <select 
+            className="form-select" 
+            value={scanFilter} 
+            onChange={e => setScanFilter(e.target.value)}
+          >
+            <option value="all">All Scans</option>
+            {/* Populate from unique scanIds in MOCK_LEADS_DATA */}
+            {[...new Set(MOCK_LEADS_DATA.map(l => l.scanId))].map(scanId => (
+              <option key={scanId} value={scanId}>
+                {MOCK_LEADS_DATA.find(l => l.scanId === scanId)?.scanName || scanId}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <label className="form-checkbox">
+          <input 
+            type="checkbox" 
+            checked={includeDrafts}
+            onChange={e => setIncludeDrafts(e.target.checked)}
+          />
+          <span>INCLUDE AI EMAIL DRAFTS</span>
+        </label>
+
+        <Button variant="primary" onClick={handleRequestExport}>
+          REQUEST EXPORT
+        </Button>
       </div>
 
-      {/* Export History List */}
-      <div>
-        <CardHeader>EXPORT HISTORY</CardHeader>
+      {/* Export History */}
+      <div className="export-history" style={{ backgroundColor: 'var(--white)', border: 'var(--border)', padding: '24px' }}>
+        <h3 className="section-title" style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '0.1em', borderBottom: '1px solid var(--black)', paddingBottom: '16px', marginBottom: '24px' }}>EXPORT HISTORY</h3>
         
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {isLoading ? (
-            <>
-              <SkeletonRow />
-              <SkeletonRow />
-              <SkeletonRow />
-            </>
-          ) : exportsList.length === 0 ? (
-            <div style={{ padding: '64px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
-              <Download size={48} color="var(--gray-mid)" />
-              <div>
-                <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', color: 'var(--gray-mid)', margin: 0 }}>NO EXPORTS YET</h3>
-                <p style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-mid)', marginTop: '8px' }}>
-                  Request your first export above to get started.
-                </p>
-              </div>
-            </div>
+        <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontFamily: 'var(--font-body)' }}>
+          <thead>
+            <tr style={{ borderBottom: '2px solid var(--black)' }}>
+              <th style={{ padding: '12px', fontFamily: 'var(--font-ui)', fontSize: '11px', color: 'var(--gray-mid)', textTransform: 'uppercase' }}>EXPORT</th>
+              <th style={{ padding: '12px', fontFamily: 'var(--font-ui)', fontSize: '11px', color: 'var(--gray-mid)', textTransform: 'uppercase' }}>FILTER</th>
+              <th style={{ padding: '12px', fontFamily: 'var(--font-ui)', fontSize: '11px', color: 'var(--gray-mid)', textTransform: 'uppercase' }}>DATE</th>
+              <th style={{ padding: '12px', fontFamily: 'var(--font-ui)', fontSize: '11px', color: 'var(--gray-mid)', textTransform: 'uppercase' }}>STATUS</th>
+              <th style={{ padding: '12px', fontFamily: 'var(--font-ui)', fontSize: '11px', color: 'var(--gray-mid)', textTransform: 'uppercase' }}>RECORDS</th>
+              <th style={{ padding: '12px', fontFamily: 'var(--font-ui)', fontSize: '11px', color: 'var(--gray-mid)', textTransform: 'uppercase' }}>ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+          {exports.length === 0 ? (
+            <tr>
+              <td colSpan="6" style={{ padding: 0 }}>
+                <EmptyState 
+                  title="NO EXPORTS YET"
+                  message="Run a filter and request your first export above."
+                />
+              </td>
+            </tr>
           ) : (
-            exportsList.map(exp => (
-              <div key={exp.id} style={{
-                backgroundColor: 'var(--white)',
-                border: 'var(--border)',
-                padding: '16px 20px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '16px'
-              }}>
-                <div>
-                  <div style={{ fontFamily: 'var(--font-heading)', fontSize: '16px', fontWeight: 'bold', color: 'var(--black)' }}>
-                    Export #{exp.id}
-                  </div>
-                  <div style={{ fontFamily: 'var(--font-body)', fontSize: '13px', color: 'var(--gray-mid)', margin: '4px 0' }}>
-                    {exp.filter} {exp.scan !== 'All Scans' && `or ${exp.scan}`}
-                  </div>
-                  <div style={{ fontFamily: 'var(--font-body)', fontSize: '12px', color: 'var(--gray-mid)' }}>
-                    {formatDate(exp.date)}
-                  </div>
-                </div>
-                
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                  <StatusBadge status={exp.status} />
-                  
-                  {exp.status === 'READY' && (
-                    <button 
-                      onClick={() => handleDownload(exp.id)}
-                      style={{
-                        backgroundColor: 'var(--white)',
-                        color: 'var(--black)',
-                        border: 'var(--border)',
-                        fontFamily: 'var(--font-ui)',
-                        fontSize: '11px',
-                        fontWeight: '500',
-                        textTransform: 'uppercase',
-                        padding: '6px 12px',
-                        cursor: 'pointer'
-                      }}
-                    >
+            exports.map(item => (
+              <tr key={item.id} style={{ borderBottom: '1px solid var(--gray-light)' }}>
+                <td style={{ padding: '12px', fontWeight: 'bold' }}>{item.name || `Export #${item.id.slice(-6)}`}</td>
+                <td style={{ padding: '12px', fontSize: '13px', color: 'var(--gray-mid)' }}>{item.filter}</td>
+                <td style={{ padding: '12px', fontSize: '12px', color: 'var(--gray-mid)' }}>{new Date(item.date).toLocaleDateString()}</td>
+                <td style={{ padding: '12px' }}><StatusBadge status={item.status} /></td>
+                <td style={{ padding: '12px' }}>{item.recordCount || item.records}</td>
+                <td style={{ padding: '12px' }}>
+                  {item.status === 'READY' ? (
+                    <Button variant="outline" size="sm" onClick={() => handleDownload(item)}>
                       ↓ DOWNLOAD
-                    </button>
+                    </Button>
+                  ) : (
+                    <span className="pending-text">GENERATING...</span>
                   )}
-                  {exp.status === 'PENDING' && (
-                    <span style={{ fontFamily: 'var(--font-body)', fontSize: '12px', color: 'var(--gray-mid)', padding: '6px 12px' }}>
-                      Generating...
-                    </span>
-                  )}
-                  {exp.status === 'FAILED' && (
-                    <button 
-                      onClick={() => handleRetry(exp)}
-                      style={{
-                        backgroundColor: 'transparent',
-                        color: 'var(--red)',
-                        border: 'none',
-                        fontFamily: 'var(--font-ui)',
-                        fontSize: '11px',
-                        fontWeight: '500',
-                        textTransform: 'uppercase',
-                        padding: '6px 12px',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      RETRY
-                    </button>
-                  )}
-                </div>
-              </div>
+                </td>
+              </tr>
             ))
           )}
-        </div>
+          </tbody>
+        </table>
       </div>
-
     </div>
   );
-};
-
-export default ExportsPage;
+}

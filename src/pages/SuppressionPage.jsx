@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { useSuppressionList, useUnsuppressLead, useClearAllSuppressions } from '../hooks/useSuppression';
 import Button from '../components/ui/Button';
+import SkeletonRow from '../components/ui/SkeletonRow';
+import EmptyState from '../components/ui/EmptyState';
 
 const formatDate = (isoString) => {
   const date = new Date(isoString);
@@ -70,14 +72,9 @@ const SkeletonTable = () => (
       </thead>
       <tbody>
         {[...Array(5)].map((_, i) => (
-          <tr key={i} style={{ borderBottom: '1px solid var(--border)', height: '52px' }}>
-            <td style={{ padding: '0 16px' }}>
-              <div style={{
-                height: '20px',
-                width: '100%',
-                backgroundColor: 'var(--gray-light)',
-                animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-              }} />
+          <tr key={i}>
+            <td colSpan={5} style={{ padding: '16px' }}>
+              <SkeletonRow />
             </td>
           </tr>
         ))}
@@ -188,15 +185,10 @@ const SuppressionPage = () => {
           Failed to load suppressions.
         </div>
       ) : data.length === 0 ? (
-        <div style={{ padding: '64px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
-          <ShieldCheck size={48} color="var(--gray-mid)" />
-          <div>
-            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', color: 'var(--gray-mid)', margin: 0 }}>NO SUPPRESSIONS YET</h3>
-            <p style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-mid)', marginTop: '8px' }}>
-              Businesses you suppress will appear here. They'll be excluded from all future scans.
-            </p>
-          </div>
-        </div>
+        <EmptyState 
+          title="NO SUPPRESSIONS YET"
+          message="Businesses you suppress will appear here. They'll be excluded from all future scans."
+        />
       ) : (
         <div style={{ backgroundColor: 'var(--white)', border: 'var(--border)', overflowX: 'auto', maxHeight: 'calc(100vh - 200px)' }}>
           <style>

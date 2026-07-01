@@ -128,11 +128,13 @@ const AppLayout = () => {
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              color: isActive ? 'var(--red)' : '#8B8B8B',
+              color: isActive ? 'var(--gold)' : '#8B8B8B',
+              borderTop: isActive ? '2px solid var(--gold)' : '2px solid transparent',
               textDecoration: 'none',
               minWidth: '44px',
-              minHeight: '44px',
-              outline: 'none'
+              minHeight: '100%',
+              outline: 'none',
+              paddingTop: '2px' // offset the border visually
             })}
           >
             <item.icon size={24} strokeWidth={1.5} />

@@ -169,6 +169,9 @@ async def run_real_scan(job_id: str, niche: str, city: str):
         # Put new leads at the beginning
         MOCK_LEADS = new_leads + MOCK_LEADS
         
+        # TODO: Save to database
+        # This is where the scan results will be persisted to the database.
+        
         if job_id in _jobs:
             _jobs[job_id]["real_done"] = True
             _jobs[job_id]["real_found"] = len(new_leads)

@@ -151,6 +151,25 @@ const LoginPage = () => {
               required
               autoComplete="current-password"
             />
+            
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '-16px' }}>
+              <button
+                type="button"
+                onClick={() => navigate('/reset-password')}
+                style={{ 
+                  background: 'none', 
+                  border: 'none', 
+                  color: 'var(--gray-mid)', 
+                  fontFamily: 'var(--font-ui)', 
+                  fontSize: '11px', 
+                  textDecoration: 'underline', 
+                  cursor: 'pointer' 
+                }}
+              >
+                FORGOT PASSWORD?
+              </button>
+            </div>
+
             <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <button 
                 type="submit" 

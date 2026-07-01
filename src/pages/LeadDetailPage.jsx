@@ -24,9 +24,8 @@ const Card = ({ children, style = {} }) => (
 );
 
 const SkeletonBox = ({ height, width = '100%', mb = '0' }) => (
-  <div style={{
-    height, width, marginBottom: mb, backgroundColor: 'var(--gray-light)',
-    animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+  <div className="skeleton" style={{
+    height, width, marginBottom: mb
   }} />
 );
 

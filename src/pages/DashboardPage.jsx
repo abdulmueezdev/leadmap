@@ -97,22 +97,7 @@ const KPICard = ({ title, value, variant = 'default' }) => {
 };
 
 const SkeletonCard = ({ height = '140px' }) => (
-  <div style={{
-    backgroundColor: 'var(--gray-light)',
-    border: 'var(--border)',
-    height,
-    width: '100%',
-    animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'
-  }}>
-    <style>
-      {`
-        @keyframes pulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: .5; }
-        }
-      `}
-    </style>
-  </div>
+  <div className="skeleton skeleton--box" style={{ height }} />
 );
 
 const DataError = ({ onRetry }) => (

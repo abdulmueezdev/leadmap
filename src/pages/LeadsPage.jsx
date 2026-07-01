@@ -7,14 +7,8 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import ScoreBadge from '../components/ui/ScoreBadge';
 import SignalChip from '../components/ui/SignalChip';
-
-const SkeletonRow = () => (
-  <tr>
-    <td colSpan={8} style={{ padding: '0 16px' }}>
-      <div style={{ height: '24px', backgroundColor: 'var(--gray-light)', width: '100%', animation: 'pulse 2s infinite' }}></div>
-    </td>
-  </tr>
-);
+import SkeletonRow from '../components/ui/SkeletonRow';
+import EmptyState from '../components/ui/EmptyState';
 
 const DataError = ({ onRetry }) => (
   <div style={{ padding: '64px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
@@ -229,15 +223,22 @@ const LeadsPage = () => {
               </tr>
             </thead>
             <tbody>
-              {Array(10).fill(0).map((_, i) => <SkeletonRow key={i} />)}
+              {Array(10).fill(0).map((_, i) => (
+                <tr key={i}>
+                  <td colSpan={8} style={{ padding: '16px' }}>
+                    <SkeletonRow />
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         ) : activeLeads.length === 0 ? (
-          <div style={{ padding: '64px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
-            <Compass size={48} color="var(--gray-mid)" />
-            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px' }}>NO LEADS FOUND</h3>
-            <Button onClick={() => navigate('/discover')}>RUN A DISCOVER SCAN</Button>
-          </div>
+          <EmptyState 
+            title="NO LEADS FOUND"
+            message="Adjust your filters or run a new scan."
+            actionText="RUN A DISCOVER SCAN →"
+            onAction={() => navigate('/discover')}
+          />
         ) : (
           <table>
             <thead>

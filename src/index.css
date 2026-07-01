@@ -60,3 +60,288 @@ select {
   min-height: 44px;
   min-width: 44px;
 }
+
+/* Exports Page UI */
+.export-form-card {
+  background: var(--white);
+  border: 2px solid var(--black);
+  padding: 24px;
+  margin-bottom: 32px;
+  max-width: 680px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-label {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 500;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--black);
+  display: block;
+  margin-bottom: 8px;
+}
+
+.form-select {
+  width: 100%;
+  height: 44px;
+  border: 2px solid var(--black);
+  border-radius: 0;
+  padding: 0 12px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  background: var(--white);
+  cursor: pointer;
+}
+
+.form-select:focus {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.form-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  cursor: pointer;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.form-checkbox input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--black);
+  border-radius: 0;
+  appearance: none;
+  cursor: pointer;
+  position: relative;
+}
+
+.form-checkbox input[type="checkbox"]:checked {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+.form-checkbox input[type="checkbox"]:checked::after {
+  content: '✓';
+  color: var(--white);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 14px;
+}
+
+.pending-text {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+/* UI Polish: Loading Skeletons */
+.skeleton {
+  background: linear-gradient(90deg, var(--gray-light) 25%, #e8e8e8 50%, var(--gray-light) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border: 2px solid var(--black);
+  height: 20px;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-row {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.skeleton--name { flex: 2; height: 44px; }
+.skeleton--score { flex: 1; height: 44px; }
+.skeleton--box { width: 100%; height: 120px; }
+
+/* UI Polish: Empty States */
+.empty-state {
+  text-align: center;
+  padding: 64px 24px;
+  border: 2px solid var(--black);
+  background: var(--white);
+}
+
+.empty-icon {
+  font-size: 48px;
+  color: var(--gray-mid);
+  margin-bottom: 16px;
+}
+
+.empty-state h3 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 24px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.empty-state p {
+  font-family: 'Inter', sans-serif;
+  color: var(--gray-mid);
+  margin-bottom: 24px;
+}
+
+/* UI Polish: Hover States */
+/* Table rows - assume they have .table-row or we can apply it via jsx */
+tr:hover td, .hover-row:hover {
+  background: var(--gray-light);
+}
+
+/* Links */
+a:hover {
+  text-decoration: underline;
+}
+
+/* Cards */
+.hover-card:hover {
+  box-shadow: 4px 4px 0 var(--black);
+}
+
+/* UI Polish: Focus Rings (covered mostly above but re-enforcing globally if needed) */
+*:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+/* UI Polish: Toasts */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 1000;
+}
+
+.toast {
+  background: var(--white);
+  border: 2px solid var(--black);
+  width: 320px;
+  display: flex;
+  align-items: stretch;
+  animation: slideIn 0.3s ease-out forwards;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.toast-accent {
+  width: 4px;
+}
+
+.toast--success .toast-accent { background: var(--green); }
+.toast--error .toast-accent { background: var(--red); }
+.toast--warning .toast-accent { background: var(--gold); }
+.toast--info .toast-accent { background: var(--black); }
+
+.toast-content {
+  padding: 16px;
+  flex: 1;
+}
+
+.toast strong {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 500;
+  font-size: 14px;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.toast p {
+  font-size: 12px;
+  color: var(--gray-dark);
+}
+
+.toast-close {
+  background: none;
+  border: none;
+  font-size: 20px;
+  padding: 0 16px;
+  cursor: pointer;
+  color: var(--gray-dark);
+}
+
+.toast-close:hover {
+  color: var(--black);
+}
+
+/* UI Polish: Page Transitions */
+.page-enter {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.page-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+/* UI Polish: Roadmap Card */
+.roadmap-card {
+  background: var(--white);
+  border: 2px solid var(--black);
+  padding: 24px;
+  margin-top: 32px;
+}
+
+.roadmap-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  color: var(--gray-mid);
+}
+
+.roadmap-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--gray-light);
+}
+
+.roadmap-item:last-child {
+  border-bottom: none;
+}
+
+.roadmap-badge {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 500;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  background: var(--gray-light);
+  padding: 4px 8px;
+  border: 1px solid var(--black);
+}
+
+.roadmap-text {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  color: var(--gray-mid);
+}

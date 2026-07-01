@@ -40,5 +40,17 @@ export const useAuth = () => {
     return supabase.auth.signOut();
   };
 
-  return { session, user, loading, signIn, signUp, signOut };
+  // TODO: Add reset password functionality
+  const resetPassword = async (email) => {
+    return supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/update-password`,
+    });
+  };
+
+  // TODO: Add update password functionality
+  const updatePassword = async (newPassword) => {
+    return supabase.auth.updateUser({ password: newPassword });
+  };
+
+  return { session, user, loading, signIn, signUp, signOut, resetPassword, updatePassword };
 };
