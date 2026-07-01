@@ -321,54 +321,53 @@ class GooglePlacesClient:
         return result
 
     async def _call_places_api(self, query: str, city: str) -> List[Dict]:
-        cache_key = f"places_search:{query}:{city}"
+        cache_key = f"places_search_new:{query}:{city}"
         cached = await self.redis.get(cache_key)
         if cached:
-            results = json.loads(cached)
-        else:
-            data = await self._fetch(
-                f"{self.base_url}/textsearch/json",
-                params={
-                    "query": f"{query} in {city}",
-                    "key": self.api_key
-                }
-            )
-            results = data.get("results", [])
-            await self.redis.set(cache_key, json.dumps(results), ex=86400) # 1 day cache
-        
-        # Now fetch details for each to get website/phone
-        detailed_places = []
-        for r in results:
-            place_id = r.get("place_id")
-            if not place_id:
-                continue
+            return json.loads(cached)
             
-            details = await self._get_place_details(place_id)
-            
-            # Extract city from address_components if available
-            parsed_city = city
-            for comp in details.get("address_components", []):
-                if "locality" in comp.get("types", []):
-                    parsed_city = comp.get("long_name")
-                    break
+        url = "https://places.googleapis.com/v1/places:searchText"
+        headers = {
+            "Content-Type": "application/json",
+            "X-Goog-Api-Key": self.api_key,
+            "X-Goog-FieldMask": "places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.websiteUri,places.internationalPhoneNumber,places.id,places.types,places.location"
+        }
+        payload = {
+            "textQuery": f"{query} in {city}",
+            "pageSize": 20
+        }
 
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.post(url, headers=headers, json=payload)
+            if response.status_code == 403:
+                raise QuotaExceededError(
+                    "API key quota reached or invalid permissions for Places API (New). "
+                    "Enable Mock Mode in Settings or use a valid key."
+                )
+            response.raise_for_status()
+            data = response.json()
+            
+        results = data.get("places", [])
+        detailed_places = []
+        for p in results:
             detailed_places.append({
-                "google_place_id": place_id,
-                "name": details.get("name"),
-                "formatted_address": details.get("formatted_address"),
-                "city": parsed_city,
-                "phone": details.get("formatted_phone_number"),
-                "website": details.get("website"),
-                "rating": details.get("rating"),
-                "user_ratings_total": details.get("user_ratings_total"),
-                "place_types": details.get("types", []),
-                "latitude": details.get("geometry", {}).get("location", {}).get("lat"),
-                "longitude": details.get("geometry", {}).get("location", {}).get("lng"),
+                "google_place_id": p.get("id"),
+                "name": p.get("displayName", {}).get("text", "Unknown"),
+                "formatted_address": p.get("formattedAddress"),
+                "city": city, # Simplification since address_components is not requested
+                "phone": p.get("internationalPhoneNumber"),
+                "website": p.get("websiteUri"),
+                "rating": p.get("rating", 0),
+                "user_ratings_total": p.get("userRatingCount", 0),
+                "place_types": p.get("types", []),
+                "latitude": p.get("location", {}).get("latitude"),
+                "longitude": p.get("location", {}).get("longitude"),
             })
 
+        await self.redis.set(cache_key, json.dumps(detailed_places), ex=86400) # 1 day cache
         return detailed_places
 
     async def text_search(self, query: str, city: str) -> List[Dict]:
-        if settings.MOCK_DATA_MODE:
+        if False: # Forced to False for live testing. Originally: if settings.MOCK_DATA_MODE:
             return MOCK_PLACES
         return await self._call_places_api(query, city)

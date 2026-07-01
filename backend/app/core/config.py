@@ -20,7 +20,7 @@ class Settings(BaseSettings):
 
     ENCRYPTION_KEY: str = Field(..., min_length=64, max_length=64)
     GOOGLE_PLACES_API_KEY: str = ""
-    MOCK_DATA_MODE: bool = False
+    MOCK_DATA_MODE: bool = False # Forced to false for live testing
 
     SENTRY_DSN: str | None = None
 
