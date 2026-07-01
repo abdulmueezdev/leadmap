@@ -123,13 +123,69 @@ def conversion_mass():
 
 _jobs = {}
 
+from fastapi import BackgroundTasks
+import asyncio
+
+async def run_real_scan(job_id: str, niche: str, city: str):
+    from app.services.places_api import GooglePlacesClient
+    try:
+        client = GooglePlacesClient(api_key=settings.GOOGLE_PLACES_API_KEY)
+        places = await client.text_search(query=niche, city=city)
+        
+        global MOCK_LEADS
+        
+        new_leads = []
+        for i, p in enumerate(places):
+            signals = []
+            score = 0
+            if not p.get("website"):
+                signals.append("No Website")
+                score += 40
+            if p.get("rating", 0) < 4.0 and p.get("rating", 0) > 0:
+                signals.append("Low Rating")
+                score += 25
+            if p.get("user_ratings_total", 0) < 20:
+                signals.append("Low Reviews")
+                score += 22
+            
+            lead = {
+                "id": f"lead-{job_id[:6]}-{i}",
+                "name": p.get("name"),
+                "city": p.get("city", city),
+                "rating": p.get("rating", 0),
+                "review_count": p.get("user_ratings_total", 0),
+                "phone": p.get("phone"),
+                "email": None,
+                "website": p.get("website"),
+                "address": p.get("formatted_address"),
+                "social": {"facebook": False, "linkedin": False, "instagram": False, "yelp": False},
+                "tech_stack": [],
+                "score": score,
+                "signals": signals,
+                "score_breakdown": [{"rule": s, "points": 20} for s in signals]
+            }
+            new_leads.append(lead)
+            
+        # Put new leads at the beginning
+        MOCK_LEADS = new_leads + MOCK_LEADS
+        
+        if job_id in _jobs:
+            _jobs[job_id]["real_done"] = True
+            _jobs[job_id]["real_found"] = len(new_leads)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        if job_id in _jobs:
+            _jobs[job_id]["real_done"] = True
+            _jobs[job_id]["real_error"] = str(e)
+
 class ScanRequest(BaseModel):
     niche: str
     city: str
     useMockData: bool = False
 
 @app.post("/api/scan")
-def start_scan(req: ScanRequest):
+def start_scan(req: ScanRequest, bg_tasks: BackgroundTasks):
     job_id = str(uuid.uuid4())
     _jobs[job_id] = {
         "status": "gathering",
@@ -138,7 +194,11 @@ def start_scan(req: ScanRequest):
         "found": 0,
         "message": "Gathering businesses...",
         "created_at": time.time(),
+        "useMockData": req.useMockData,
+        "real_done": req.useMockData
     }
+    if not req.useMockData:
+        bg_tasks.add_task(run_real_scan, job_id, req.niche, req.city)
     return {"jobId": job_id}
 
 @app.get("/api/scan/{job_id}/progress")
@@ -150,8 +210,35 @@ def scan_progress(job_id: str):
     if job.get("status") == "cancelled":
         return job
 
-    # Simulate progression
+    if job.get("real_error"):
+        return {"status": "failed", "message": job["real_error"]}
+
     elapsed = time.time() - job["created_at"]
+    
+    if not job.get("useMockData") and not job.get("real_done"):
+        # Real scan in progress, simulate stages but don't finish
+        if elapsed < 2:
+            job["status"] = "gathering"
+            job["stage"] = 1
+            job["progress"] = min(int((elapsed / 2) * 50), 50)
+            job["message"] = "Querying Google Places API (New)..."
+        else:
+            job["status"] = "enriching"
+            job["stage"] = 2
+            job["progress"] = min(50 + int(((elapsed - 2) / 10) * 40), 90)
+            job["message"] = "Processing results..."
+        return job
+
+    # If we get here, it's either mock data OR real scan is done
+    if not job.get("useMockData") and job.get("real_done"):
+        job["status"] = "complete"
+        job["stage"] = 3
+        job["progress"] = 100
+        job["found"] = job.get("real_found", 0)
+        job["message"] = "Scan complete"
+        return job
+
+    # Simulate progression for mock data
     if elapsed < 5:
         job["status"] = "gathering"
         job["stage"] = 1
