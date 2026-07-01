@@ -96,7 +96,6 @@ def spawn_enrichment_chord(place_ids: list, session_id: str):
 
 def enqueue_scan(session_id: str):
     from app.tasks.celery_app import celery_app
-    print(f"!!! enqueue_scan called for {session_id} !!!")
     if celery_app.conf.task_always_eager:
         place_ids = fetch_and_store(session_id)
         spawn_enrichment_chord(place_ids, session_id)
