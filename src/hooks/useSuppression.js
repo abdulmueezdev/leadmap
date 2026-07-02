@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { MOCK_SUPPRESSION_DATA } from '../lib/mockData';
+import { MOCK_SUPPRESSION_DATA, MOCK_LEADS_DATA } from '../lib/mockData';
 
 export const useSuppressionList = () => {
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -69,8 +69,28 @@ export const useSuppressLead = () => {
   
   return useMutation({
     mutationFn: async ({ leadId, businessName }) => {
-      const res = await api.post('/api/suppression', { lead_id: leadId, business_name: businessName });
-      return res.data;
+      const leadIndex = MOCK_LEADS_DATA.leads.findIndex(l => l.id === leadId);
+      if (leadIndex > -1) {
+        const lead = MOCK_LEADS_DATA.leads[leadIndex];
+        MOCK_LEADS_DATA.leads.splice(leadIndex, 1);
+        MOCK_SUPPRESSION_DATA.suppressions.push({
+          id: `supp-${Date.now()}`,
+          business_name: businessName || lead.name,
+          date_suppressed: new Date().toISOString(),
+          reason: 'Manually suppressed',
+          google_place_id: `mock_place_${leadId}`,
+        });
+      }
+
+      try {
+        const res = await api.post('/api/suppression', { lead_id: leadId, business_name: businessName });
+        return res.data;
+      } catch (err) {
+        if (leadIndex > -1) {
+          return { success: true, mock: true };
+        }
+        throw err;
+      }
     },
     onSuccess: () => {
       // Invalidate leads cache so suppressed lead disappears

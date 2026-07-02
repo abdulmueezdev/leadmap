@@ -1,9 +1,26 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useRules, useSaveRules } from '../hooks/useRules';
-import { useLeads } from '../hooks/useLeads';
 import Button from '../components/ui/Button';
 
+const RulesPreviewTable = lazy(() => import('./RulesPreviewTable'));
+
 const RuleCard = ({ rule, onUpdateWeight, onToggle }) => {
+  const [localWeight, setLocalWeight] = useState(rule.weight ?? rule.points ?? 0);
+
+  useEffect(() => {
+    setLocalWeight(rule.weight ?? rule.points ?? 0);
+  }, [rule.weight, rule.points]);
+
+  const handleSliderChange = (e) => {
+    setLocalWeight(parseInt(e.target.value, 10));
+  };
+
+  const handleSliderCommit = () => {
+    if (localWeight !== (rule.weight ?? rule.points ?? 0)) {
+      onUpdateWeight(rule.id, localWeight);
+    }
+  };
+
   return (
     <div style={{
       backgroundColor: 'var(--white)',
@@ -56,7 +73,7 @@ const RuleCard = ({ rule, onUpdateWeight, onToggle }) => {
               POINT WEIGHT
             </span>
             <span style={{ fontFamily: 'var(--font-heading)', fontSize: '22px', fontWeight: 'bold', color: rule.enabled ? 'var(--black)' : 'var(--gray-mid)' }}>
-              {rule.weight} pts
+              {localWeight} pts
             </span>
           </div>
 
@@ -113,7 +130,7 @@ const RuleCard = ({ rule, onUpdateWeight, onToggle }) => {
             position: 'absolute',
             top: '6px',
             left: 0,
-            width: `${rule.weight}%`,
+            width: `${localWeight}%`,
             height: '4px',
             backgroundColor: rule.enabled ? 'var(--gold)' : 'var(--gray-light)',
             zIndex: 1
@@ -123,12 +140,14 @@ const RuleCard = ({ rule, onUpdateWeight, onToggle }) => {
             min="0"
             max="100"
             step="1"
-            value={rule.weight}
+            value={localWeight}
             disabled={!rule.enabled}
-            onChange={(e) => onUpdateWeight(rule.id, parseInt(e.target.value, 10))}
+            onChange={handleSliderChange}
+            onMouseUp={handleSliderCommit}
+            onTouchEnd={handleSliderCommit}
             className={`brutalist-slider-${rule.id}`}
             role="slider"
-            aria-valuenow={rule.weight}
+            aria-valuenow={localWeight}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label={`${rule.name} point weight`}
@@ -153,108 +172,6 @@ const SkeletonCard = () => (
   }} />
 );
 
-const PreviewTable = ({ rules, leads }) => {
-  const [debouncedRules, setDebouncedRules] = useState(rules);
-  const [isRecalculating, setIsRecalculating] = useState(false);
-
-  useEffect(() => {
-    setIsRecalculating(true);
-    const timer = setTimeout(() => {
-      setDebouncedRules(rules);
-      setIsRecalculating(false);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [rules]);
-
-  // Map signals to rule IDs roughly
-  const signalToRuleMap = {
-    'Missing Website': 'no-website',
-    'No Website': 'no-website',
-    'Low Rating': 'low-rating',
-    'Low Reviews': 'low-reviews',
-    'No Contact Form': 'no-contact-form'
-  };
-
-  const previewData = useMemo(() => {
-    if (!leads) return [];
-    return leads.slice(0, 5).map(lead => {
-      let newScore = 40; // base score for mock
-      let hasMatchingRules = false;
-      
-      lead.signals.forEach(sig => {
-        const mappedRuleId = signalToRuleMap[sig];
-        const activeRule = debouncedRules.find(r => r.id === mappedRuleId && r.enabled);
-        if (activeRule) {
-          newScore += activeRule.weight;
-          hasMatchingRules = true;
-        }
-      });
-      // Cap at 100
-      newScore = Math.min(newScore, 100);
-      
-      // If none match, mock it so there is some variance or just use newScore
-      if (!hasMatchingRules && debouncedRules.some(r => r.enabled)) {
-         // random variation for preview purpose if it doesn't map perfectly
-         newScore = lead.score; 
-      }
-
-      return {
-        ...lead,
-        newScore,
-        delta: newScore - lead.score
-      };
-    });
-  }, [debouncedRules, leads]);
-
-  const anyEnabled = debouncedRules.some(r => r.enabled);
-
-  return (
-    <div style={{ marginTop: '48px', maxWidth: '720px' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: '16px', marginBottom: '16px' }}>
-        <h2 style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>
-          PREVIEW
-        </h2>
-        <span style={{ fontFamily: 'var(--font-body)', fontSize: '13px', color: 'var(--gray-mid)' }}>
-          {isRecalculating ? 'Recalculating...' : 'How current weights would score your leads'}
-        </span>
-      </div>
-
-      {!anyEnabled ? (
-        <div style={{ padding: '32px', textAlign: 'center', backgroundColor: 'var(--white)', border: 'var(--border)', color: 'var(--gray-mid)', fontFamily: 'var(--font-body)', fontSize: '14px' }}>
-          Enable at least one rule to see preview.
-        </div>
-      ) : (
-        <div style={{ backgroundColor: 'var(--white)', border: 'var(--border)', overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead>
-              <tr>
-                <th style={{ padding: '12px 16px', borderBottom: 'var(--border)', backgroundColor: 'var(--gray-light)', fontFamily: 'var(--font-ui)', fontSize: '12px', textTransform: 'uppercase' }}>Business Name</th>
-                <th style={{ padding: '12px 16px', borderBottom: 'var(--border)', backgroundColor: 'var(--gray-light)', fontFamily: 'var(--font-ui)', fontSize: '12px', textTransform: 'uppercase' }}>Current Score</th>
-                <th style={{ padding: '12px 16px', borderBottom: 'var(--border)', backgroundColor: 'var(--gray-light)', fontFamily: 'var(--font-ui)', fontSize: '12px', textTransform: 'uppercase' }}>New Score</th>
-                <th style={{ padding: '12px 16px', borderBottom: 'var(--border)', backgroundColor: 'var(--gray-light)', fontFamily: 'var(--font-ui)', fontSize: '12px', textTransform: 'uppercase' }}>Delta</th>
-              </tr>
-            </thead>
-            <tbody>
-              {previewData.map(lead => (
-                <tr key={lead.id} style={{ borderBottom: '1px solid var(--border)', height: '44px' }}>
-                  <td style={{ padding: '0 16px', fontFamily: 'var(--font-body)', fontSize: '14px', fontWeight: 'bold' }}>{lead.name}</td>
-                  <td style={{ padding: '0 16px', fontFamily: 'var(--font-heading)', fontSize: '16px' }}>{lead.score}</td>
-                  <td style={{ padding: '0 16px', fontFamily: 'var(--font-heading)', fontSize: '16px', fontWeight: 'bold' }}>{lead.newScore}</td>
-                  <td style={{ padding: '0 16px', fontFamily: 'var(--font-ui)', fontSize: '14px', fontWeight: 'bold' }}>
-                    {lead.delta > 0 && <span style={{ color: 'var(--green)' }}>↑ {lead.delta}</span>}
-                    {lead.delta < 0 && <span style={{ color: 'var(--red)' }}>↓ {Math.abs(lead.delta)}</span>}
-                    {lead.delta === 0 && <span style={{ color: 'var(--gray-mid)' }}>—</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-};
-
 const RulesPage = () => {
   const { data: fetchedRules, isLoading, isError, refetch } = useRules();
   const saveRules = useSaveRules();
@@ -268,9 +185,6 @@ const RulesPage = () => {
       setLocalRules(fetchedRules);
     }
   }, [fetchedRules]);
-
-  const { data: leadsData, isLoading: leadsLoading } = useLeads({}); 
-  const leads = leadsData?.leads || [];
 
   const updateRuleWeight = (id, weight) => {
     setLocalRules(prev => prev.map(r => r.id === id ? { ...r, weight, points: weight } : r));
@@ -365,8 +279,10 @@ const RulesPage = () => {
         )}
       </div>
 
-      {!isLoading && !leadsLoading && !isSimpleMode && (
-        <PreviewTable rules={localRules} leads={leads} />
+      {!isLoading && !isSimpleMode && (
+        <Suspense fallback={<div style={{ marginTop: '48px', padding: '32px', textAlign: 'center', fontFamily: 'var(--font-body)' }}>Loading preview...</div>}>
+          <RulesPreviewTable rules={localRules} />
+        </Suspense>
       )}
 
       {/* Roadmap Section */}

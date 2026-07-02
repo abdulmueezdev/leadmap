@@ -1,9 +1,144 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, MapPin, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Search, MapPin, CheckCircle2, AlertTriangle, ChevronDown } from 'lucide-react';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 import { useStartScan, useScanProgress, useCancelScan } from '../hooks/useScan';
+import { MOCK_LEADS_DATA } from '../lib/mockData';
+
+const NICHE_OPTIONS = [
+  { value: 'Restaurants', label: 'Restaurants', icon: '🍽️' },
+  { value: 'Plumbers', label: 'Plumbers', icon: '🔧' },
+  { value: 'Dentists', label: 'Dentists', icon: '🦷' },
+  { value: 'Roofers', label: 'Roofers', icon: '🏠' },
+  { value: 'Coffee Shops', label: 'Coffee Shops', icon: '☕' },
+  { value: 'Gyms', label: 'Gyms & Fitness', icon: '💪' },
+  { value: 'Lawyers', label: 'Lawyers', icon: '⚖️' },
+  { value: 'Electricians', label: 'Electricians', icon: '⚡' },
+  { value: 'Auto Repair', label: 'Auto Repair', icon: '🚗' },
+  { value: 'custom', label: 'Custom...', icon: '✏️' },
+];
+
+const COUNTRY_OPTIONS = [
+  { value: 'Pakistan', label: 'Pakistan', cities: ['Lahore', 'Karachi', 'Islamabad', 'Faisalabad', 'Rawalpindi'] },
+  { value: 'USA', label: 'United States', cities: ['Chicago, IL', 'New York, NY', 'Austin, TX', 'Houston, TX', 'Los Angeles, CA'] },
+  { value: 'UK', label: 'United Kingdom', cities: ['London', 'Manchester', 'Birmingham', 'Glasgow', 'Liverpool'] },
+  { value: 'UAE', label: 'United Arab Emirates', cities: ['Dubai', 'Abu Dhabi', 'Sharjah'] },
+  { value: 'Canada', label: 'Canada', cities: ['Toronto, ON', 'Vancouver, BC', 'Montreal, QC', 'Calgary, AB'] },
+  { value: 'Australia', label: 'Australia', cities: ['Sydney', 'Melbourne', 'Brisbane', 'Perth'] },
+];
+
+const BrutalistDropdown = ({ label, icon: Icon, value, options, onChange, placeholder, disabled }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const selectedOption = options.find(o => o.value === value);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', position: 'relative', opacity: disabled ? 0.5 : 1, pointerEvents: disabled ? 'none' : 'auto' }}>
+      <label style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold', textTransform: 'uppercase' }}>{label}</label>
+      <div 
+        onClick={() => setIsOpen(!isOpen)}
+        style={{ 
+          height: '44px', border: '2px solid var(--black)', backgroundColor: 'var(--white)', 
+          display: 'flex', alignItems: 'center', padding: '0 12px', cursor: disabled ? 'not-allowed' : 'pointer',
+          fontFamily: 'var(--font-body)', fontSize: '14px', justifyContent: 'space-between'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {Icon && <Icon size={18} color="var(--gray-mid)" />}
+          {selectedOption ? <span>{selectedOption.icon && <span style={{ marginRight: '8px' }}>{selectedOption.icon}</span>}{selectedOption.label}</span> : <span style={{ color: 'var(--gray-mid)' }}>{placeholder}</span>}
+        </div>
+        <ChevronDown size={18} />
+      </div>
+      {isOpen && (
+        <>
+          <div style={{ position: 'fixed', inset: 0, zIndex: 9 }} onClick={() => setIsOpen(false)} />
+          <div style={{ 
+            position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 10,
+            backgroundColor: 'var(--white)', border: '2px solid var(--black)', borderTop: 'none',
+            maxHeight: '250px', overflowY: 'auto'
+          }}>
+            {options.map(opt => (
+              <div 
+                key={opt.value}
+                onClick={() => { onChange(opt.value); setIsOpen(false); }}
+                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--gray-light)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                style={{
+                  padding: '10px 12px', cursor: 'pointer', fontFamily: 'var(--font-body)', fontSize: '14px',
+                  backgroundColor: value === opt.value ? 'var(--black)' : 'transparent',
+                  color: value === opt.value ? 'var(--white)' : 'var(--black)',
+                  display: 'flex', alignItems: 'center'
+                }}
+              >
+                {opt.icon && <span style={{ marginRight: '8px' }}>{opt.icon}</span>}
+                {opt.label}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+const BrutalistAutocomplete = ({ label, icon: Icon, value, options, onChange, placeholder, disabled }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const filteredOptions = options.filter(o => o.label.toLowerCase().includes(searchTerm.toLowerCase()));
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', position: 'relative', opacity: disabled ? 0.5 : 1, pointerEvents: disabled ? 'none' : 'auto' }}>
+      <label style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold', textTransform: 'uppercase' }}>{label}</label>
+      <div style={{ 
+          height: '44px', border: '2px solid var(--black)', backgroundColor: 'var(--white)', 
+          display: 'flex', alignItems: 'center', padding: '0 12px', cursor: disabled ? 'not-allowed' : 'text',
+          fontFamily: 'var(--font-body)', fontSize: '14px'
+        }}
+        onClick={() => !disabled && setIsOpen(true)}
+      >
+        {Icon && <Icon size={18} color="var(--gray-mid)" style={{ marginRight: '8px' }} />}
+        <input 
+          value={isOpen ? searchTerm : (options.find(o => o.value === value)?.label || value)}
+          onChange={(e) => { setSearchTerm(e.target.value); setIsOpen(true); }}
+          placeholder={placeholder}
+          disabled={disabled}
+          style={{ border: 'none', outline: 'none', width: '100%', fontFamily: 'inherit', fontSize: 'inherit', backgroundColor: 'transparent', cursor: disabled ? 'not-allowed' : 'text' }}
+          onFocus={() => setIsOpen(true)}
+        />
+        <ChevronDown size={18} onClick={(e) => { e.stopPropagation(); if (!disabled) setIsOpen(!isOpen); }} style={{ cursor: disabled ? 'not-allowed' : 'pointer' }} />
+      </div>
+      {isOpen && (
+        <>
+          <div style={{ position: 'fixed', inset: 0, zIndex: 9 }} onClick={() => { setIsOpen(false); setSearchTerm(''); }} />
+          <div style={{ 
+            position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 10,
+            backgroundColor: 'var(--white)', border: '2px solid var(--black)', borderTop: 'none',
+            maxHeight: '200px', overflowY: 'auto'
+          }}>
+            {filteredOptions.length > 0 ? filteredOptions.map(opt => (
+              <div 
+                key={opt.value}
+                onClick={() => { onChange(opt.value); setIsOpen(false); setSearchTerm(''); }}
+                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--gray-light)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                style={{
+                  padding: '10px 12px', cursor: 'pointer', fontFamily: 'var(--font-body)', fontSize: '14px',
+                  backgroundColor: value === opt.value ? 'var(--black)' : 'transparent',
+                  color: value === opt.value ? 'var(--white)' : 'var(--black)'
+                }}
+              >
+                {opt.label}
+              </div>
+            )) : (
+              <div style={{ padding: '10px 12px', fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-mid)' }}>No cities found</div>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
 
 const ProgressBar = ({ label, progress, isActive, isComplete }) => {
   let barColor = 'var(--gray-light)';
@@ -30,8 +165,15 @@ const ProgressBar = ({ label, progress, isActive, isComplete }) => {
 
 const DiscoverPage = () => {
   const navigate = useNavigate();
-  const [niche, setNiche] = useState('');
-  const [city, setCity] = useState('');
+  
+  const [nicheSelect, setNicheSelect] = useState('');
+  const [nicheCustom, setNicheCustom] = useState('');
+  const [countrySelect, setCountrySelect] = useState('');
+  const [citySelect, setCitySelect] = useState('');
+  const [cityCustom, setCityCustom] = useState('');
+
+  const niche = nicheSelect === 'custom' ? nicheCustom : (NICHE_OPTIONS.find(o => o.value === nicheSelect)?.label || nicheSelect);
+  const city = citySelect === 'custom' ? cityCustom : citySelect;
   
   const [jobId, setJobId] = useState(null);
   
@@ -86,17 +228,35 @@ const DiscoverPage = () => {
   const handleStartMock = () => {
     let currentNiche = niche;
     let currentCity = city;
+    let currentCountry = countrySelect;
+    
     if (!currentNiche || !currentCity) {
       currentNiche = 'Restaurants';
-      currentCity = 'Lahore, Pakistan';
-      setNiche(currentNiche);
-      setCity(currentCity);
+      currentCountry = 'Pakistan';
+      currentCity = 'Lahore';
+      setNicheSelect('Restaurants');
+      setCountrySelect('Pakistan');
+      setCitySelect('Lahore');
     }
+
     setIsLocalMock(true);
     setJobId(null);
     setMockState('scanning');
     setMockProg1(0); setMockProg2(0); setMockProg3(0);
     startScan.reset();
+  };
+
+  const getMockRedirectUrl = () => {
+    const searchNiche = niche || 'Restaurants';
+    const searchCity = city || 'Lahore';
+    const searchCountry = countrySelect || 'Pakistan';
+    
+    const exactMatch = MOCK_LEADS_DATA.leads.find(l => l.scanName === `${searchNiche} · ${searchCity}`);
+    if (exactMatch) {
+      return `/leads?scan_id=${exactMatch.scanName}`;
+    }
+    
+    return `/leads?search=${searchCountry}`;
   };
 
   const handleCancel = async () => {
@@ -119,6 +279,11 @@ const DiscoverPage = () => {
     setIsLocalMock(false);
     setMockState('idle');
     setMockProg1(0); setMockProg2(0); setMockProg3(0);
+    setNicheSelect('');
+    setNicheCustom('');
+    setCountrySelect('');
+    setCitySelect('');
+    setCityCustom('');
     startScan.reset();
   };
 
@@ -201,14 +366,56 @@ const DiscoverPage = () => {
       {currentView === 'idle' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <Input 
-              label="TARGET NICHE" placeholder="e.g. roofers, plumbers, dentists" icon={Search}
-              value={niche} onChange={(e) => setNiche(e.target.value)}
+            <BrutalistDropdown 
+              label="TARGET NICHE" 
+              icon={Search} 
+              value={nicheSelect} 
+              options={NICHE_OPTIONS} 
+              onChange={setNicheSelect} 
+              placeholder="Select a niche..." 
             />
-            <Input 
-              label="TARGET CITY" placeholder="e.g. Chicago, IL" icon={MapPin}
-              value={city} onChange={(e) => setCity(e.target.value)}
-            />
+            {nicheSelect === 'custom' && (
+              <Input 
+                placeholder="Enter custom niche..." 
+                value={nicheCustom} 
+                onChange={(e) => setNicheCustom(e.target.value)} 
+              />
+            )}
+
+            <div style={{ display: 'flex', gap: '16px' }}>
+              <div style={{ flex: 1 }}>
+                <BrutalistDropdown 
+                  label="COUNTRY" 
+                  icon={MapPin} 
+                  value={countrySelect} 
+                  options={COUNTRY_OPTIONS} 
+                  onChange={(val) => { setCountrySelect(val); setCitySelect(''); }} 
+                  placeholder="Select a country..." 
+                />
+              </div>
+              <div style={{ flex: 1 }}>
+                <BrutalistAutocomplete 
+                  label="CITY" 
+                  icon={MapPin} 
+                  value={citySelect} 
+                  options={
+                    countrySelect 
+                      ? [...(COUNTRY_OPTIONS.find(c => c.value === countrySelect)?.cities.map(c => ({ label: c, value: c })) || []), { label: 'Other...', value: 'custom' }] 
+                      : []
+                  } 
+                  onChange={setCitySelect} 
+                  placeholder={countrySelect ? "Search city..." : "Select country first"} 
+                  disabled={!countrySelect}
+                />
+              </div>
+            </div>
+            {citySelect === 'custom' && (
+              <Input 
+                placeholder="Enter custom city..." 
+                value={cityCustom} 
+                onChange={(e) => setCityCustom(e.target.value)} 
+              />
+            )}
           </div>
           <div style={{ display: 'flex', gap: '16px', marginTop: '16px' }}>
             <Button 
@@ -278,7 +485,7 @@ const DiscoverPage = () => {
             </p>
           </div>
           <div style={{ display: 'flex', gap: '16px', marginTop: '8px' }}>
-            <Button variant="primary" onClick={() => navigate(`/leads${jobId ? `?scan_id=${jobId}` : ''}`)}>
+            <Button variant="primary" onClick={() => navigate(isLocalMock ? getMockRedirectUrl() : `/leads${jobId ? `?scan_id=${jobId}` : ''}`)}>
               VIEW LEADS &rarr;
             </Button>
             <Button variant="outline" onClick={handleReset}>
