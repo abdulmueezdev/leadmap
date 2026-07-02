@@ -1,9 +1,16 @@
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { MOCK_SUPPRESSION_DATA, MOCK_LEADS_DATA } from '../lib/mockData';
+import { activeSuppressions, suppressLead } from '../lib/leadState';
+
 
 export const useSuppressionList = () => {
+  const [localSuppressions, setLocalSuppressions] = useState(activeSuppressions);
+  
+  useEffect(() => {
+    setLocalSuppressions([...activeSuppressions]);
+  }, [activeSuppressions.length]);
+
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['suppression'],
     queryFn: async () => {
@@ -20,12 +27,12 @@ export const useSuppressionList = () => {
   });
 
   const safeData = useMemo(() => {
-    return isError ? MOCK_SUPPRESSION_DATA.suppressions.map(s => ({
+    return isError ? localSuppressions.map(s => ({
       ...s,
-      businessName: s.business_name,
-      dateSuppressed: s.date_suppressed
+      businessName: s.business_name || s.businessName,
+      dateSuppressed: s.date_suppressed || s.dateSuppressed
     })) : data;
-  }, [isError, data]);
+  }, [isError, data, localSuppressions]);
 
   return {
     data: safeData,
@@ -69,24 +76,13 @@ export const useSuppressLead = () => {
   
   return useMutation({
     mutationFn: async ({ leadId, businessName }) => {
-      const leadIndex = MOCK_LEADS_DATA.leads.findIndex(l => l.id === leadId);
-      if (leadIndex > -1) {
-        const lead = MOCK_LEADS_DATA.leads[leadIndex];
-        MOCK_LEADS_DATA.leads.splice(leadIndex, 1);
-        MOCK_SUPPRESSION_DATA.suppressions.push({
-          id: `supp-${Date.now()}`,
-          business_name: businessName || lead.name,
-          date_suppressed: new Date().toISOString(),
-          reason: 'Manually suppressed',
-          google_place_id: `mock_place_${leadId}`,
-        });
-      }
+      const suppressed = suppressLead(leadId, 'Manually suppressed');
 
       try {
         const res = await api.post('/api/suppression', { lead_id: leadId, business_name: businessName });
         return res.data;
       } catch (err) {
-        if (leadIndex > -1) {
+        if (suppressed) {
           return { success: true, mock: true };
         }
         throw err;

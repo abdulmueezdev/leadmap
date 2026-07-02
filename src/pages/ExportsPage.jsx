@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Download, Check } from 'lucide-react';
 import { generateCSV, downloadCSV } from '../lib/csvExport';
-import { MOCK_LEADS_DATA } from '../hooks/useLeads';
+import { activeLeads } from '../lib/leadState';
 import { MOCK_EXPORTS_DATA } from '../lib/mockData';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
@@ -65,7 +65,8 @@ const StatusBadge = ({ status }) => {
 };
 
 export default function ExportsPage() {
-  const [exports, setExports] = useState(MOCK_EXPORTS_DATA);
+  try {
+  const [exports, setExports] = useState(MOCK_EXPORTS_DATA.exports || []);
   const [scoreFilter, setScoreFilter] = useState('all');
   const [scanFilter, setScanFilter] = useState('all');
   const [includeDrafts, setIncludeDrafts] = useState(false);
@@ -79,7 +80,7 @@ export default function ExportsPage() {
 
   const handleRequestExport = () => {
     // Filter leads
-    let leadsToExport = [...MOCK_LEADS_DATA];
+    let leadsToExport = [...activeLeads];
     
     if (scoreFilter === 'high') {
       leadsToExport = leadsToExport.filter(l => l.score >= 75);
@@ -167,10 +168,10 @@ export default function ExportsPage() {
             onChange={e => setScanFilter(e.target.value)}
           >
             <option value="all">All Scans</option>
-            {/* Populate from unique scanIds in MOCK_LEADS_DATA */}
-            {[...new Set(MOCK_LEADS_DATA.map(l => l.scanId))].map(scanId => (
+            {/* Populate from unique scanIds in activeLeads */}
+            {[...new Set(activeLeads.map(l => l.scanId))].map(scanId => (
               <option key={scanId} value={scanId}>
-                {MOCK_LEADS_DATA.find(l => l.scanId === scanId)?.scanName || scanId}
+                {activeLeads.find(l => l.scanId === scanId)?.scanName || scanId}
               </option>
             ))}
           </select>
@@ -240,4 +241,14 @@ export default function ExportsPage() {
       </div>
     </div>
   );
+  } catch (error) {
+    console.error('ExportsPage crash:', error);
+    return (
+      <div className="error-fallback" style={{ padding: '64px', textAlign: 'center', fontFamily: 'var(--font-body)' }}>
+        <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', color: 'var(--red)', textTransform: 'uppercase' }}>EXPORTS TEMPORARILY UNAVAILABLE</h2>
+        <p style={{ margin: '16px 0', color: 'var(--gray-dark)' }}>Error: {error.message}</p>
+        <button onClick={() => window.location.reload()} style={{ padding: '12px 24px', backgroundColor: 'var(--black)', color: 'var(--white)', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}>RELOAD PAGE</button>
+      </div>
+    );
+  }
 }

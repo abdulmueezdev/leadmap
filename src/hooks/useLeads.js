@@ -1,6 +1,8 @@
 import { useQuery, useMutation } from '@tanstack/react-query';
+import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { MOCK_LEAD_DETAIL } from '../lib/mockData';
+import { activeLeads } from '../lib/leadState';
 
 export const MOCK_LEADS_DATA = [
   {
@@ -259,6 +261,11 @@ export const MOCK_LEADS_DATA = [
 
 export const useLeads = (filters) => {
   const { scoreMin, scoreMax, signal, scanId, search, page = 1, limit = 50 } = filters;
+  const [localActiveLeads, setLocalActiveLeads] = useState(activeLeads);
+  
+  useEffect(() => {
+    setLocalActiveLeads([...activeLeads]);
+  }, [activeLeads.length]);
   
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['leads', filters],
@@ -290,7 +297,7 @@ export const useLeads = (filters) => {
   });
 
   const safeData = isError ? (() => {
-    let mockLeads = MOCK_LEADS_DATA;
+    let mockLeads = localActiveLeads;
     
     if (search) {
       const lowerSearch = search.toLowerCase();
@@ -306,6 +313,10 @@ export const useLeads = (filters) => {
     if (signal && signal !== 'All Signals' && signal !== 'Any Signal') {
       const sigLower = signal.toLowerCase();
       mockLeads = mockLeads.filter(l => l.signals.some(s => s.toLowerCase() === sigLower));
+    }
+
+    if (scanId && scanId !== 'All Scans') {
+      mockLeads = mockLeads.filter(l => l.scanId === scanId || l.scanName === scanId);
     }
 
     return {

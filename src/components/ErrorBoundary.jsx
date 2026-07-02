@@ -12,7 +12,8 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     this.setState({ error, errorInfo });
-    console.error("ErrorBoundary caught an error", error, errorInfo);
+    console.error('ErrorBoundary caught:', error);
+    console.error('Component stack:', errorInfo.componentStack);
   }
 
   render() {
