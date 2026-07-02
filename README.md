@@ -47,7 +47,7 @@ LeadMap is a brutalist sales intelligence platform that helps freelancers and sm
 | Charts | Recharts |
 | Backend | FastAPI (Python 3.11) |
 | Database | PostgreSQL (Render) |
-| Cache | Redis (Railway) |
+| Cache | Redis |
 | Hosting | Vercel (frontend) + Render (backend) |
 
 ---

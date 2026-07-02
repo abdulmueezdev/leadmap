@@ -12,8 +12,8 @@ C4Container
     
     System_Boundary(leadmap, "LeadMap System") {
         Container(frontend, "Frontend Application", "HTML, Vanilla JS, CSS (Vercel)", "Provides the user interface for scan configuration and lead management")
-        Container(api, "Backend API", "Python, FastAPI (Railway)", "Provides REST APIs for frontend and orchestrates operations")
-        Container(worker, "Background Worker", "Python, Celery (Railway)", "Executes long-running map scanning and data enrichment tasks asynchronously")
+        Container(api, "Backend API", "Python, FastAPI", "Provides REST APIs for frontend and orchestrates operations")
+        Container(worker, "Background Worker", "Python, Celery", "Executes long-running map scanning and data enrichment tasks asynchronously")
         
         ContainerDb(database, "PostgreSQL Database", "Supabase", "Stores user profiles, rulesets, campaigns, scan sessions, and leads")
         ContainerDb(auth, "Authentication System", "Supabase Auth", "Handles user sign up, login, and JWT issuance")
@@ -41,8 +41,8 @@ C4Container
 ## Containers Summary
 
 1. **Frontend Application**: A static PWA served via Vercel. It consists of pure HTML/CSS/JS without any build steps (no React/Vite/npm). 
-2. **Backend API**: A FastAPI server running on Railway. Connects directly to the PostgreSQL database for CRUD operations, checks auth JWTs from Supabase, and dispatches Celery tasks to Redis.
-3. **Background Worker**: A Celery process running on Railway that executes `scan_task` and `enrich_task`. It communicates directly with Google Places and targets external websites.
+2. **Backend API**: A FastAPI server running on Render. Connects directly to the PostgreSQL database for CRUD operations, checks auth JWTs from Supabase, and dispatches Celery tasks to Redis.
+3. **Background Worker**: A Celery process running on Render that executes `scan_task` and `enrich_task`. It communicates directly with Google Places and targets external websites.
 4. **PostgreSQL Database**: Supabase-hosted Postgres. Handles all relational data including `places`, `lead_scores`, `rule_sets`, `campaigns`, and `suppression_entries`.
 5. **Authentication System**: Supabase Auth handles user sessions via the `@supabase/supabase-js` library on the frontend. The backend validates JWTs symmetrically.
-6. **Redis Cache & Broker**: An Upstash or Railway-hosted Redis instance that powers Celery's task queue and FastAPI's Tenacity caching logic.
+6. **Redis Cache & Broker**: An Redis instance that powers Celery's task queue and FastAPI's Tenacity caching logic.

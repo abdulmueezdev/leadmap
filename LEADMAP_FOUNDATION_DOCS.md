@@ -307,8 +307,8 @@ Define the complete technical architecture — stack, APIs, data flow, deploymen
 | Cache | Redis (Upstash free tier) | Rate-limit guard, job queue |
 | File storage | Supabase Storage (optional) | For future export archive |
 | Frontend host | Vercel | Free tier, instant deploys |
-| Backend host | Railway | $5/mo hobby tier, simple deploys |
-| Secrets | Railway / Vercel env vars | No external vault needed for MVP |
+| Backend host | Render | $5/mo hobby tier, simple deploys |
+| Secrets | Render / Vercel env vars | No external vault needed for MVP |
 | Monitoring | Sentry (free tier) | Error tracking frontend + backend |
 
 ---
@@ -584,7 +584,7 @@ Use `tenacity` library for retry logic on all external HTTP calls.
                        │ HTTPS / JWT
 ┌──────────────────────▼──────────────────────────────────┐
 │                   BACKEND API                           │
-│         FastAPI on Railway (Gunicorn + Uvicorn)        │
+│         FastAPI on Render (Gunicorn + Uvicorn)        │
 │         /v1/* endpoints                                │
 └──────┬───────────────────────────────┬─────────────────┘
        │ SQLAlchemy async              │ Celery tasks
@@ -595,7 +595,7 @@ Use `tenacity` library for retry logic on all external HTTP calls.
                                        │
                               ┌────────▼────────────┐
                               │   Celery Worker      │
-                              │   (Railway worker    │
+                              │   (Render worker    │
                               │    dyno)             │
                               │   - Enrichment jobs  │
                               │   - Scoring jobs     │
@@ -1481,9 +1481,9 @@ def generate_draft(place: Place, score: LeadScore, settings: Settings) -> str:
 
 ## 6.6 Deployment Plan
 
-**Backend deploy to Railway:**
+**Backend deploy to Render:**
 ```bash
-# railway.toml
+# render.yaml
 [build]
 builder = "nixpacks"
 buildCommand = "pip install -r requirements.txt"
@@ -1715,7 +1715,7 @@ grep -r "#0D1117\|#161B22\|#21262D\|#E8A020\|#8B949E\|DM Sans\|JetBrains Mono" s
 | Icons | Lucide React | ✅ Complete |
 | Backend | FastAPI (Python) + Celery | ✅ Live on Render |
 | Database | PostgreSQL (Render) | ⚠️ Provisioned, tables not migrated |
-| Cache/Queue | Redis (Railway, shared) | ✅ Working |
+| Cache/Queue | Redis | ✅ Working |
 | Hosting (Frontend) | Vercel | ✅ Live |
 | Hosting (Backend) | Render | ✅ Live |
 | CI/CD | GitHub → Vercel auto-deploy | ✅ Working |
@@ -1754,7 +1754,7 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 **Environment Variables (Render):**
 ```
 DATABASE_URL=postgresql+asyncpg://<user>:<password>@<host>:<port>/<dbname>
-REDIS_URL=redis://default:<password>@<host>.railway.app:<port>
+REDIS_URL=redis://default:<password>@<host>.render.com:<port>
 SUPABASE_URL=https://xxxx.supabase.co
 SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_JWT_SECRET=your-jwt-secret
@@ -1948,10 +1948,10 @@ Business Name,City,Rating,Reviews,Lead Score,Signals,Phone,Email,Website,Address
 - Rules sliders update live + Simple Mode toggle
 
 ### Phase 3: Backend Deployment
-- Moved from Railway to Render
+- Moved to Render
 - Python 3.11 pinned (asyncpg compatibility)
 - CORS fixed for Vercel frontend
-- Redis connected from Railway
+- Redis connected
 - Health endpoint responding
 - Google Places API (New) integrated (ready for real mode)
 
@@ -2100,7 +2100,7 @@ These are documented in the app but NOT implemented:
 | Variable | Value | Status |
 |----------|-------|--------|
 | `DATABASE_URL` | `postgresql+asyncpg://...` | ✅ |
-| `REDIS_URL` | Railway Redis URL | ✅ |
+| `REDIS_URL` | Redis URL | ✅ |
 | `SUPABASE_URL` | Same as Vercel | ✅ |
 | `SUPABASE_ANON_KEY` | Same as Vercel | ✅ |
 | `SUPABASE_JWT_SECRET` | From Supabase Settings → API | ✅ |
@@ -2213,12 +2213,12 @@ npm run dev
 | # | Error | Fix |
 |---|-------|-----|
 | 1 | Vercel showing default Vite template | Merged branches, rewrote App.jsx |
-| 2 | Railway healthcheck failure | Fixed uvicorn binding to 0.0.0.0 |
-| 3 | Railway DATABASE_URL unreachable | Used internal service reference |
+| 2 | Render healthcheck failure | Fixed uvicorn binding to 0.0.0.0 |
+| 3 | Render DATABASE_URL unreachable | Used internal service reference |
 | 4 | Dark theme leakage | System-wide regex purge |
 | 5 | CORS errors | Proper FastAPI CORS middleware |
 | 6 | Render Python 3.14 incompatibility | Pinned Python 3.11 via runtime.txt |
-| 7 | Render REDIS_URL missing | Added env var pointing to Railway |
+| 7 | Render REDIS_URL missing | Added env var pointing to Redis |
 | 8 | Dashboard stats incomplete | Wrapped DB queries in try/except |
 | 9 | Suppression/Exports not reactive | Stateful mock arrays + React Query invalidation |
 

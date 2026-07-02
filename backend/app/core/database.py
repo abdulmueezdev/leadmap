@@ -4,7 +4,7 @@ from app.core.config import settings
 
 import os
 
-# Convert Railway's postgresql:// to postgresql+asyncpg:// for async SQLAlchemy
+# Convert postgresql:// to postgresql+asyncpg:// for async SQLAlchemy
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 if DATABASE_URL and DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
