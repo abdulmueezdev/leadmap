@@ -1,9 +1,19 @@
 import React, { useState } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
-import { LayoutDashboard, Compass, Users, FileText, Settings, ShieldAlert, Download, Menu } from 'lucide-react';
+import { LayoutDashboard, Compass, Users, FileText, Settings, ShieldAlert, Download, Menu, LogOut } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 
 const AppLayout = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const navigate = useNavigate();
+  const { signOut } = useAuth();
+
+  const handleSignOut = async () => {
+    await signOut();
+    setMobileMenuOpen(false);
+    navigate('/login', { replace: true });
+  };
 
   const navItems = [
     { to: '/', icon: LayoutDashboard, label: 'DASHBOARD' },
@@ -110,6 +120,14 @@ const AppLayout = () => {
             </NavLink>
           ))}
         </nav>
+        <button
+          type="button"
+          onClick={handleSignOut}
+          style={{ marginTop: 'auto', background: 'none', border: 0, color: 'var(--gray-mid)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: '11px', fontWeight: 'bold', letterSpacing: '0.1em', padding: '12px' }}
+        >
+          <LogOut size={22} strokeWidth={1.5} />
+          SIGN OUT
+        </button>
       </aside>
 
       <main className="main-content">
@@ -195,6 +213,14 @@ const AppLayout = () => {
               {item.label}
             </NavLink>
           ))}
+          <button
+            type="button"
+            onClick={handleSignOut}
+            style={{ marginTop: 'auto', background: 'none', border: 0, color: 'var(--red)', display: 'flex', alignItems: 'center', gap: '16px', cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: '16px', fontWeight: 'bold', padding: '16px 0' }}
+          >
+            <LogOut size={24} strokeWidth={1.5} />
+            SIGN OUT
+          </button>
         </div>
       )}
 

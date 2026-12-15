@@ -1,9 +1,17 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Boolean, DateTime, Integer, Float, ForeignKey, JSON, Text, Table
+from sqlalchemy import Column, String, Boolean, DateTime, Index, Integer, Float, ForeignKey, LargeBinary, Text, Table, UniqueConstraint, CheckConstraint, text
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import relationship
 from app.core.database import Base
+
+search_session_places = Table(
+    "search_session_places",
+    Base.metadata,
+    Column("session_id", UUID(as_uuid=True), ForeignKey("search_sessions.id", ondelete="CASCADE"), primary_key=True),
+    Column("place_id", UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), primary_key=True),
+    Column("created_at", DateTime, default=datetime.utcnow, nullable=False),
+)
 
 class User(Base):
     __tablename__ = "users"
@@ -28,10 +36,12 @@ class Settings(Base):
     google_api_key_encrypted = Column(String, nullable=True)
     niche = Column(String, nullable=True)
     target_city = Column(String, nullable=True)
-    mock_data_mode = Column(Boolean, default=False)
+    mock_data_mode = Column(Boolean, default=False, nullable=False)
     score_display_minimum = Column(Integer, default=40)
     high_intent_threshold = Column(Integer, default=70)
+    default_max_results = Column(Integer, default=20, nullable=False)
     outreach_tone = Column(String, default="friendly_professional")
+    outreach_signature = Column(Text, nullable=True)
     user_first_name = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -41,6 +51,7 @@ class Settings(Base):
 
 class RuleSet(Base):
     __tablename__ = "rule_sets"
+    __table_args__ = (Index("uq_rule_sets_one_default_per_user", "user_id", unique=True, postgresql_where=text("is_default IS TRUE")),)
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
@@ -60,16 +71,23 @@ class SearchSession(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     rule_set_id = Column(UUID(as_uuid=True), ForeignKey("rule_sets.id", ondelete="SET NULL"), nullable=True)
-    status = Column(String, default="pending")  # pending, running, completed, failed
+    status = Column(String, default="pending", nullable=False)
     query = Column(String, nullable=False)
     city = Column(String, nullable=False)
-    places_fetched = Column(Integer, default=0)
-    places_enriched = Column(Integer, default=0)
-    places_scored = Column(Integer, default=0)
+    max_results = Column(Integer, default=20, nullable=False)
+    mock_data_mode = Column(Boolean, default=False, nullable=False)
+    cancel_requested = Column(Boolean, default=False, nullable=False)
+    error_code = Column(String, nullable=True)
+    rule_snapshot = Column(JSONB, nullable=True)
+    places_fetched = Column(Integer, default=0, nullable=False)
+    places_enriched = Column(Integer, default=0, nullable=False)
+    places_scored = Column(Integer, default=0, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
+    started_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
 
     user = relationship("User", back_populates="search_sessions")
+    places = relationship("Place", secondary=search_session_places, back_populates="search_sessions")
 
 
 class Rule(Base):
@@ -92,27 +110,35 @@ class Rule(Base):
 
 class Place(Base):
     __tablename__ = "places"
+    __table_args__ = (
+        UniqueConstraint("user_id", "source_provider", "google_place_id", name="uq_places_user_provider_record"),
+        CheckConstraint("website_status IN ('absent', 'present', 'unknown')", name="ck_places_website_status"),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     google_place_id = Column(String, nullable=False, index=True)
+    source_provider = Column(String, nullable=False, default="google_places")
     name = Column(String, nullable=False)
     formatted_address = Column(String, nullable=True)
     city = Column(String, nullable=True)
     phone = Column(String, nullable=True)
     website = Column(String, nullable=True)
+    website_status = Column(String, nullable=False, default="unknown", server_default="unknown")
     rating = Column(Float, nullable=True)
     user_ratings_total = Column(Integer, nullable=True)
     place_types = Column(JSONB, nullable=True)
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
+    status = Column(String, default="new", nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     user = relationship("User", back_populates="places")
     enrichment = relationship("EnrichmentResult", back_populates="place", uselist=False, cascade="all, delete-orphan")
-    score = relationship("LeadScore", back_populates="place", uselist=False, cascade="all, delete-orphan")
+    scores = relationship("LeadScore", back_populates="place", cascade="all, delete-orphan")
     outreach_drafts = relationship("OutreachDraft", back_populates="place")
     campaign_leads = relationship("CampaignLead", back_populates="place")
+    search_sessions = relationship("SearchSession", secondary=search_session_places, back_populates="places")
 
 
 class EnrichmentResult(Base):
@@ -139,16 +165,18 @@ class EnrichmentResult(Base):
 
 class LeadScore(Base):
     __tablename__ = "lead_scores"
+    __table_args__ = (UniqueConstraint("place_id", "rule_set_id", name="uq_lead_scores_place_rule_set"),)
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), unique=True, nullable=False)
+    place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), nullable=False)
     rule_set_id = Column(UUID(as_uuid=True), ForeignKey("rule_sets.id", ondelete="SET NULL"), nullable=True)
     raw_score = Column(Integer, default=0)
     normalized_score = Column(Integer, default=0)
+    max_possible = Column(Integer, default=0, nullable=False)
     fired_rules = Column(JSONB, nullable=True)  # List of fired rule info
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    place = relationship("Place", back_populates="score")
+    place = relationship("Place", back_populates="scores")
 
 
 class OutreachDraft(Base):
@@ -181,6 +209,7 @@ class Campaign(Base):
 
 class CampaignLead(Base):
     __tablename__ = "campaign_leads"
+    __table_args__ = (UniqueConstraint("campaign_id", "place_id", name="uq_campaign_lead_campaign_place"),)
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     campaign_id = Column(UUID(as_uuid=True), ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False)
@@ -195,6 +224,7 @@ class CampaignLead(Base):
 
 class SuppressionEntry(Base):
     __tablename__ = "suppression_entries"
+    __table_args__ = (UniqueConstraint("user_id", "google_place_id", name="uq_suppression_user_place"),)
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
@@ -211,6 +241,8 @@ class ExportJob(Base):
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     status = Column(String, default="pending")  # pending, running, completed, failed
     file_url = Column(String, nullable=True)
+    file_content = Column(LargeBinary, nullable=True)
+    record_count = Column(Integer, nullable=True)
     filter_criteria = Column(JSONB, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     completed_at = Column(DateTime, nullable=True)

@@ -1501,14 +1501,14 @@ vercel --prod
 **Environment Variables Required:**
 ```
 # Backend
-DATABASE_URL=postgresql+asyncpg://...
-SUPABASE_JWT_SECRET=...
+DATABASE_URL=<redacted>
+[REDACTED - rotate if active]
 REDIS_URL=redis://...
-ENCRYPTION_KEY=...   # For encrypting user Google API keys
+ENCRYPTION_KEY=<redacted>   # For encrypting user Google API keys
 
 # Frontend
 VITE_SUPABASE_URL=...
-VITE_SUPABASE_ANON_KEY=...
+[REDACTED - rotate if active]
 VITE_API_BASE_URL=https://api.leadmap.app
 ```
 
@@ -1740,7 +1740,7 @@ grep -r "#0D1117\|#161B22\|#21262D\|#E8A020\|#8B949E\|DM Sans\|JetBrains Mono" s
 ```
 VITE_API_URL=https://leadmap-66lt.onrender.com
 VITE_SUPABASE_URL=https://xxxx.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key
+[REDACTED - rotate if active]
 ```
 
 ### 3.3 Render Config
@@ -1753,14 +1753,14 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 
 **Environment Variables (Render):**
 ```
-DATABASE_URL=postgresql+asyncpg://<user>:<password>@<host>:<port>/<dbname>
-REDIS_URL=redis://default:<password>@<host>.render.com:<port>
+DATABASE_URL=<redacted>
+REDIS_URL=<redacted database URL>
 SUPABASE_URL=https://xxxx.supabase.co
 SUPABASE_ANON_KEY=your-anon-key
-SUPABASE_JWT_SECRET=your-jwt-secret
-ENCRYPTION_KEY=5c8e4d6d6f324511fb047bbe628c79aa1cedcf1043926d5c43ecc3a0afa824f1
+[REDACTED - rotate if active]
+ENCRYPTION_KEY=<redacted> - rotate if active]
 CORS_ORIGINS=https://leadmap-seven.vercel.app
-GOOGLE_PLACES_API_KEY=AIzaSyAalStUAJpLJhlreuUQMN_90cy6z_h3A9c
+[REDACTED - rotate if active]
 OPENAI_API_KEY=(not set)
 MOCK_DATA_MODE=true
 ENVIRONMENT=production
@@ -2106,7 +2106,7 @@ These are documented in the app but NOT implemented:
 | `SUPABASE_JWT_SECRET` | From Supabase Settings → API | ✅ |
 | `ENCRYPTION_KEY` | `5c8e4d6d6f324511fb047bbe628c79aa1cedcf1043926d5c43ecc3a0afa824f1` | ✅ |
 | `CORS_ORIGINS` | `https://leadmap-seven.vercel.app` | ✅ |
-| `GOOGLE_PLACES_API_KEY` | `AIzaSyAalStUAJpLJhlreuUQMN_90cy6z_h3A9c` | ✅ |
+| `GOOGLE_PLACES_API_KEY` | `[REDACTED - rotate if active]` | ✅ |
 | `OPENAI_API_KEY` | (not set) | ⏳ Future |
 | `MOCK_DATA_MODE` | `true` | ⚠️ Set `false` for real API (requires billing) |
 | `ENVIRONMENT` | `production` | ✅ |

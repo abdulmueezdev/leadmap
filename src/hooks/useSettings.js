@@ -1,81 +1,55 @@
-import { useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { MOCK_SETTINGS_DATA } from '../lib/mockData';
+import { supabase } from '../lib/supabase';
 
 export const useSettings = () => {
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  return useQuery({
     queryKey: ['settings'],
     queryFn: async () => {
-      const res = await api.get('/api/settings');
-      // map backend snake_case to camelCase
+      const [response, authResponse] = await Promise.all([
+        api.get('/v1/settings'),
+        supabase ? supabase.auth.getUser() : Promise.resolve({ data: { user: null } }),
+      ]);
+      const value = response.data.data;
       return {
-        account: {
-          displayName: res.data.account.display_name,
-          email: res.data.account.email,
-        },
+        account: { displayName: value.user_first_name || '', email: authResponse.data.user?.email || '' },
         scanDefaults: {
-          defaultLimit: res.data.scan_defaults.default_limit,
-          autoEnrich: res.data.scan_defaults.auto_enrich,
+          targetNiche: value.niche || '',
+          targetCity: value.target_city || '',
+          mockDataMode: Boolean(value.mock_data_mode),
+          defaultLimit: value.default_max_results || 20,
         },
         outreach: {
-          senderName: res.data.outreach.sender_name,
-          signature: res.data.outreach.signature,
-        }
+          tone: ({ friendly_professional: 'Professional', friendly: 'Friendly', direct: 'Direct', consultative: 'Consultative' })[value.outreach_tone] || value.outreach_tone || 'Professional',
+          senderName: value.user_first_name || '',
+          signature: value.outreach_signature || '',
+        },
       };
     },
     staleTime: 5 * 60 * 1000,
     retry: 0,
   });
-
-  const safeData = useMemo(() => {
-    return isError ? {
-      account: {
-        displayName: MOCK_SETTINGS_DATA.account.display_name,
-        email: MOCK_SETTINGS_DATA.account.email,
-      },
-      scanDefaults: {
-        targetNiche: MOCK_SETTINGS_DATA.scan_defaults.target_niche,
-        targetCity: MOCK_SETTINGS_DATA.scan_defaults.target_city,
-        mockDataMode: MOCK_SETTINGS_DATA.scan_defaults.mock_data_mode,
-        defaultLimit: MOCK_SETTINGS_DATA.scan_defaults.default_limit,
-        autoEnrich: MOCK_SETTINGS_DATA.scan_defaults.auto_enrich,
-      },
-      outreach: {
-        tone: MOCK_SETTINGS_DATA.outreach.tone,
-        senderName: MOCK_SETTINGS_DATA.outreach.sender_name,
-        signature: MOCK_SETTINGS_DATA.outreach.signature,
-      }
-    } : data;
-  }, [isError, data]);
-
-  return {
-    data: safeData,
-    isLoading: isLoading && !isError,
-    isError,
-    error,
-    refetch
-  };
 };
 
 export const useUpdateSettings = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (sectionData) => {
-      // transform frontend camelCase back to snake_case for the API
-      let payload = { section: sectionData.section };
+      let payload = {};
       if (sectionData.section === 'account') {
-        payload.data = { display_name: sectionData.displayName };
+        payload.user_first_name = sectionData.displayName;
       } else if (sectionData.section === 'scanDefaults') {
-        payload.data = { default_limit: sectionData.defaultLimit, auto_enrich: sectionData.autoEnrich };
+        payload.niche = sectionData.targetNiche;
+        payload.target_city = sectionData.targetCity;
+        payload.default_max_results = sectionData.defaultLimit;
       } else if (sectionData.section === 'outreach') {
-        payload.data = { sender_name: sectionData.senderName, signature: sectionData.signature };
+        payload.outreach_tone = sectionData.tone;
+        payload.user_first_name = sectionData.senderName;
+        payload.outreach_signature = sectionData.signature;
       }
-      const res = await api.patch('/api/settings', payload);
-      return res.data;
+      const response = await api.patch('/v1/settings', payload);
+      return response.data.data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['settings'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['settings'] }),
   });
 };

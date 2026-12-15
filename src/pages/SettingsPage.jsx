@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useSettings, useUpdateSettings } from '../hooks/useSettings';
-import { api } from '../lib/api';
+import { useClearAllSuppressions } from '../hooks/useSuppression';
 import Button from '../components/ui/Button';
 
 const SectionHeader = ({ children, isDanger = false }) => (
@@ -46,13 +45,15 @@ const FormNote = ({ children }) => (
   </div>
 );
 
-const InputStr = ({ value, onChange, placeholder, readOnly = false }) => (
+const InputStr = ({ value, onChange, placeholder, readOnly = false, type = 'text', min, max }) => (
   <input 
-    type="text"
+    type={type}
     value={value}
     onChange={onChange}
     placeholder={placeholder}
     readOnly={readOnly}
+    min={min}
+    max={max}
     style={{
       width: '100%',
       backgroundColor: 'var(--white)',
@@ -118,36 +119,6 @@ const Textarea = ({ value, onChange, placeholder }) => (
     onFocus={(e) => { e.target.style.outline = '2px solid var(--red)'; e.target.style.outlineOffset = '2px'; }}
     onBlur={(e) => { e.target.style.outline = 'none'; }}
   />
-);
-
-const Toggle = ({ enabled, onToggle, 'aria-label': ariaLabel }) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={enabled}
-    aria-label={ariaLabel}
-    onClick={onToggle}
-    style={{
-      width: '40px',
-      height: '20px',
-      borderRadius: '9999px',
-      border: 'none',
-      padding: '2px',
-      backgroundColor: enabled ? 'rgba(232, 64, 64, 0.2)' : 'var(--gray-light)',
-      cursor: 'pointer',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: enabled ? 'flex-end' : 'flex-start',
-      transition: 'all 0.2s'
-    }}
-  >
-    <div style={{
-      width: '16px',
-      height: '16px',
-      borderRadius: '50%',
-      backgroundColor: enabled ? 'var(--red)' : 'var(--gray-mid)',
-    }} />
-  </button>
 );
 
 const Toast = ({ message, onClose }) => {
@@ -255,9 +226,9 @@ const SkeletonCard = () => (
 );
 
 const SettingsPage = () => {
-  const navigate = useNavigate();
-  const { data: settings, isLoading } = useSettings();
+  const { data: settings, isLoading, isError, refetch } = useSettings();
   const updateSettings = useUpdateSettings();
+  const clearSuppressions = useClearAllSuppressions();
   const [toastMessage, setToastMessage] = useState(null);
 
   // Section A State
@@ -267,7 +238,7 @@ const SettingsPage = () => {
   // Section B State
   const [targetNiche, setTargetNiche] = useState('');
   const [targetCity, setTargetCity] = useState('');
-  const [mockDataMode, setMockDataMode] = useState(true);
+  const [defaultLimit, setDefaultLimit] = useState(20);
 
   // Section C State
   const [outreachTone, setOutreachTone] = useState('Professional');
@@ -281,8 +252,6 @@ const SettingsPage = () => {
 
   // Modals
   const [modal1Open, setModal1Open] = useState(false);
-  const [modal2Open, setModal2Open] = useState(false);
-  const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
   useEffect(() => {
     if (settings) {
@@ -290,7 +259,7 @@ const SettingsPage = () => {
       setEmail(settings.account?.email || '');
       setTargetNiche(settings.scanDefaults?.targetNiche || '');
       setTargetCity(settings.scanDefaults?.targetCity || '');
-      setMockDataMode(settings.scanDefaults?.mockDataMode || false);
+      setDefaultLimit(settings.scanDefaults?.defaultLimit || 20);
       setOutreachTone(settings.outreach?.tone || 'Professional');
       setOutreachName(settings.outreach?.senderName || '');
       setServiceOffering(settings.outreach?.signature || '');
@@ -304,18 +273,18 @@ const SettingsPage = () => {
         setIsSavingA(false);
         setToastMessage('Settings saved.');
       },
-      onError: () => setIsSavingA(false)
+      onError: (error) => { setIsSavingA(false); setToastMessage(error.response?.data?.detail || 'Settings could not be saved.'); }
     });
   };
 
   const handleSaveB = () => {
     setIsSavingB(true);
-    updateSettings.mutate({ section: 'scanDefaults', targetNiche, targetCity, mockDataMode }, {
+    updateSettings.mutate({ section: 'scanDefaults', targetNiche, targetCity, defaultLimit: Number(defaultLimit) }, {
       onSuccess: () => {
         setIsSavingB(false);
         setToastMessage('Settings saved.');
       },
-      onError: () => setIsSavingB(false)
+      onError: (error) => { setIsSavingB(false); setToastMessage(error.response?.data?.detail || 'Settings could not be saved.'); }
     });
   };
 
@@ -326,36 +295,17 @@ const SettingsPage = () => {
         setIsSavingC(false);
         setToastMessage('Settings saved.');
       },
-      onError: () => setIsSavingC(false)
+      onError: (error) => { setIsSavingC(false); setToastMessage(error.response?.data?.detail || 'Settings could not be saved.'); }
     });
   };
 
   const handleClearSuppressed = async () => {
     try {
-      await api.delete('/api/suppression');
+      await clearSuppressions.mutateAsync();
       setModal1Open(false);
       setToastMessage('All suppressed leads cleared.');
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleDeleteAll = async () => {
-    try {
-      await api.delete('/api/reset'); // mock endpoint for delete all data
-      setModal2Open(false);
-      setToastMessage('All data deleted. Redirecting...');
-      setTimeout(() => {
-        navigate('/discover');
-      }, 2000);
-    } catch (err) {
-      console.error(err);
-      // still redirect for mock behavior if endpoint missing
-      setModal2Open(false);
-      setToastMessage('All data deleted. Redirecting...');
-      setTimeout(() => {
-        navigate('/discover');
-      }, 2000);
+    } catch (error) {
+      setToastMessage(error.response?.data?.detail || 'Suppression list could not be cleared.');
     }
   };
 
@@ -368,6 +318,10 @@ const SettingsPage = () => {
         <SkeletonCard />
       </div>
     );
+  }
+
+  if (isError || !settings) {
+    return <div style={{ padding: '64px', textAlign: 'center' }}><h2>SETTINGS UNAVAILABLE</h2><Button variant="outline" onClick={refetch}>RETRY</Button></div>;
   }
 
   return (
@@ -417,9 +371,9 @@ const SettingsPage = () => {
           <FormNote>Pre-fills the Discover page city field.</FormNote>
         </div>
         <div>
-          <FormLabel>MOCK DATA MODE</FormLabel>
-          <Toggle enabled={mockDataMode} onToggle={() => setMockDataMode(!mockDataMode)} aria-label="Mock Data Mode" />
-          <FormNote>When enabled, all scans use synthetic data instead of live Google Places API.</FormNote>
+          <FormLabel>DEFAULT RESULT LIMIT</FormLabel>
+          <InputStr type="number" min="1" max="60" value={defaultLimit} onChange={(e) => setDefaultLimit(e.target.value)} />
+          <FormNote>Fixture mode is selected explicitly on Discover. Live scanning depends on server configuration.</FormNote>
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
           <Button variant="primary" onClick={handleSaveB} disabled={isSavingB} style={{ fontSize: '12px' }}>
@@ -445,7 +399,8 @@ const SettingsPage = () => {
         </div>
         <div>
           <FormLabel>YOUR SERVICE OFFERING</FormLabel>
-          <Textarea placeholder="Describe what you offer. Used in AI email generation context." value={serviceOffering} onChange={(e) => setServiceOffering(e.target.value)} />
+          <Textarea placeholder="Your email signature" value={serviceOffering} onChange={(e) => setServiceOffering(e.target.value)} />
+          <FormNote>This value is saved with outreach settings. Draft generation is not available yet.</FormNote>
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
           <Button variant="primary" onClick={handleSaveC} disabled={isSavingC} style={{ fontSize: '12px' }}>
@@ -479,9 +434,8 @@ const SettingsPage = () => {
           <p style={{ fontFamily: 'var(--font-body)', fontSize: '13px', color: 'var(--gray-mid)', marginTop: '4px', marginBottom: '8px' }}>
             Permanently delete all leads, scans, and export history. This is irreversible.
           </p>
-          <Button variant="ghost" style={{ color: 'var(--red)', fontSize: '12px' }} onClick={() => { setModal2Open(true); setDeleteConfirmText(''); }}>
-            DELETE ALL DATA
-          </Button>
+          <Button variant="ghost" style={{ color: 'var(--gray-mid)', fontSize: '12px' }} disabled>DELETE ALL DATA · UNAVAILABLE</Button>
+          <FormNote>Account-wide deletion awaits a reviewed, auditable deletion flow.</FormNote>
         </div>
       </div>
 
@@ -494,41 +448,6 @@ const SettingsPage = () => {
         <div style={{ display: 'flex', gap: '16px', justifyContent: 'flex-end' }}>
           <Button variant="outline" onClick={() => setModal1Open(false)} style={{ fontSize: '12px' }}>CANCEL</Button>
           <Button variant="ghost" style={{ color: 'var(--red)', fontSize: '12px' }} onClick={handleClearSuppressed}>CLEAR SUPPRESSED</Button>
-        </div>
-      </Modal>
-
-      {/* Modal 2: Delete All Data */}
-      <Modal isOpen={modal2Open} onClose={() => setModal2Open(false)}>
-        <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 'bold', margin: 0, color: 'var(--red)' }}>DELETE ALL DATA?</h2>
-        <p style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-mid)', marginTop: '8px', marginBottom: '24px', lineHeight: 1.5 }}>
-          This will permanently delete all leads, scans, exports, and settings. This action cannot be undone.
-        </p>
-        <div style={{ marginBottom: '24px' }}>
-          <InputStr 
-            placeholder="Type DELETE to confirm" 
-            value={deleteConfirmText} 
-            onChange={(e) => setDeleteConfirmText(e.target.value)} 
-          />
-        </div>
-        <div style={{ display: 'flex', gap: '16px', justifyContent: 'flex-end' }}>
-          <Button variant="outline" onClick={() => setModal2Open(false)} style={{ fontSize: '12px' }}>CANCEL</Button>
-          <button 
-            disabled={deleteConfirmText !== 'DELETE'}
-            onClick={handleDeleteAll}
-            style={{
-              backgroundColor: deleteConfirmText === 'DELETE' ? 'var(--red)' : 'var(--gray-light)',
-              color: deleteConfirmText === 'DELETE' ? 'var(--white)' : 'var(--gray-mid)',
-              fontFamily: 'var(--font-ui)',
-              fontSize: '12px',
-              fontWeight: '500',
-              textTransform: 'uppercase',
-              padding: '6px 12px',
-              border: deleteConfirmText === 'DELETE' ? 'var(--border)' : '1px solid var(--gray-mid)',
-              cursor: deleteConfirmText === 'DELETE' ? 'pointer' : 'not-allowed'
-            }}
-          >
-            CONFIRM DELETE
-          </button>
         </div>
       </Modal>
 

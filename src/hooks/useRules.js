@@ -1,38 +1,50 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { MOCK_RULES_DATA } from '../lib/mockData';
 
 export const useRules = () => {
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  return useQuery({
     queryKey: ['rules'],
     queryFn: async () => {
-      const res = await api.get('/api/rules');
-      return res.data.rules;
+      const setsResponse = await api.get('/v1/rule-sets');
+      const sets = setsResponse.data.data || [];
+      const selected = sets.find((item) => item.is_default) || sets[0];
+      if (!selected) return [];
+      const response = await api.get(`/v1/rule-sets/${selected.id}/rules`);
+      return (response.data.data || []).map((rule) => ({
+        ...rule,
+        enabled: rule.is_enabled,
+        points: rule.weight,
+        description: `${rule.field} ${rule.operator.replaceAll('_', ' ')}`,
+      }));
     },
     staleTime: 5 * 60 * 1000,
     retry: 0,
   });
-
-  const safeData = isError ? MOCK_RULES_DATA.rules : data;
-
-  return {
-    data: safeData,
-    isLoading: isLoading && !isError,
-    isError,
-    error,
-    refetch
-  };
 };
 
 export const useSaveRules = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (rules) => {
-      const res = await api.post('/api/rules', { rules });
-      return res.data;
+      if (!rules.length) return { updated: 0 };
+      const ruleSetId = rules[0].rule_set_id;
+      const response = await api.patch(`/v1/rule-sets/${ruleSetId}/rules`, {
+        rules: rules.map((rule) => ({
+          id: rule.id,
+          name: rule.name,
+          field: rule.field,
+          type: rule.type,
+          operator: rule.operator,
+          value: rule.value,
+          weight: rule.weight ?? rule.points ?? 0,
+          is_enabled: rule.enabled,
+        })),
+      });
+      return response.data.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['rules'] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
     },
   });
 };

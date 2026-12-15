@@ -1,11 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useDashboardStats, useEmailVelocity, useConversionMass } from '../hooks/useDashboard';
+import { useDashboardStats } from '../hooks/useDashboard';
 import TopBar from '../components/layout/TopBar';
 import Button from '../components/ui/Button';
-import EmailVelocityChart from '../components/charts/EmailVelocityChart';
-import ConversionMassChart from '../components/charts/ConversionMassChart';
-import { MOCK_STATS, MOCK_VELOCITY, MOCK_MASS } from '../lib/mockData';
 
 const AnimatedNumber = ({ end, duration = 800 }) => {
   const [count, setCount] = useState(0);
@@ -125,70 +122,21 @@ const DataError = ({ onRetry }) => (
 
 const DashboardPage = () => {
   const navigate = useNavigate();
-  const [days, setDays] = useState(30);
-
-  const { data: statsData, isLoading: statsLoading, isError: statsError, refetch: refetchStats } = useDashboardStats();
-  const { data: velocityData, isLoading: velocityLoading, isError: velocityError, refetch: refetchVelocity } = useEmailVelocity(days);
-  const { data: massData, isLoading: massLoading, isError: massError, refetch: refetchMass } = useConversionMass();
-
-  let stats = statsError ? MOCK_STATS : statsData;
-  let velocity = velocityError ? MOCK_VELOCITY : velocityData;
-  let mass = massError ? MOCK_MASS : massData;
-
-  // Apply mock data filtering based on 'days' state
-  if (velocityError) {
-    if (days === 7) velocity = MOCK_VELOCITY.slice(-3); // show fewer points
-    else if (days === 30) velocity = MOCK_VELOCITY;
-    else if (days >= 90) velocity = [...MOCK_VELOCITY, { "date": "2025-06-08", "emails": 40 }]; // show more
-  }
-  
-  if (massError) {
-    if (days === 7) mass = MOCK_MASS.map(m => ({ ...m, discovered: Math.floor(m.discovered / 2), scored: Math.floor(m.scored / 2) }));
-    else if (days === 30) mass = MOCK_MASS;
-    else if (days >= 90) mass = MOCK_MASS.map(m => ({ ...m, discovered: m.discovered * 2, scored: m.scored * 2 }));
-  }
-
-  const isAnyError = statsError || velocityError || massError;
-
-  const handleDaysChange = (e) => {
-    const val = e.target.value;
-    if (val === 'Last 7 Days') setDays(7);
-    else if (val === 'Last 30 Days') setDays(30);
-    else if (val === 'Last 90 Days') setDays(90);
-    else if (val === 'All Time') setDays(365);
-  };
+  const statsQuery = useDashboardStats();
+  const stats = statsQuery.data;
+  const statsLoading = statsQuery.isLoading;
+  const statsError = statsQuery.isError;
+  const refetchStats = statsQuery.refetch;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
-      <TopBar showMockBadge={isAnyError} />
+      <TopBar />
       
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '48px', textTransform: 'uppercase', margin: 0, lineHeight: 1 }}>
           PIPELINE KINETICS
         </h1>
         <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-          <select 
-            onChange={handleDaysChange}
-            defaultValue="Last 30 Days"
-            style={{
-              height: '44px',
-              backgroundColor: 'var(--white)',
-              border: 'var(--border)',
-              borderRadius: 0,
-              padding: '0 16px',
-              fontFamily: 'var(--font-ui)',
-              fontSize: '12px',
-              fontWeight: 'bold',
-              textTransform: 'uppercase',
-              outline: 'none',
-              cursor: 'pointer'
-            }}
-          >
-            <option>Last 7 Days</option>
-            <option>Last 30 Days</option>
-            <option>Last 90 Days</option>
-            <option>All Time</option>
-          </select>
           <Button variant="outline" onClick={() => navigate('/exports')} style={{ height: '44px' }}>
             EXPORT REPORT
           </Button>
@@ -204,12 +152,14 @@ const DashboardPage = () => {
             <SkeletonCard />
             <SkeletonCard />
           </>
+        ) : statsError ? (
+          <div style={{ gridColumn: '1 / -1' }}><DataError onRetry={refetchStats} /></div>
         ) : (
           <>
             <KPICard title="Total Leads Discovered" value={stats?.totalLeadsDiscovered} variant="default" />
             <KPICard title="Average Lead Score" value={stats?.averageLeadScore} variant="red" />
             <KPICard title="High Priority Leads" value={stats?.highPriorityLeads} variant="red-accent" />
-            <KPICard title="Emails Generated" value={stats?.emailsGenerated} variant="green" />
+            <KPICard title="Outreach Drafts Saved" value={stats?.emailsGenerated} variant="green" />
           </>
         )}
       </div>
@@ -228,13 +178,7 @@ const DashboardPage = () => {
           <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', textTransform: 'uppercase', margin: 0 }}>
             Email Velocity
           </h2>
-          {velocityLoading ? (
-            <SkeletonCard height="300px" />
-          ) : velocityError && !velocity ? (
-            <div style={{ height: '300px' }}><DataError onRetry={refetchVelocity} /></div>
-          ) : (
-            <EmailVelocityChart data={velocity} />
-          )}
+          <div style={{ height: '300px', display: 'grid', placeItems: 'center', textAlign: 'center', color: 'var(--gray-mid)' }}>Email sending is not tracked in this phase.</div>
         </div>
 
         {/* Conversion Mass Chart */}
@@ -249,13 +193,7 @@ const DashboardPage = () => {
           <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', textTransform: 'uppercase', margin: 0 }}>
             Conversion Mass
           </h2>
-          {massLoading ? (
-            <SkeletonCard height="300px" />
-          ) : massError && !mass ? (
-            <div style={{ height: '300px' }}><DataError onRetry={refetchMass} /></div>
-          ) : (
-            <ConversionMassChart data={mass} />
-          )}
+          <div style={{ height: '300px', display: 'grid', placeItems: 'center', textAlign: 'center', color: 'var(--gray-mid)' }}>Conversion history is not recorded yet.</div>
         </div>
       </div>
     </div>

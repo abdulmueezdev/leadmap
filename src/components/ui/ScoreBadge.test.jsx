@@ -7,7 +7,7 @@ describe('ScoreBadge', () => {
     render(<ScoreBadge score={85} />);
     const badge = screen.getByTestId('score-badge');
     expect(badge).toHaveTextContent('85');
-    expect(badge).toHaveTextContent('HIGH');
+    expect(badge).toHaveAccessibleName('High score 85');
     expect(badge).toHaveClass('score-badge--high');
   });
 
@@ -15,7 +15,7 @@ describe('ScoreBadge', () => {
     render(<ScoreBadge score={60} />);
     const badge = screen.getByTestId('score-badge');
     expect(badge).toHaveTextContent('60');
-    expect(badge).toHaveTextContent('MED');
+    expect(badge).toHaveAccessibleName('Medium score 60');
     expect(badge).not.toHaveClass('score-badge--high');
   });
 
@@ -23,7 +23,13 @@ describe('ScoreBadge', () => {
     render(<ScoreBadge score={20} />);
     const badge = screen.getByTestId('score-badge');
     expect(badge).toHaveTextContent('20');
-    expect(badge).toHaveTextContent('LOW');
+    expect(badge).toHaveAccessibleName('Low score 20');
     expect(badge).not.toHaveClass('score-badge--high');
+  });
+
+  it('labels an unavailable score without displaying a fabricated value', () => {
+    render(<ScoreBadge score={null} />);
+    expect(screen.getByTestId('score-badge')).toHaveTextContent('—');
+    expect(screen.getByTestId('score-badge')).toHaveAccessibleName('Unknown score');
   });
 });

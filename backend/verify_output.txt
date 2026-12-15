@@ -21,7 +21,7 @@ INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
 2026-06-08 22:43:15,472 INFO sqlalchemy.engine.Engine COMMIT
 2026-06-08 22:43:15,506 INFO sqlalchemy.engine.Engine BEGIN (implicit)
 2026-06-08 22:43:15,507 INFO sqlalchemy.engine.Engine INSERT INTO users (id, email, created_at) VALUES ($1::UUID, $2::VARCHAR, $3::TIMESTAMP WITHOUT TIME ZONE)
-2026-06-08 22:43:15,507 INFO sqlalchemy.engine.Engine [generated in 0.00022s] (UUID('be582a90-13e0-4a0b-8fb0-dbd15cf701d2'), 'be582a90-13e0-4a0b-8fb0-dbd15cf701d2@test.com', datetime.datetime(2026, 6, 8, 17, 43, 15, 507710))
+2026-06-08 22:43:15,507 INFO sqlalchemy.engine.Engine [generated in 0.00022s] (UUID('be582a90-13e0-4a0b-8fb0-dbd15cf701d2'), '[REDACTED]', datetime.datetime(2026, 6, 8, 17, 43, 15, 507710))
 2026-06-08 22:43:15,510 INFO sqlalchemy.engine.Engine INSERT INTO rule_sets (id, user_id, name, niche, is_default, created_at, updated_at) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::VARCHAR, $5::BOOLEAN, $6::TIMESTAMP WITHOUT TIME ZONE, $7::TIMESTAMP WITHOUT TIME ZONE)
 2026-06-08 22:43:15,510 INFO sqlalchemy.engine.Engine [generated in 0.00025s] (UUID('a788d475-9b14-4f14-90b2-274031a3aed4'), UUID('be582a90-13e0-4a0b-8fb0-dbd15cf701d2'), 'Default', None, True, datetime.datetime(2026, 6, 8, 17, 43, 15, 510740), datetime.datetime(2026, 6, 8, 17, 43, 15, 510746))
 2026-06-08 22:43:15,514 INFO sqlalchemy.engine.Engine COMMIT

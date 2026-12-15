@@ -1,97 +1,156 @@
-import uuid
-from typing import List
+"""Deterministic, explainable lead scoring for a fixed rule snapshot."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
-from app.models.all_models import Place, RuleSet, Rule, EnrichmentResult, LeadScore, SearchSession
 
-def evaluate_rule(rule: Rule, place: Place, enrichment: EnrichmentResult) -> bool:
-    """Evaluate a single rule against a place and its enrichment data."""
-    # Place fields
-    if rule.type == "boolean":
-        if rule.name == "No Website":
-            return place.website is None
-        elif rule.name == "No Phone":
-            return place.phone is None
-        elif rule.name == "No Booking Form":
-            return enrichment is not None and enrichment.success and not enrichment.has_contact_form
-        elif rule.name == "Outdated Site":
-            # Heuristic for outdated site
-            return enrichment is not None and enrichment.success and not enrichment.tech_stack
-            
-    elif rule.type == "threshold":
-        if rule.name == "Low Review Count" and rule.operator == "less_than":
-            return (place.user_ratings_total or 0) < float(rule.value)
-        elif rule.name == "Low Rating" and rule.operator == "less_than":
-            return (place.rating or 0.0) < float(rule.value)
-            
-    elif rule.type == "category":
-        if rule.name == "Category Match" and rule.operator == "contains_any":
-            target_types = set(rule.value.split(","))
-            place_types = set(place.place_types or [])
-            return bool(target_types.intersection(place_types))
-            
-    return False
+from app.models.all_models import EnrichmentResult, LeadScore, Place, RuleSet, SearchSession, search_session_places
 
-async def score_place(db: AsyncSession, place: Place, rule_set: RuleSet):
-    # Load enrichment
-    result = await db.execute(select(EnrichmentResult).where(EnrichmentResult.place_id == place.id).order_by(EnrichmentResult.created_at.desc()))
-    enrichment = result.scalars().first()
+_UNKNOWN = object()
 
-    total_score = 0
+
+def _get(rule: Any, key: str, default: Any = None) -> Any:
+    return rule.get(key, default) if isinstance(rule, dict) else getattr(rule, key, default)
+
+
+def _value_for(field: str, place: Place, enrichment: EnrichmentResult | None) -> Any:
+    if field in {"rating", "user_ratings_total", "review_count"}:
+        value = place.rating if field == "rating" else place.user_ratings_total
+        return value if value is not None else _UNKNOWN
+    if field == "website":
+        status = getattr(place, "website_status", None)
+        if status == "absent":
+            return None
+        if status == "present" and getattr(place, "website", None):
+            return place.website
+        if status is None and getattr(place, "website", None):
+            return place.website
+        return _UNKNOWN
+    if field in {"phone", "city", "name", "place_types"}:
+        return getattr(place, field, None)
+    if field in {"has_contact_form", "has_booking_link", "has_viewport_meta", "is_live", "cms_detected"}:
+        if enrichment is None or not enrichment.success:
+            return _UNKNOWN
+        return getattr(enrichment, field, None)
+    return _UNKNOWN
+
+
+def _matches(rule: Any, place: Place, enrichment: EnrichmentResult | None) -> tuple[bool, Any]:
+    if not bool(_get(rule, "is_enabled", True)):
+        return False, _UNKNOWN
+    actual = _value_for(str(_get(rule, "field", "")), place, enrichment)
+    operator = str(_get(rule, "operator", ""))
+    if actual is _UNKNOWN:
+        return False, actual
+
+    if operator == "is_null":
+        return actual is None, actual
+    if operator in {"is_not_null", "not_null"}:
+        return actual is not None, actual
+    if actual is None:
+        return False, actual
+    expected = _get(rule, "value")
+    try:
+        if operator == "less_than":
+            return float(actual) < float(expected), actual
+        if operator == "less_than_or_equal":
+            return float(actual) <= float(expected), actual
+        if operator == "greater_than":
+            return float(actual) > float(expected), actual
+        if operator == "greater_than_or_equal":
+            return float(actual) >= float(expected), actual
+    except (ValueError, TypeError):
+        return False, actual
+    if operator in {"equals", "equal", "is"}:
+        return str(actual).casefold() == str(expected).casefold(), actual
+    if operator == "contains_any":
+        expected_values = {part.strip().casefold() for part in str(expected or "").split(",") if part.strip()}
+        actual_values = actual if isinstance(actual, (list, tuple, set)) else [actual]
+        return bool(expected_values.intersection(str(value).casefold() for value in actual_values)), actual
+    if operator == "contains":
+        return str(expected or "").casefold() in str(actual).casefold(), actual
+    return False, actual
+
+
+async def score_place(db: AsyncSession, place: Place, rule_set: Any) -> LeadScore:
+    enrichment = await db.scalar(
+        select(EnrichmentResult).where(EnrichmentResult.place_id == place.id)
+    )
+    rules = list(_get(rule_set, "rules", []) or [])
+    enabled_rules = [rule for rule in rules if bool(_get(rule, "is_enabled", True))]
+    max_possible = sum(max(0, int(_get(rule, "weight", 0) or 0)) for rule in enabled_rules)
+    raw_score = 0
     fired_rules = []
+    for rule in enabled_rules:
+        matched, actual = _matches(rule, place, enrichment)
+        weight = max(0, int(_get(rule, "weight", 0) or 0))
+        if matched and weight:
+            raw_score += weight
+            fired_rules.append({
+                "rule_id": str(_get(rule, "id", "")),
+                "name": str(_get(rule, "name", "")),
+                "field": str(_get(rule, "field", "")),
+                "operator": str(_get(rule, "operator", "")),
+                "expected": _get(rule, "value"),
+                "observed": actual,
+                "weight": weight,
+            })
 
-    for rule in rule_set.rules:
-        if evaluate_rule(rule, place, enrichment):
-            total_score += rule.weight
-            fired_rules.append(rule.name)
-
-    # Upsert LeadScore
-    query = select(LeadScore).where(LeadScore.place_id == place.id, LeadScore.rule_set_id == rule_set.id)
-    score_res = await db.execute(query)
-    score_record = score_res.scalars().first()
-
-    normalized = min(total_score, 100)
-    if not score_record:
-        score_record = LeadScore(
-            place_id=place.id,
-            rule_set_id=rule_set.id,
-            raw_score=total_score,
-            normalized_score=normalized,
-            fired_rules=fired_rules
+    normalized = round(raw_score * 100 / max_possible) if max_possible else 0
+    rule_set_id = _get(rule_set, "id")
+    normalized = max(0, min(100, normalized))
+    if hasattr(db, "get_bind"):
+        values = {
+            "place_id": place.id,
+            "rule_set_id": rule_set_id,
+            "raw_score": raw_score,
+            "normalized_score": normalized,
+            "max_possible": max_possible,
+            "fired_rules": fired_rules,
+        }
+        statement = pg_insert(LeadScore).values(**values).on_conflict_do_update(
+            index_elements=[LeadScore.place_id, LeadScore.rule_set_id],
+            set_={key: value for key, value in values.items() if key not in {"place_id", "rule_set_id"}},
         )
-        db.add(score_record)
-    else:
-        score_record.raw_score = total_score
-        score_record.normalized_score = normalized
-        score_record.fired_rules = fired_rules
+        await db.execute(statement)
+        record = await db.scalar(
+            select(LeadScore).where(LeadScore.place_id == place.id, LeadScore.rule_set_id == rule_set_id)
+        )
+        if record is None:
+            raise RuntimeError("Scoring upsert did not return a persisted record")
+        return record
 
-    return score_record
+    # Small protocol fakes used in unit tests implement scalar/add only.
+    record = await db.scalar(
+        select(LeadScore).where(LeadScore.place_id == place.id, LeadScore.rule_set_id == rule_set_id)
+    )
+    if record is None:
+        record = LeadScore(place_id=place.id, rule_set_id=rule_set_id)
+        db.add(record)
+    record.raw_score = raw_score
+    record.normalized_score = normalized
+    record.max_possible = max_possible
+    record.fired_rules = fired_rules
+    return record
 
-async def score_places_for_session(db: AsyncSession, session_id: str):
+
+async def score_places_for_session(db: AsyncSession, session_id: str) -> int:
     session = await db.get(SearchSession, session_id)
-    if not session:
-        return
-    
-    # We should score all places from this session.
-    # Currently places have user_id, but we need to tie them to the session.
-    # Actually, all places for the user can be scored, or we just score newly fetched ones.
-    # Since the user might run multiple scans, let's fetch all places for this user without scores for this rule set?
-    # Or just all places for this user.
-    res = await db.execute(select(Place).where(Place.user_id == session.user_id))
-    places = res.scalars().all()
-
-    if session.rule_set_id:
-        rule_set = await db.get(RuleSet, session.rule_set_id, options=[selectinload(RuleSet.rules)])
-    else:
-        # Default rule set
-        res = await db.execute(select(RuleSet).where(RuleSet.user_id == session.user_id, RuleSet.is_default == True).options(selectinload(RuleSet.rules)))
-        rule_set = res.scalars().first()
-
-    if not rule_set:
-        return
-
+    if not session or not session.rule_set_id or not session.rule_snapshot:
+        return 0
+    places = (await db.execute(
+        select(Place)
+        .join(search_session_places, search_session_places.c.place_id == Place.id)
+        .where(search_session_places.c.session_id == session.id, Place.user_id == session.user_id)
+    )).scalars().all()
+    snapshot = SimpleNamespace(id=session.rule_set_id, rules=session.rule_snapshot)
     for place in places:
-        await score_place(db, place, rule_set)
-    
+        await score_place(db, place, snapshot)
     await db.commit()
+    return len(places)

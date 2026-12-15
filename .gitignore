@@ -7,6 +7,7 @@ node_modules/
 dist/
 build/
 *.tgz
+/.toolchains/
 
 # Environment variables
 .env
@@ -14,6 +15,9 @@ build/
 .env.*.local
 
 # Python
+backend/.venv/
+.venv*/
+backend/.venv*/
 __pycache__/
 *.py[cod]
 *$py.class

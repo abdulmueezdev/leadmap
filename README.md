@@ -1,179 +1,80 @@
 # LeadMap
 
-> **Find high-value leads. Score them. Close deals.**
-
-LeadMap is a brutalist sales intelligence platform that helps freelancers and small agencies discover, score, and reach out to local businesses that actually need help.
+LeadMap is a React and FastAPI application for discovering and managing business leads. The authenticated /v1 API and PostgreSQL hold scan sessions, businesses, scores, settings, suppression entries and exports. Celery and Redis run discovery jobs.
 
 ![LeadMap Screenshot](src/assets/images/screenshots/screenshot-dashboard.png)
 
-## 🚀 Live Demo
+## Current status
 
-**Frontend:** [https://leadmap-seven.vercel.app](https://leadmap-seven.vercel.app)
+- Local Phase 1B verification passed on isolated PostgreSQL, Redis, API, worker, auth fixture and Chrome. See [Phase 1B results](docs/engineering/PHASE_1B_REPORT.md) and [integration evidence](docs/engineering/INTEGRATION_TEST_REPORT.md).
+- Current-tree credential scan passes. Historical candidate findings remain, and human rotation/revocation has not been confirmed. See [incident checklist](docs/engineering/SECURITY_INCIDENT.md).
+- Live Google Places scanning and Google-sourced exports remain disabled. Provider use, retention and exports need an explicit rights review. See [provider strategy](docs/engineering/DATA_PROVIDER_STRATEGY.md).
+- Outreach generation and account-wide deletion are unavailable and are shown as such in the UI.
 
-**Backend Health:** [https://leadmap-66lt.onrender.com/health](https://leadmap-66lt.onrender.com/health)
+## Requirements
 
----
+- Node.js 22 with npm and the committed package lockfile.
+- Python 3.11 for backend runtime and local verification.
+- PostgreSQL 16 or compatible supported PostgreSQL, Redis, and Chrome for Testing for the full browser integration runner.
+- Docker Compose is optional. It was not available on the verified host; native binaries were used.
 
-## ✨ Features
+## Local setup
 
-### Core Pipeline
-- 🔍 **Scan** — Search any city for businesses in any niche (restaurants, roofers, dentists, etc.)
-- 📊 **Score** — Automatic scoring based on pain signals:
-  - No Website: +40 pts
-  - Low Rating (< 4.0): +25 pts
-  - Low Reviews (< 20): +22 pts
-  - No Contact Form: +13 pts
-- 📧 **Enrich** — Contact data, social presence, tech stack detection
-- 🤖 **Draft** — AI-powered cold outreach email generation
-- 📥 **Export** — Download leads as CSV with filters
-- 🚫 **Suppress** — Exclude irrelevant businesses permanently
+From the repository root:
 
-### Additional Features
-- 📱 **Mobile Responsive** — Bottom navigation on mobile, sidebar on desktop
-- 🎨 **Brutalist Design** — Bold borders, stark contrast, zero fluff
-- 🔐 **Auth** — Supabase-powered login, signup, password reset
-- ⚡ **Real-time** — Reactive UI with TanStack Query
-- 🛡️ **Error Boundaries** — No white screens on crashes
+    docker compose up -d postgres redis
+    cp .env.example .env
+    cp backend/.env.example backend/.env
+    npm ci
+    python3.11 -m venv backend/.venv
+    backend/.venv/bin/pip install -r backend/requirements.txt
 
----
+Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in the root .env; configure SUPABASE_URL in backend/.env. If the project still signs tokens with HS256, configure SUPABASE_JWT_SECRET in the backend only. Generate a random 32-byte ENCRYPTION_KEY for encrypted provider credentials. Do not put secret/service-role keys in the browser environment. Keep GOOGLE_PLACES_STORAGE_APPROVED=false. Set MOCK_DATA_MODE=true only to enable explicit fixture scans.
 
-## 🛠 Tech Stack
+Run the migration and start the processes in separate terminals:
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 18 + Vite + Tailwind CSS |
-| State | TanStack Query + React Context |
-| Auth | Supabase Auth |
-| Charts | Recharts |
-| Backend | FastAPI (Python 3.11) |
-| Database | PostgreSQL (Render) |
-| Cache | Redis |
-| Hosting | Vercel (frontend) + Render (backend) |
+    cd backend
+    PYTHONPATH=. .venv/bin/alembic upgrade head
+    PYTHONPATH=. .venv/bin/uvicorn app.main:app --reload --port 8000
 
----
+    cd backend
+    PYTHONPATH=. .venv/bin/celery -A app.tasks.celery_app.celery_app worker --loglevel=info
 
-## 🎨 Design System
+    npm run dev
 
-**Brutalist White Theme**
-- **Background:** `#FFFFFF`
-- **Text/Borders:** `#0A0A0A` (thick 2px borders everywhere)
-- **Primary:** `#E84040` (CTAs, active states)
-- **Accent:** `#F5B000` (scores, signals, progress)
-- **Success:** `#22C55E` (complete, online)
+The API liveness URL is http://localhost:8000/health; readiness is http://localhost:8000/ready. Vite normally runs at http://localhost:5173.
 
-**Typography**
-- **Headings:** Barlow Condensed (ExtraBold)
-- **Labels:** Space Grotesk (Medium, uppercase)
-- **Body:** Inter (Regular)
+## Reproducible local verification
 
----
+The full runner checks requirements and port availability, creates a private temporary PostgreSQL cluster and Redis directory, applies fresh and upgrade migrations, protects the duplicate-row guard, runs backend/frontend tests and build, starts FastAPI and a non-eager Celery worker, runs database/API/browser scenarios, inspects RLS and schema, packages sanitized screenshots/network/migration evidence and checks the worktree for credential patterns. It stops only services it started. It never uses a production database.
 
-## 📁 Project Structure
-```
-leadmap/
-├── backend/           # FastAPI backend
-│   ├── app/
-│   │   ├── api/       # REST endpoints
-│   │   ├── core/      # Config, security
-│   │   ├── services/  # Google Places API, scoring
-│   │   ├── models/    # SQLAlchemy models
-│   │   └── db/        # Database sessions
-│   ├── requirements.txt
-│   └── runtime.txt
-│
-├── src/               # React frontend
-│   ├── components/    # Shared UI components
-│   ├── pages/         # Route pages
-│   ├── hooks/         # Custom React hooks
-│   ├── lib/           # Utilities (CSV, API client)
-│   ├── context/       # React contexts
-│   └── assets/        # Fonts, images
-│
-├── public/            # Static files
-├── index.html
-├── package.json
-├── vite.config.js
-└── tailwind.config.js
-```
+Prepare the supported runtime and then run:
 
----
+    python3.11 -m venv backend/.venv311
+    backend/.venv311/bin/pip install -r backend/requirements.txt
+    npm ci
+    ./scripts/verify_local.sh
 
-## 🚀 Getting Started
+If tool binaries are not in the ignored .toolchains directory, set these paths for the runner:
 
-### Prerequisites
-- Node.js 18+
-- Python 3.11+
-- Git
+    LEADMAP_PYTHON_BIN=/path/to/python3.11
+    LEADMAP_PG_BIN=/path/to/postgresql/bin
+    LEADMAP_REDIS_BIN=/path/to/redis/bin
+    PUPPETEER_EXECUTABLE_PATH=/path/to/chrome
 
-### Frontend Setup
-```bash
-cd leadmap
-npm install
-npm run dev
-# Open http://localhost:5173
-```
+If default ports are occupied, override them with LEADMAP_PGPORT, LEADMAP_REDISPORT, LEADMAP_APIPORT, LEADMAP_FRONTEND_PORT and LEADMAP_AUTHPORT. The runner checks before use and exits without stopping existing services if a port is busy.
 
-### Backend Setup
-```bash
-cd leadmap/backend
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-# API at http://localhost:8000
-```
+Each run writes full private diagnostics under a mode-700 temporary EVIDENCE_DIR and refreshes the allowlisted shareable artifacts at docs/engineering/evidence/phase1b. The evidence pack excludes raw logs, auth material, environment files, generated user identifiers and browser profiles.
 
-### Environment Variables
-Create `.env` in frontend root:
-```env
-VITE_API_URL=http://localhost:8000
-VITE_SUPABASE_URL=your-supabase-url
-VITE_SUPABASE_ANON_KEY=your-anon-key
-```
+## Frontend checks
 
-Create `.env` in backend root:
-```env
-DATABASE_URL=postgresql+asyncpg://...
-REDIS_URL=redis://...
-SUPABASE_URL=...
-SUPABASE_JWT_SECRET=...
-GOOGLE_PLACES_API_KEY=...
-MOCK_DATA_MODE=true
-```
+    npm test -- --reporter=dot
+    npm run lint
+    npm run build
 
-## 🧪 Testing
+## Backend checks
 
-### Manual Testing Checklist
-- [x] Auth flow (login, signup, reset password)
-- [x] Dashboard KPIs and charts
-- [x] Mock scan from Discover page
-- [x] Leads table search and filters
-- [x] Lead detail with AI draft generation
-- [x] Rules page simple/advanced mode
-- [x] Suppression reactive updates
-- [x] CSV export and download
-- [x] Mobile responsive navigation
-- [x] Error boundary fallback
+    cd backend
+    PYTHONPATH=. .venv311/bin/python -m unittest discover -s tests -v
 
-## 🗺 Roadmap
-
-| Phase | Feature | Status |
-|---|---|---|
-| 1 | Core UI + Mock Data | ✅ Complete |
-| 2 | Backend + CORS + Auth | ✅ Complete |
-| 3 | Real Google Places API | ⏳ Ready (needs billing) |
-| 3 | Database Persistence | ⏳ Ready (needs migration) |
-| 4 | Email Enrichment (Hunter.io) | 🔮 Future |
-| 4 | Stripe Subscriptions | 🔮 Future |
-| 5 | AI Email Personalization (OpenAI) | 🔮 Future |
-
-## 🤝 Contributing
-This is a solo project built with AI assistance. For questions or suggestions, open an issue.
-
-## 📄 License
-MIT License — feel free to fork and build your own version.
-
-## 🙏 Acknowledgments
-- Design inspired by brutalist web aesthetics
-- Built with React, FastAPI, and Google Places API
-- Deployed on Vercel and Render
+Migrations that add uniqueness requirements stop if they find duplicate legacy records; reconcile using an explicit backed-up data procedure. Downgrading removes data-bearing columns/tables and is not a backup restoration method.

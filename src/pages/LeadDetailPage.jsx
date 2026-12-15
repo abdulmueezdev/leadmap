@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Check, X, Star, Phone, ArrowLeft } from 'lucide-react';
 import { useLeadDetail, useGenerateEmail } from '../hooks/useLeads';
 import { useSuppressLead } from '../hooks/useSuppression';
@@ -105,7 +105,9 @@ const Modal = ({ isOpen, onClose, onConfirm, title, body, isPending }) => {
 const LeadDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { data, isLoading, isError } = useLeadDetail(id);
+  const [searchParams] = useSearchParams();
+  const scanId = searchParams.get('scan_id');
+  const { data, isLoading, isError } = useLeadDetail(id, scanId);
   const generateEmail = useGenerateEmail();
   const suppressLead = useSuppressLead();
 
@@ -125,7 +127,7 @@ const LeadDetailPage = () => {
     try {
       const res = await generateEmail.mutateAsync(id);
       setDraft(res.draft);
-    } catch (err) {
+    } catch {
       alert("Failed to generate draft.");
     }
   };
@@ -134,8 +136,8 @@ const LeadDetailPage = () => {
     try {
       await suppressLead.mutateAsync({ leadId: data.id, businessName: data.name });
       setIsModalOpen(false);
-      navigate('/leads');
-    } catch (err) {
+      navigate(`/leads${scanId ? `?scan_id=${encodeURIComponent(scanId)}` : ''}`);
+    } catch {
       alert("Failed to suppress lead.");
     }
   };
@@ -161,7 +163,7 @@ const LeadDetailPage = () => {
     return (
       <div style={{ textAlign: 'center', padding: '64px 0' }}>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', fontWeight: 'bold', marginBottom: '24px' }}>LEAD NOT FOUND</h1>
-        <Button onClick={() => navigate('/leads')}>BACK TO LEADS</Button>
+        <Button onClick={() => navigate(`/leads${scanId ? `?scan_id=${encodeURIComponent(scanId)}` : ''}`)}>BACK TO LEADS</Button>
       </div>
     );
   }
@@ -170,7 +172,7 @@ const LeadDetailPage = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1000px', margin: '0 auto' }}>
       
       <div>
-        <Link to="/leads" style={{
+        <Link to={`/leads${scanId ? `?scan_id=${encodeURIComponent(scanId)}` : ''}`} style={{
           display: 'inline-flex', alignItems: 'center', gap: '8px', fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold',
           color: 'var(--black)', textDecoration: 'none', textTransform: 'uppercase'
         }}>
@@ -183,7 +185,7 @@ const LeadDetailPage = () => {
           <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', fontWeight: '800' }}>{data.name}</h1>
           <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-mid)', display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
             <span>{data.city}</span>
-            {data.rating && (
+            {data.rating != null && (
               <>
                 <span>&middot;</span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Star size={14} fill="currentColor" color="var(--gold)" /> {data.rating} ({data.reviewCount || 0} reviews)</span>
@@ -208,7 +210,7 @@ const LeadDetailPage = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontFamily: 'var(--font-body)', fontSize: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Phone</span><span style={{ fontFamily: 'var(--font-mono, monospace)' }}>{data.phone || 'N/A'}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Email</span><span style={{ color: !data.email ? 'var(--gray-mid)' : 'inherit' }}>{data.email || 'Not found'}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Website</span><span style={{ color: !data.website ? 'var(--gray-mid)' : 'inherit' }}>{data.website || 'Not found'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Website</span><span style={{ color: !data.website ? 'var(--gray-mid)' : 'inherit' }}>{data.website || (data.website_status === 'absent' ? 'Verified absent' : 'Unknown')}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Address</span><span style={{ textAlign: 'right' }}>{data.address || 'N/A'}</span></div>
             </div>
           </div>
@@ -227,13 +229,17 @@ const LeadDetailPage = () => {
 
           <div>
             <SectionLabel>TECH STACK</SectionLabel>
-            {!data.website ? (
+            {data.website ? (
+              <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>
+                {data.techStack?.join(', ') || 'None detected'}
+              </div>
+            ) : data.website_status === 'absent' ? (
               <div style={{ display: 'inline-block', padding: '4px 8px', backgroundColor: 'var(--gray-light)', fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--gray-dark)' }}>
-                [No Website Detected]
+                [No website verified]
               </div>
             ) : (
               <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>
-                {data.techStack?.join(', ') || 'None detected'}
+                Website status unknown
               </div>
             )}
           </div>

@@ -6,7 +6,9 @@ from jose import jwt
 from datetime import datetime, timedelta
 
 def run_demo():
-    jwt_secret = os.environ.get("SUPABASE_JWT_SECRET", "your-jwt-secret-from-supabase-dashboard")
+    jwt_secret = os.environ.get("SUPABASE_JWT_SECRET")
+    if not jwt_secret:
+        raise RuntimeError("Set SUPABASE_JWT_SECRET for the local demo environment")
     user_id = str(uuid.uuid4())
     
     # Generate token

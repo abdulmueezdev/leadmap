@@ -1,9 +1,12 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
-
-const ToastContext = createContext(null);
+import React, { useState, useCallback } from 'react';
+import { ToastContext } from './toastContextValue';
 
 export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
+
+  const dismiss = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
 
   const addToast = useCallback((toast) => {
     const id = Date.now().toString();
@@ -11,14 +14,8 @@ export const ToastProvider = ({ children }) => {
     setToasts((prev) => [...prev, newToast]);
 
     // Auto dismiss after 5 seconds
-    setTimeout(() => {
-      dismiss(id);
-    }, 5000);
-  }, []);
-
-  const dismiss = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
+    setTimeout(() => dismiss(id), 5000);
+  }, [dismiss]);
 
   return (
     <ToastContext.Provider value={{ addToast }}>
@@ -37,12 +34,4 @@ export const ToastProvider = ({ children }) => {
       </div>
     </ToastContext.Provider>
   );
-};
-
-export const useToast = () => {
-  const context = useContext(ToastContext);
-  if (!context) {
-    throw new Error('useToast must be used within a ToastProvider');
-  }
-  return context;
 };

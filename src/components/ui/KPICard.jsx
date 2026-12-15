@@ -8,7 +8,7 @@ const useCountUp = (endValue, duration = 800) => {
     let animationFrame;
 
     const animate = (currentTime) => {
-      if (!startTime) startTime = currentTime;
+      if (startTime === null) startTime = currentTime;
       const progress = Math.min((currentTime - startTime) / duration, 1);
       
       // easeOutExpo

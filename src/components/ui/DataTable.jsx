@@ -1,6 +1,6 @@
 import React from 'react';
 
-const DataTable = ({ columns, data, onRowSelect, selectedRows = [] }) => {
+const DataTable = ({ columns, data, selectedRows = [] }) => {
   return (
     <div style={{
       width: '100%',

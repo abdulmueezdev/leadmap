@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: leadmap_dev
+      POSTGRES_USER: leadmap
+      POSTGRES_PASSWORD: ${LEADMAP_TEST_DB_PASSWORD:?Set by scripts/verify_local.sh}
+    ports:
+      - "55432:5432"
+    volumes:
+      - leadmap-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leadmap -d leadmap_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "56379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  leadmap-postgres:

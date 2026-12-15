@@ -1,62 +1,66 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
-from sqlalchemy.orm import selectinload
-from pydantic import BaseModel
-from typing import Optional, List
+from typing import List
 from uuid import UUID
 
-from app.core.database import get_db
-from app.core.auth import get_current_user
-from app.models.all_models import Campaign, CampaignLead, Place
-import structlog
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-logger = structlog.get_logger("api")
+from app.core.auth import get_current_user
+from app.core.database import get_db
+from app.models.all_models import Campaign, CampaignLead, Place
+
 router = APIRouter()
 
+
 class CampaignCreate(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=120)
+
 
 class CampaignAddLeads(BaseModel):
-    place_ids: List[UUID]
+    place_ids: List[UUID] = Field(min_length=1, max_length=500)
+
 
 @router.get("")
 async def get_campaigns(db: AsyncSession = Depends(get_db), user_id: UUID = Depends(get_current_user)):
-    res = await db.execute(select(Campaign).where(Campaign.user_id == user_id))
-    campaigns = res.scalars().all()
-    return {"data": [{"id": str(c.id), "name": c.name, "status": c.status} for c in campaigns]}
+    rows = (await db.execute(select(Campaign).where(Campaign.user_id == user_id).order_by(Campaign.created_at.desc()))).scalars().all()
+    return {"data": [{"id": str(c.id), "name": c.name, "status": c.status} for c in rows], "meta": None, "errors": None}
+
 
 @router.post("")
 async def create_campaign(req: CampaignCreate, db: AsyncSession = Depends(get_db), user_id: UUID = Depends(get_current_user)):
-    campaign = Campaign(user_id=user_id, name=req.name, status="draft")
+    campaign = Campaign(user_id=user_id, name=req.name.strip(), status="draft")
     db.add(campaign)
     await db.commit()
-    return {"data": {"id": str(campaign.id), "name": campaign.name}}
+    await db.refresh(campaign)
+    return {"data": {"id": str(campaign.id), "name": campaign.name}, "meta": None, "errors": None}
 
-@router.post("/{id}/leads")
-async def add_leads_to_campaign(id: UUID, req: CampaignAddLeads, db: AsyncSession = Depends(get_db), user_id: UUID = Depends(get_current_user)):
-    campaign = await db.get(Campaign, id)
-    if not campaign or campaign.user_id != user_id:
+
+@router.post("/{campaign_id}/leads")
+async def add_leads_to_campaign(campaign_id: UUID, req: CampaignAddLeads, db: AsyncSession = Depends(get_db), user_id: UUID = Depends(get_current_user)):
+    campaign = await db.scalar(select(Campaign).where(Campaign.id == campaign_id, Campaign.user_id == user_id))
+    if not campaign:
         raise HTTPException(status_code=404, detail="Campaign not found")
-        
-    added = 0
-    for place_id in req.place_ids:
-        place = await db.get(Place, place_id)
-        if place and place.user_id == user_id:
-            # Check if already in campaign
-            cl_res = await db.execute(select(CampaignLead).where(CampaignLead.campaign_id == campaign.id, CampaignLead.place_id == place.id))
-            if not cl_res.scalars().first():
-                cl = CampaignLead(campaign_id=campaign.id, place_id=place.id, status="pending")
-                db.add(cl)
-                added += 1
-                
+    place_ids = list(dict.fromkeys(req.place_ids))
+    owned = (await db.execute(select(Place.id).where(Place.user_id == user_id, Place.id.in_(place_ids)))).scalars().all()
+    if len(owned) != len(place_ids):
+        raise HTTPException(status_code=404, detail="Lead not found")
+    statement = insert(CampaignLead).values([
+        {"campaign_id": campaign_id, "place_id": place_id, "status": "new"}
+        for place_id in place_ids
+    ]).on_conflict_do_nothing(index_elements=[CampaignLead.campaign_id, CampaignLead.place_id])
+    result = await db.execute(statement)
     await db.commit()
-    return {"data": {"success": True, "added": added}}
+    return {"data": {"success": True, "added": max(result.rowcount or 0, 0)}, "meta": None, "errors": None}
 
-@router.get("/{id}/leads")
-async def get_campaign_leads(id: UUID, db: AsyncSession = Depends(get_db), user_id: UUID = Depends(get_current_user)):
-    campaign = await db.get(Campaign, id, options=[selectinload(Campaign.leads).selectinload(CampaignLead.place)])
-    if not campaign or campaign.user_id != user_id:
+
+@router.get("/{campaign_id}/leads")
+async def get_campaign_leads(campaign_id: UUID, db: AsyncSession = Depends(get_db), user_id: UUID = Depends(get_current_user)):
+    campaign = await db.scalar(select(Campaign).where(Campaign.id == campaign_id, Campaign.user_id == user_id).options(
+        selectinload(Campaign.leads).selectinload(CampaignLead.place)
+    ))
+    if not campaign:
         raise HTTPException(status_code=404, detail="Campaign not found")
-        
-    return {"data": [{"place_id": str(cl.place_id), "name": cl.place.name, "status": cl.status} for cl in campaign.leads]}
+    return {"data": [{"place_id": str(cl.place_id), "name": cl.place.name, "status": cl.status} for cl in campaign.leads], "meta": None, "errors": None}

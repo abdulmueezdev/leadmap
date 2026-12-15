@@ -203,7 +203,11 @@ const RulesPage = () => {
       onSuccess: () => {
         setToastMessage('Rules saved successfully.');
         setTimeout(() => setToastMessage(null), 3000);
-      }
+      },
+      onError: (error) => {
+        setToastMessage(error.response?.data?.detail || 'Rules could not be saved.');
+        setTimeout(() => setToastMessage(null), 4000);
+      },
     });
   };
 
@@ -261,7 +265,11 @@ const RulesPage = () => {
       </header>
 
       <div style={{ maxWidth: '720px' }}>
-        {isLoading ? (
+        {isError ? (
+          <div role="alert" style={{ padding: '32px', textAlign: 'center', border: '2px solid var(--red)', color: 'var(--red)' }}>
+            Rules are unavailable. <Button variant="outline" onClick={refetch}>RETRY</Button>
+          </div>
+        ) : isLoading ? (
           <>
             <SkeletonCard />
             <SkeletonCard />

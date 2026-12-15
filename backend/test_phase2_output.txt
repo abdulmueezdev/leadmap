@@ -10,7 +10,7 @@ FROM users
 WHERE users.id = $1::UUID
 2026-06-08 22:19:34,401 INFO sqlalchemy.engine.Engine [generated in 0.00057s] (UUID('62650625-50e3-4b6f-9e81-3d121c5a7801'),)
 2026-06-08 22:19:34,411 INFO sqlalchemy.engine.Engine INSERT INTO users (id, email, created_at) VALUES ($1::UUID, $2::VARCHAR, $3::TIMESTAMP WITHOUT TIME ZONE)
-2026-06-08 22:19:34,412 INFO sqlalchemy.engine.Engine [generated in 0.00070s] (UUID('62650625-50e3-4b6f-9e81-3d121c5a7801'), '62650625-50e3-4b6f-9e81-3d121c5a7801@placeholder.com', datetime.datetime(2026, 6, 8, 17, 19, 34, 411553))
+2026-06-08 22:19:34,412 INFO sqlalchemy.engine.Engine [generated in 0.00070s] (UUID('62650625-50e3-4b6f-9e81-3d121c5a7801'), '[REDACTED]', datetime.datetime(2026, 6, 8, 17, 19, 34, 411553))
 2026-06-08 22:19:34,416 INFO sqlalchemy.engine.Engine COMMIT
 2026-06-08 22:19:34,420 INFO sqlalchemy.engine.Engine BEGIN (implicit)
 2026-06-08 22:19:34,426 INFO sqlalchemy.engine.Engine SELECT rule_sets.id, rule_sets.user_id, rule_sets.name, rule_sets.niche, rule_sets.is_default, rule_sets.created_at, rule_sets.updated_at 

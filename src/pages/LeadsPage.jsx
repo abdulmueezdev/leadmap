@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { Search, Download, MoreHorizontal, Compass, AlertTriangle } from 'lucide-react';
+import { Search, Download, MoreHorizontal, AlertTriangle } from 'lucide-react';
 import { useLeads } from '../hooks/useLeads';
 import { useSuppressLead } from '../hooks/useSuppression';
 import Button from '../components/ui/Button';
@@ -82,7 +82,7 @@ const LeadsPage = () => {
         newSet.delete(id);
         return newSet;
       });
-    } catch (err) {
+    } catch {
       alert("Failed to suppress lead.");
       setSuppressing(prev => {
         const newSet = new Set(prev);
@@ -100,7 +100,7 @@ const LeadsPage = () => {
       if (lead) {
         try {
           await suppressLead.mutateAsync({ leadId: lead.id, businessName: lead.name });
-        } catch (err) {
+        } catch {
           console.error("Failed to bulk suppress", id);
         }
       }
@@ -165,8 +165,7 @@ const LeadsPage = () => {
           <select value={scanFilter} onChange={(e) => { setScanFilter(e.target.value); setPage(1); }} style={{ height: '44px', border: 'var(--border)', backgroundColor: 'var(--white)', fontFamily: 'var(--font-body)', padding: '0 12px' }}>
             <option>All Scans</option>
             {urlScanId !== 'All Scans' && <option value={urlScanId}>{urlScanId}</option>}
-            <option value="Scan-1">Scan-1</option>
-            <option value="Scan-2">Scan-2</option>
+            {urlScanId !== 'All Scans' && <option value={urlScanId}>Current scan · {urlScanId.slice(0, 8)}</option>}
           </select>
         </div>
         <Button variant="outline" style={{ display: 'flex', gap: '8px', height: '44px' }}>
@@ -272,7 +271,7 @@ const LeadsPage = () => {
                   <td>
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
                       <Link 
-                        to={`/leads/${lead.id}`}
+                        to={`/leads/${lead.id}${scanFilter !== 'All Scans' ? `?scan_id=${encodeURIComponent(scanFilter)}` : ''}`}
                         className="lead-link"
                       >
                         {lead.name}
@@ -286,12 +285,12 @@ const LeadsPage = () => {
                   </td>
                   <td style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: lead.rating && lead.rating < 4.0 ? 'var(--gold)' : 'var(--black)' }}>
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
-                      {lead.rating ? `${lead.rating} ★` : 'N/A'}
+                      {lead.rating != null ? `${lead.rating} ★` : 'N/A'}
                     </div>
                   </td>
                   <td style={{ fontFamily: 'var(--font-heading)', fontSize: '14px', fontWeight: 'bold' }}>
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
-                      {lead.reviewCount || lead.reviews || 0}
+                      {lead.reviewCount ?? 'N/A'}
                     </div>
                   </td>
                   <td>
@@ -318,7 +317,7 @@ const LeadsPage = () => {
                           <div style={{
                             position: 'absolute', right: '40px', top: '10px', backgroundColor: 'var(--white)', border: 'var(--border)', boxShadow: 'var(--shadow)', zIndex: 10, display: 'flex', flexDirection: 'column', width: '150px'
                           }}>
-                            <button onClick={() => navigate(`/leads/${lead.id}`)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>View Detail</button>
+                            <button onClick={() => navigate(`/leads/${lead.id}${scanFilter !== 'All Scans' ? `?scan_id=${encodeURIComponent(scanFilter)}` : ''}`)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>View Detail</button>
                             <button style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>Copy Email Draft</button>
                             <button onClick={() => handleSuppress(lead.id, lead.name)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', color: 'var(--red)', fontWeight: 'bold' }}>Suppress Lead</button>
                           </div>

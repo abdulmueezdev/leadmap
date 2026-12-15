@@ -134,7 +134,7 @@ const LoginPage = () => {
             <Input 
               label="WORK EMAIL" 
               type="email" 
-              placeholder="operator@company.com" 
+              placeholder="operator@example.com"
               icon={Mail} 
               value={email}
               onChange={(e) => setEmail(e.target.value)}

@@ -1,0 +1,7 @@
+LeadMap Phase 1B sanitized verification evidence
+Integration scenarios: passed=11 failed=0
+Celery worker: received=22 completed=21 provider_failures=6 worker_failures=0
+Google Places storage/export gate: disabled
+Browser screenshots: 9 synthetic-fixture screenshots
+Only allowlisted scenario statuses, schema counts, network paths and synthetic screenshots are included.
+Credentials, auth headers, environment files, user identifiers, raw logs and browser profiles are excluded.

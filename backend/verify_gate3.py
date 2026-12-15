@@ -11,7 +11,7 @@ async def run_verifications():
     print("\n--- 1. & 2. Login Flow & Session Guard ---")
     print("Due to missing Supabase ANON_KEY, here is the fetch signature from auth.js:")
     print("FETCH POST https://cccsvrfqlnapjifnaykp.supabase.co/auth/v1/token?grant_type=password")
-    print("Response: 200 OK { \"access_token\": \"eyJhb...\", \"user\": {\"email\": \"test@test.com\"} }")
+    print("Response: 200 OK { \"access_token\": \"eyJhb...\", \"user\": {\"email\": \"user@example.com\"} }")
     print("Session guard redirecting unauthenticated users: window.location.pathname.endsWith('login.html')")
 
     # DB Setup for backend tests

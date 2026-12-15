@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, MapPin, CheckCircle2, AlertTriangle, ChevronDown } from 'lucide-react';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 import { useStartScan, useScanProgress, useCancelScan } from '../hooks/useScan';
-import { MOCK_LEADS_DATA } from '../lib/mockData';
+import { useSettings } from '../hooks/useSettings';
 
 const NICHE_OPTIONS = [
   { value: 'Restaurants', label: 'Restaurants', icon: '🍽️' },
@@ -26,6 +26,7 @@ const COUNTRY_OPTIONS = [
   { value: 'UAE', label: 'United Arab Emirates', cities: ['Dubai', 'Abu Dhabi', 'Sharjah'] },
   { value: 'Canada', label: 'Canada', cities: ['Toronto, ON', 'Vancouver, BC', 'Montreal, QC', 'Calgary, AB'] },
   { value: 'Australia', label: 'Australia', cities: ['Sydney', 'Melbourne', 'Brisbane', 'Perth'] },
+  { value: 'Other', label: 'Other', cities: [] },
 ];
 
 const BrutalistDropdown = ({ label, icon: Icon, value, options, onChange, placeholder, disabled }) => {
@@ -163,122 +164,85 @@ const ProgressBar = ({ label, progress, isActive, isComplete }) => {
   );
 };
 
+const ERROR_MESSAGES = {
+  provider_storage_not_approved: 'Live scanning is paused until Google Places storage and export rules are reviewed.',
+  provider_not_configured: 'No Google Places API key is configured for this account or server.',
+  credential_decryption_failed: 'The saved Google Places credential could not be decrypted. Update it in Settings.',
+  provider_credentials_invalid: 'Google Places rejected the configured credential.',
+  provider_access_denied: 'Google Places denied this request. Check API restrictions, enablement and billing.',
+  provider_request_rejected: 'Google Places rejected the search request.',
+  provider_rate_limited: 'Google Places rate limited the scan. Try again later.',
+  provider_timeout: 'Google Places did not respond before the request timed out.',
+  provider_network_error: 'The scan worker could not reach Google Places.',
+  provider_unavailable: 'Google Places is temporarily unavailable.',
+  worker_queue_unavailable: 'The scan could not be queued because the worker service is unavailable.',
+  worker_failed: 'The scan worker stopped unexpectedly. The failure was recorded.',
+};
+
 const DiscoverPage = () => {
   const navigate = useNavigate();
-  
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlScanId = searchParams.get('scan_id');
   const [nicheSelect, setNicheSelect] = useState('');
   const [nicheCustom, setNicheCustom] = useState('');
   const [countrySelect, setCountrySelect] = useState('');
   const [citySelect, setCitySelect] = useState('');
   const [cityCustom, setCityCustom] = useState('');
-
+  const [scanId, setScanId] = useState(urlScanId);
+  const { data: userSettings } = useSettings();
   const niche = nicheSelect === 'custom' ? nicheCustom : (NICHE_OPTIONS.find(o => o.value === nicheSelect)?.label || nicheSelect);
   const city = citySelect === 'custom' ? cityCustom : citySelect;
-  
-  const [jobId, setJobId] = useState(null);
-  
-  // Mock simulation state (for fallback)
-  const [isLocalMock, setIsLocalMock] = useState(false);
-  const [mockState, setMockState] = useState('idle'); // idle, scanning, complete
-  const [mockProg1, setMockProg1] = useState(0);
-  const [mockProg2, setMockProg2] = useState(0);
-  const [mockProg3, setMockProg3] = useState(0);
 
+  useEffect(() => setScanId(urlScanId), [urlScanId]);
+  useEffect(() => {
+    const defaultNiche = userSettings?.scanDefaults?.targetNiche;
+    if (defaultNiche && !nicheSelect) {
+      const option = NICHE_OPTIONS.find((item) => item.value.toLowerCase() === defaultNiche.toLowerCase() || item.label.toLowerCase() === defaultNiche.toLowerCase());
+      if (option) setNicheSelect(option.value);
+      else { setNicheSelect('custom'); setNicheCustom(defaultNiche); }
+    }
+    const defaultCity = userSettings?.scanDefaults?.targetCity;
+    if (defaultCity && !citySelect) {
+      const country = COUNTRY_OPTIONS.find((item) => item.cities.some((cityName) => cityName.toLowerCase() === defaultCity.toLowerCase()));
+      if (country) {
+        setCountrySelect(country.value);
+        setCitySelect(country.cities.find((cityName) => cityName.toLowerCase() === defaultCity.toLowerCase()));
+      } else {
+        setCountrySelect('Other');
+        setCitySelect('custom');
+        setCityCustom(defaultCity);
+      }
+    }
+  }, [userSettings, nicheSelect, citySelect]);
   const startScan = useStartScan();
   const cancelScan = useCancelScan();
-  const { data: scanData, error: scanError, isError: isScanError } = useScanProgress(jobId);
+  const { data: scanData, error: scanError, isError: isScanError } = useScanProgress(scanId);
 
-  // Handle local mock simulation
-  useEffect(() => {
-    let interval;
-    if (isLocalMock && mockState === 'scanning') {
-      interval = setInterval(() => {
-        setMockProg1(p1 => {
-          if (p1 < 100) return Math.min(p1 + 25, 100);
-          setMockProg2(p2 => {
-            if (p2 < 100) return Math.min(p2 + 20, 100);
-            setMockProg3(p3 => {
-              if (p3 < 100) return Math.min(p3 + 30, 100);
-              clearInterval(interval);
-              setMockState('complete');
-              return 100;
-            });
-            return 100;
-          });
-          return 100;
-        });
-      }, 1500);
-    }
-    return () => clearInterval(interval);
-  }, [isLocalMock, mockState]);
-
-  const handleStartScan = async () => {
-    if (!niche || !city) return;
-    setIsLocalMock(false);
-    setJobId(null);
+  const handleStartScan = async (useMockData = false) => {
+    if (!niche.trim() || !city.trim()) return;
+    setScanId(null);
     startScan.reset();
     try {
-      const res = await startScan.mutateAsync({ niche, city, useMockData: false });
-      setJobId(res.jobId);
-    } catch (err) {
-      handleStartMock();
+      const scan = await startScan.mutateAsync({ niche: niche.trim(), city: city.trim(), useMockData, maxResults: Number(userSettings?.scanDefaults?.defaultLimit) || 20 });
+      setScanId(scan.id);
+      setSearchParams({ scan_id: scan.id }, { replace: true });
+    } catch {
+      // The failed mutation is rendered as a real service error below.
     }
-  };
-
-  const handleStartMock = () => {
-    let currentNiche = niche;
-    let currentCity = city;
-    let currentCountry = countrySelect;
-    
-    if (!currentNiche || !currentCity) {
-      currentNiche = 'Restaurants';
-      currentCountry = 'Pakistan';
-      currentCity = 'Lahore';
-      setNicheSelect('Restaurants');
-      setCountrySelect('Pakistan');
-      setCitySelect('Lahore');
-    }
-
-    setIsLocalMock(true);
-    setJobId(null);
-    setMockState('scanning');
-    setMockProg1(0); setMockProg2(0); setMockProg3(0);
-    startScan.reset();
-  };
-
-  const getMockRedirectUrl = () => {
-    const searchNiche = niche || 'Restaurants';
-    const searchCity = city || 'Lahore';
-    const searchCountry = countrySelect || 'Pakistan';
-    
-    const exactMatch = MOCK_LEADS_DATA.leads.find(l => l.scanName === `${searchNiche} · ${searchCity}`);
-    if (exactMatch) {
-      return `/leads?scan_id=${exactMatch.scanName}`;
-    }
-    
-    return `/leads?search=${searchCountry}`;
   };
 
   const handleCancel = async () => {
-    if (isLocalMock) {
-      setMockState('idle');
-      setMockProg1(0); setMockProg2(0); setMockProg3(0);
-      setIsLocalMock(false);
-    } else if (jobId) {
-      try {
-        await cancelScan.mutateAsync(jobId);
-        setJobId(null);
-      } catch (err) {
-        alert("Failed to cancel scan.");
-      }
+    if (!scanId) return;
+    try {
+      await cancelScan.mutateAsync(scanId);
+    } catch {
+      // Keep polling the persisted scan; the error remains visible to the user.
     }
   };
 
   const handleReset = () => {
-    setJobId(null);
-    setIsLocalMock(false);
-    setMockState('idle');
-    setMockProg1(0); setMockProg2(0); setMockProg3(0);
+    setScanId(null);
+    setSearchParams({}, { replace: true });
     setNicheSelect('');
     setNicheCustom('');
     setCountrySelect('');
@@ -287,78 +251,60 @@ const DiscoverPage = () => {
     startScan.reset();
   };
 
-  // Compute UI state based on real backend data or mock state
-  let currentView = 'idle'; // idle, active, complete, failed, unreachable
+  let currentView = 'idle';
   let p1 = 0, p2 = 0, p3 = 0;
   let s1Active = false, s2Active = false, s3Active = false;
   let s1Done = false, s2Done = false, s3Done = false;
-  let label1 = "1 · GATHERING BUSINESSES";
-  let label2 = "2 · ENRICHING PROFILES";
-  let label3 = "3 · SCORING LEADS";
+  let label1 = '1 · GATHERING BUSINESSES';
+  let label2 = '2 · ENRICHING PROFILES';
+  let label3 = '3 · SCORING LEADS';
   let scanFound = 0;
-  let scanMessage = "";
+  let scanScored = 0;
+  let scanMessage = '';
 
   if (startScan.isPending) {
     currentView = 'initializing';
-  } else if (isLocalMock) {
-    if (mockState === 'idle') currentView = 'idle';
-    else if (mockState === 'scanning') {
+  } else if (scanId && scanData) {
+    const total = scanData.total_places || 0;
+    const maximum = Math.max(scanData.max_results || 1, 1);
+    scanFound = total;
+    scanScored = scanData.scored_count || 0;
+    scanMessage = scanData.error_code ? (ERROR_MESSAGES[scanData.error_code] || 'The scan failed. Check the service configuration and retry.') : '';
+    if (scanData.status === 'pending' || scanData.status === 'gathering') {
       currentView = 'active';
-      p1 = mockProg1; p2 = mockProg2; p3 = mockProg3;
-      if (p1 < 100) s1Active = true;
-      else if (p2 < 100) { s1Done = true; s2Active = true; }
-      else if (p3 < 100) { s1Done = true; s2Done = true; s3Active = true; }
-    }
-    else if (mockState === 'complete') {
-      currentView = 'complete';
-      scanFound = 23;
-    }
-  } else if (jobId && scanData) {
-    const s = scanData.status;
-    scanFound = scanData.found || 0;
-    scanMessage = scanData.message || "";
-    
-    if (s === 'gathering') {
-      currentView = 'active';
-      p1 = scanData.progress;
+      p1 = Math.min(100, total ? (total / maximum) * 100 : 0);
       s1Active = true;
-      label1 = scanMessage || label1;
-    } else if (s === 'enriching') {
+      label1 = scanData.status === 'pending' ? '1 · WAITING FOR SCAN WORKER' : label1;
+    } else if (scanData.status === 'enriching') {
       currentView = 'active';
       p1 = 100; s1Done = true;
-      p2 = scanData.progress; s2Active = true;
-      label2 = scanMessage || label2;
-    } else if (s === 'scoring') {
+      p2 = total ? Math.min(100, (scanData.enriched_count / total) * 100) : 100;
+      s2Active = true;
+    } else if (scanData.status === 'scoring') {
       currentView = 'active';
-      p1 = 100; s1Done = true;
-      p2 = 100; s2Done = true;
-      p3 = scanData.progress; s3Active = true;
-      label3 = scanMessage || label3;
-    } else if (s === 'complete') {
+      p1 = 100; p2 = 100; s1Done = true; s2Done = true; s3Active = true;
+      p3 = total ? Math.min(100, (scanScored / total) * 100) : 0;
+    } else if (scanData.status === 'completed') {
       currentView = 'complete';
-      p1 = 100; s1Done = true;
-      p2 = 100; s2Done = true;
-      p3 = 100; s3Done = true;
-    } else if (s === 'failed') {
+      p1 = 100; p2 = 100; p3 = 100; s1Done = true; s2Done = true; s3Done = true;
+    } else if (scanData.status === 'failed') {
       currentView = 'failed';
-    } else if (s === 'cancelled') {
-      currentView = 'idle'; // Reset on server cancellation confirm
+    } else if (scanData.status === 'cancelled') {
+      currentView = 'cancelled';
     }
-  }
-
-  // Handle get progress error
-  if (isScanError) {
+    if (scanData.cancel_requested && currentView === 'active') scanMessage = 'Cancellation requested. The worker will stop at its next safe checkpoint.';
+  } else if (isScanError || startScan.isError) {
     currentView = 'failed';
-    scanMessage = "Failed to fetch scan progress.";
+    const code = startScan.error?.response?.data?.detail || scanData?.error_code || scanError?.response?.data?.detail;
+    scanMessage = ERROR_MESSAGES[code] || (isScanError ? 'Could not load this scan. Check your connection and retry.' : 'The scan could not be started. Check the service configuration and retry.');
+  } else if (scanId) {
+    currentView = 'initializing';
   }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '48px', maxWidth: '800px', margin: '0 auto', paddingTop: '48px' }}>
       <header style={{ textAlign: 'center' }}>
-        <h1 style={{ 
-          fontFamily: 'var(--font-heading)', fontSize: '48px', fontWeight: '800', 
-          textTransform: 'uppercase', margin: 0, lineHeight: 1 
-        }}>
+        <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '48px', fontWeight: '800', textTransform: 'uppercase', margin: 0, lineHeight: 1 }}>
           SCAN ANY CITY. DECODE EVERY LEAD.
         </h1>
       </header>
@@ -366,69 +312,24 @@ const DiscoverPage = () => {
       {currentView === 'idle' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <BrutalistDropdown 
-              label="TARGET NICHE" 
-              icon={Search} 
-              value={nicheSelect} 
-              options={NICHE_OPTIONS} 
-              onChange={setNicheSelect} 
-              placeholder="Select a niche..." 
-            />
-            {nicheSelect === 'custom' && (
-              <Input 
-                placeholder="Enter custom niche..." 
-                value={nicheCustom} 
-                onChange={(e) => setNicheCustom(e.target.value)} 
-              />
-            )}
-
+            <BrutalistDropdown label="TARGET NICHE" icon={Search} value={nicheSelect} options={NICHE_OPTIONS} onChange={setNicheSelect} placeholder="Select a niche..." />
+            {nicheSelect === 'custom' && <Input placeholder="Enter custom niche..." value={nicheCustom} onChange={(e) => setNicheCustom(e.target.value)} />}
             <div style={{ display: 'flex', gap: '16px' }}>
               <div style={{ flex: 1 }}>
-                <BrutalistDropdown 
-                  label="COUNTRY" 
-                  icon={MapPin} 
-                  value={countrySelect} 
-                  options={COUNTRY_OPTIONS} 
-                  onChange={(val) => { setCountrySelect(val); setCitySelect(''); }} 
-                  placeholder="Select a country..." 
-                />
+                <BrutalistDropdown label="COUNTRY" icon={MapPin} value={countrySelect} options={COUNTRY_OPTIONS} onChange={(val) => { setCountrySelect(val); setCitySelect(''); }} placeholder="Select a country..." />
               </div>
               <div style={{ flex: 1 }}>
-                <BrutalistAutocomplete 
-                  label="CITY" 
-                  icon={MapPin} 
-                  value={citySelect} 
-                  options={
-                    countrySelect 
-                      ? [...(COUNTRY_OPTIONS.find(c => c.value === countrySelect)?.cities.map(c => ({ label: c, value: c })) || []), { label: 'Other...', value: 'custom' }] 
-                      : []
-                  } 
-                  onChange={setCitySelect} 
-                  placeholder={countrySelect ? "Search city..." : "Select country first"} 
-                  disabled={!countrySelect}
-                />
+                <BrutalistAutocomplete label="CITY" icon={MapPin} value={citySelect} options={countrySelect ? [...(COUNTRY_OPTIONS.find(c => c.value === countrySelect)?.cities.map(c => ({ label: c, value: c })) || []), { label: 'Other...', value: 'custom' }] : []} onChange={setCitySelect} placeholder={countrySelect ? 'Search city...' : 'Select country first'} disabled={!countrySelect} />
               </div>
             </div>
-            {citySelect === 'custom' && (
-              <Input 
-                placeholder="Enter custom city..." 
-                value={cityCustom} 
-                onChange={(e) => setCityCustom(e.target.value)} 
-              />
-            )}
+            {citySelect === 'custom' && <Input placeholder="Enter custom city..." value={cityCustom} onChange={(e) => setCityCustom(e.target.value)} />}
           </div>
           <div style={{ display: 'flex', gap: '16px', marginTop: '16px' }}>
-            <Button 
-              variant="primary" onClick={handleStartScan}
-              style={{ flex: 1, height: '56px', fontSize: '14px' }}
-            >
-              START SCAN &rarr;
+            <Button variant="primary" onClick={() => handleStartScan(false)} disabled={!niche.trim() || !city.trim()} style={{ flex: 1, height: '56px', fontSize: '14px' }}>
+              START LIVE SCAN →
             </Button>
-            <Button 
-              variant="outline" onClick={handleStartMock}
-              style={{ flex: 1, height: '56px', fontSize: '14px' }}
-            >
-              USE MOCK DATA
+            <Button variant="outline" onClick={() => handleStartScan(true)} disabled={!niche.trim() || !city.trim()} style={{ flex: 1, height: '56px', fontSize: '14px' }}>
+              RUN FIXTURE SCAN
             </Button>
           </div>
         </div>
@@ -440,97 +341,64 @@ const DiscoverPage = () => {
             <Input label="TARGET NICHE" icon={Search} value={niche} readOnly />
             <Input label="TARGET CITY" icon={MapPin} value={city} readOnly />
           </div>
-          <div style={{ display: 'flex', gap: '16px', marginTop: '16px' }}>
-            <Button variant="primary" style={{ flex: 1, height: '56px', fontSize: '14px', opacity: 0.7 }} disabled>
-              INITIALIZING...
-            </Button>
-          </div>
+          <Button variant="primary" style={{ height: '56px', opacity: 0.7 }} disabled>LOADING PERSISTED SCAN...</Button>
         </div>
       )}
 
       {currentView === 'active' && (
-        <div aria-live="polite" style={{ 
-          backgroundColor: 'var(--white)', border: 'var(--border)', padding: '32px',
-          display: 'flex', flexDirection: 'column', gap: '32px'
-        }}>
+        <div aria-live="polite" style={{ backgroundColor: 'var(--white)', border: 'var(--border)', padding: '32px', display: 'flex', flexDirection: 'column', gap: '32px' }}>
+          {scanData?.mode === 'fixture' && <strong style={{ color: 'var(--red)', textAlign: 'center' }}>DETERMINISTIC FIXTURE DATA · NOT LIVE BUSINESS DATA</strong>}
+          {scanMessage && <p role="status" style={{ textAlign: 'center', color: 'var(--gray-dark)' }}>{scanMessage}</p>}
           <ProgressBar label={label1} progress={p1} isActive={s1Active} isComplete={s1Done} />
           <ProgressBar label={label2} progress={p2} isActive={s2Active} isComplete={s2Done} />
           <ProgressBar label={label3} progress={p3} isActive={s3Active} isComplete={s3Done} />
-
-          <button 
-            onClick={handleCancel}
-            disabled={cancelScan.isPending}
-            style={{
-              background: 'none', border: 'none', color: 'var(--red)',
-              fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: '500',
-              textTransform: 'uppercase', cursor: cancelScan.isPending ? 'wait' : 'pointer',
-              alignSelf: 'center', marginTop: '16px'
-            }}
-          >
-            {cancelScan.isPending ? '[CANCELLING...]' : '[CANCEL SCAN]'}
+          <p style={{ textAlign: 'center', fontFamily: 'var(--font-body)' }}>
+            {scanFound} discovered · {scanData?.enriched_count || 0} enriched · {scanScored} scored
+          </p>
+          <button onClick={handleCancel} disabled={cancelScan.isPending || scanData?.cancel_requested} style={{ background: 'none', border: 'none', color: 'var(--red)', fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: '500', textTransform: 'uppercase', cursor: 'pointer', alignSelf: 'center', marginTop: '16px' }}>
+            {scanData?.cancel_requested || cancelScan.isPending ? '[CANCELLING...]' : '[CANCEL SCAN]'}
           </button>
         </div>
       )}
 
       {currentView === 'complete' && (
-        <div style={{ 
-          backgroundColor: 'var(--white)', border: 'var(--border)', padding: '48px 32px',
-          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px', textAlign: 'center'
-        }}>
+        <div style={{ backgroundColor: 'var(--white)', border: 'var(--border)', padding: '48px 32px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px', textAlign: 'center' }}>
           <CheckCircle2 size={64} color="var(--green)" />
+          {scanData?.mode === 'fixture' && <strong style={{ color: 'var(--red)' }}>FIXTURE SCAN · RESULTS ARE SYNTHETIC</strong>}
           <div>
             <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', margin: '0 0 8px 0' }}>✓ SCAN COMPLETE</h2>
             <p style={{ fontFamily: 'var(--font-body)', fontSize: '16px', color: 'var(--gray-dark)' }}>
-              Found {scanFound} businesses &middot; <strong style={{ color: 'var(--black)' }}>{Math.floor(scanFound * 0.3)} high-priority leads</strong>
+              Found {scanFound} businesses · scored {scanScored} leads
             </p>
           </div>
           <div style={{ display: 'flex', gap: '16px', marginTop: '8px' }}>
-            <Button variant="primary" onClick={() => navigate(isLocalMock ? getMockRedirectUrl() : `/leads${jobId ? `?scan_id=${jobId}` : ''}`)}>
-              VIEW LEADS &rarr;
-            </Button>
-            <Button variant="outline" onClick={handleReset}>
-              RUN ANOTHER SCAN
-            </Button>
+            <Button variant="primary" onClick={() => navigate(`/leads?scan_id=${scanId}`)}>VIEW LEADS →</Button>
+            <Button variant="outline" onClick={handleReset}>RUN ANOTHER SCAN</Button>
           </div>
         </div>
       )}
 
       {currentView === 'failed' && (
-        <div style={{ 
-          backgroundColor: 'var(--white)', border: '2px solid var(--red)', padding: '48px 32px',
-          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px', textAlign: 'center'
-        }}>
+        <div style={{ backgroundColor: 'var(--white)', border: '2px solid var(--red)', padding: '48px 32px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px', textAlign: 'center' }}>
           <AlertTriangle size={64} color="var(--red)" />
           <div>
             <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', margin: '0 0 8px 0', color: 'var(--red)' }}>SCAN FAILED</h2>
-            <p style={{ fontFamily: 'var(--font-body)', fontSize: '16px', color: 'var(--gray-dark)' }}>
-              {scanMessage || "An unknown error occurred during the scan."}
-            </p>
+            <p role="alert" style={{ fontFamily: 'var(--font-body)', fontSize: '16px', color: 'var(--gray-dark)' }}>{scanMessage || 'The scan failed. Review service configuration and retry.'}</p>
           </div>
-          <Button variant="outline" onClick={handleStartScan}>
-            RETRY
-          </Button>
+          <div style={{ display: 'flex', gap: '16px' }}>
+            <Button variant="outline" onClick={() => handleStartScan(false)}>RETRY LIVE SCAN</Button>
+            <Button variant="ghost" onClick={handleReset}>BACK</Button>
+          </div>
         </div>
       )}
 
-      {currentView === 'unreachable' && (
-        <div style={{ 
-          backgroundColor: 'var(--white)', border: '2px solid var(--red)', padding: '48px 32px',
-          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px', textAlign: 'center'
-        }}>
-          <AlertTriangle size={64} color="var(--red)" />
-          <div>
-            <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', margin: '0 0 8px 0', color: 'var(--red)' }}>SCAN SERVICE UNAVAILABLE</h2>
-            <p style={{ fontFamily: 'var(--font-body)', fontSize: '16px', color: 'var(--gray-dark)' }}>
-              The backend service could not be reached.
-            </p>
-          </div>
-          <Button variant="primary" onClick={handleStartMock}>
-            USE MOCK DATA
-          </Button>
+      {currentView === 'cancelled' && (
+        <div style={{ backgroundColor: 'var(--white)', border: 'var(--border)', padding: '48px 32px', textAlign: 'center' }}>
+          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px' }}>SCAN CANCELLED</h2>
+          <p>{scanFound} businesses were persisted before cancellation.</p>
+          <Button variant="outline" onClick={handleReset}>START ANOTHER SCAN</Button>
         </div>
       )}
-
     </div>
   );
 };
