@@ -27,6 +27,8 @@ const LeadsPage = () => {
   const [debouncedTerm, setDebouncedTerm] = useState('');
   const [scoreFilter, setScoreFilter] = useState('All Scores');
   const [signalFilter, setSignalFilter] = useState('Any Signal');
+  const [auditFilter, setAuditFilter] = useState('All Audits');
+  const [findingFilter, setFindingFilter] = useState('All Findings');
   const [scanFilter, setScanFilter] = useState(urlScanId);
   const [page, setPage] = useState(1);
 
@@ -46,6 +48,8 @@ const LeadsPage = () => {
     search: debouncedTerm,
     scoreMin: scoreFilter === '≥ 75 (High)' ? 75 : scoreFilter === '≥ 50 (Med)' ? 50 : undefined,
     signal: signalFilter !== 'Any Signal' ? signalFilter : undefined,
+    websiteAuditStatus: auditFilter === 'All Audits' ? undefined : auditFilter,
+    findingCategory: findingFilter === 'All Findings' ? undefined : findingFilter,
     scanId: scanFilter !== 'All Scans' ? scanFilter : undefined,
     page,
     limit: 50,
@@ -135,7 +139,7 @@ const LeadsPage = () => {
 
       {/* Filter Bar */}
       <div style={{ 
-        display: 'flex', gap: '16px', backgroundColor: 'var(--white)', padding: '16px', 
+        display: 'flex', flexWrap: 'wrap', gap: '16px', backgroundColor: 'var(--white)', padding: '16px',
         border: 'var(--border)', alignItems: 'flex-end', position: 'sticky', top: 0, zIndex: 50
       }}>
         <div style={{ flex: 1 }}>
@@ -166,6 +170,32 @@ const LeadsPage = () => {
             <option>All Scans</option>
             {urlScanId !== 'All Scans' && <option value={urlScanId}>{urlScanId}</option>}
             {urlScanId !== 'All Scans' && <option value={urlScanId}>Current scan · {urlScanId.slice(0, 8)}</option>}
+          </select>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '160px' }}>
+          <label style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold' }}>WEBSITE AUDIT</label>
+          <select value={auditFilter} onChange={(e) => { setAuditFilter(e.target.value); setPage(1); }} style={{ height: '44px', border: 'var(--border)', backgroundColor: 'var(--white)', fontFamily: 'var(--font-body)', padding: '0 12px' }}>
+            <option value="All Audits">All Audits</option>
+            <option value="not_audited">Not audited</option>
+            <option value="pending">Pending</option>
+            <option value="running">Running</option>
+            <option value="completed">Completed</option>
+            <option value="partial">Partial</option>
+            <option value="failed">Failed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '170px' }}>
+          <label style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold' }}>LATEST FINDING AREA</label>
+          <select value={findingFilter} onChange={(e) => { setFindingFilter(e.target.value); setPage(1); }} style={{ height: '44px', border: 'var(--border)', backgroundColor: 'var(--white)', fontFamily: 'var(--font-body)', padding: '0 12px' }}>
+            <option value="All Findings">All Findings</option>
+            <option value="availability">Reliability</option>
+            <option value="website_identity">Website identity</option>
+            <option value="mobile">Mobile usability</option>
+            <option value="performance">Performance</option>
+            <option value="technical_seo">Technical SEO</option>
+            <option value="conversion_capabilities">Conversion capabilities</option>
+            <option value="technology">Technologies</option>
           </select>
         </div>
         <Button variant="outline" style={{ display: 'flex', gap: '8px', height: '44px' }}>
@@ -269,14 +299,15 @@ const LeadsPage = () => {
                     />
                   </td>
                   <td>
-                    <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
+                    <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center' }}>
                       <Link 
                         to={`/leads/${lead.id}${scanFilter !== 'All Scans' ? `?scan_id=${encodeURIComponent(scanFilter)}` : ''}`}
                         className="lead-link"
                       >
                         {lead.name}
                       </Link>
-                      <small style={{ color: 'var(--gray-mid)', marginLeft: '8px', whiteSpace: 'nowrap' }}>{lead.source_provider} · {lead.primary_category || 'category unknown'}</small>
+                      <small style={{ color: 'var(--gray-mid)', whiteSpace: 'nowrap' }}>{lead.source_provider} · {lead.primary_category || 'category unknown'}</small>
+                      <small style={{ color: 'var(--gray-mid)', whiteSpace: 'nowrap' }}>Website audit: {lead.website_audit_status || 'not audited'}</small>
                     </div>
                   </td>
                   <td>

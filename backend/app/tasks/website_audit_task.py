@@ -1,0 +1,315 @@
+"""Durable Celery task for one bounded public website audit."""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+from datetime import datetime, timedelta
+from uuid import UUID
+
+import structlog
+from sqlalchemy import delete, select
+from sqlalchemy.orm import selectinload
+
+from app.core.config import settings
+from app.core.database import AsyncSessionLocal
+from app.models.all_models import (
+    Place,
+    WebsiteAudit,
+    WebsiteAuditPage,
+    WebsiteContact,
+    WebsiteFinding,
+    WebsiteRecommendation,
+)
+from app.services.data_policy import can_analyze
+from app.services.website_intelligence import ANALYZER_VERSION
+from app.services.website_intelligence.audit import WebsiteAuditCancelled, inspect_website
+from app.services.website_intelligence.analyzers import analyze_inspection_failure
+from app.tasks.celery_app import celery_app
+
+logger = structlog.get_logger("leadmap.website_audit_worker")
+TERMINAL_STATUSES = {"completed", "partial", "failed", "cancelled"}
+
+
+async def _cancelled(audit_id: UUID, user_id: UUID) -> bool:
+    async with AsyncSessionLocal() as db:
+        db.info["rls_user_id"] = str(user_id)
+        audit = await db.get(WebsiteAudit, audit_id)
+        return not audit or audit.cancel_requested or audit.status in TERMINAL_STATUSES
+
+
+async def _progress(audit_id: UUID, user_id: UUID, current: int, total: int) -> None:
+    async with AsyncSessionLocal() as db:
+        db.info["rls_user_id"] = str(user_id)
+        audit = await db.get(WebsiteAudit, audit_id, with_for_update=True)
+        if not audit or audit.status in TERMINAL_STATUSES:
+            return
+        audit.progress_current = max(0, min(current, total))
+        audit.progress_total = max(0, total)
+        await db.commit()
+
+
+async def _release_queue_reservation(audit_id: UUID) -> None:
+    try:
+        from app.services.website_intelligence.queue import release_audit
+
+        await release_audit(str(audit_id))
+    except Exception:
+        logger.warning("website_audit_reservation_release_failed", audit_id=str(audit_id))
+
+
+async def _finish_cancelled(audit_id: UUID, user_id: UUID) -> None:
+    async with AsyncSessionLocal() as db:
+        db.info["rls_user_id"] = str(user_id)
+        audit = await db.get(WebsiteAudit, audit_id, with_for_update=True)
+        if audit and audit.status not in TERMINAL_STATUSES:
+            audit.status = "cancelled"
+            audit.completed_at = datetime.utcnow()
+            await db.commit()
+
+
+def _finding_key(finding: dict, audit_id: UUID) -> str:
+    url = str(finding.get("source_url") or "")
+    # Stable across re-audits of the same analyzer signal on the same page;
+    # each audit stores its own immutable observation row.
+    suffix = hashlib.sha256(url.encode("utf-8", errors="replace")).hexdigest()[:24]
+    code = str(finding.get("finding_code") or "observation")[:100]
+    return f"{code}:{suffix}"[:160]
+
+
+async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
+    audit_id = UUID(audit_id_text)
+    user_id = UUID(expected_user_id_text)
+    try:
+        async with AsyncSessionLocal() as db:
+            db.info["rls_user_id"] = str(user_id)
+            audit = await db.scalar(
+                select(WebsiteAudit)
+                .where(WebsiteAudit.id == audit_id, WebsiteAudit.user_id == user_id)
+                .with_for_update()
+            )
+            if not audit or audit.status in TERMINAL_STATUSES:
+                return {"status": audit.status if audit else "missing"}
+            if audit.cancel_requested:
+                audit.status = "cancelled"
+                audit.completed_at = datetime.utcnow()
+                await db.commit()
+                return {"status": "cancelled"}
+            place = await db.scalar(
+                select(Place).where(Place.id == audit.place_id, Place.user_id == user_id)
+            )
+            if not place or not can_analyze(place.source_provider, place.license_id, place.source_provenance):
+                audit.status = "failed"
+                audit.error_code = "data_policy_denied"
+                audit.completed_at = datetime.utcnow()
+                await db.commit()
+                return {"status": "failed", "error_code": audit.error_code}
+            if not audit.website_url:
+                audit.status = "failed"
+                audit.error_code = "website_unavailable"
+                audit.completed_at = datetime.utcnow()
+                await db.commit()
+                return {"status": "failed", "error_code": audit.error_code}
+            business = {
+                "id": str(place.id),
+                "name": place.name,
+                "city": place.city,
+                "country": place.country,
+                "phone": place.phone,
+                "formatted_address": place.formatted_address,
+                "primary_category": place.primary_category,
+                "place_types": place.place_types,
+            }
+            audit.status = "running"
+            audit.started_at = audit.started_at or datetime.utcnow()
+            audit.error_code = None
+            audit.analyzer_versions = {
+                "website_intelligence": ANALYZER_VERSION,
+                "browser": "disabled_unisolated",
+            }
+            await db.commit()
+
+        try:
+            fixture_options = {}
+            if settings.WEBSITE_AUDIT_FIXTURE_MODE:
+                from app.services.website_intelligence.fixtures import fixture_resolver, fixture_transport
+
+                fixture_options = {"resolver": fixture_resolver, "transport": fixture_transport()}
+            result = await asyncio.wait_for(
+                inspect_website(
+                    business,
+                    audit.website_url,
+                    cancelled=lambda: _cancelled(audit_id, user_id),
+                    progress=lambda current, total: _progress(audit_id, user_id, current, total),
+                    **fixture_options,
+                ),
+                timeout=settings.WEBSITE_AUDIT_TIMEOUT_SECONDS,
+            )
+        except WebsiteAuditCancelled:
+            await _finish_cancelled(audit_id, user_id)
+            return {"status": "cancelled"}
+        except asyncio.TimeoutError:
+            failure_metric, failure_finding = analyze_inspection_failure(audit.website_url, "request_timeout")
+            failure_metric["failure_category"] = "audit_timeout"
+            failure_finding["finding_code"] = "availability.audit_timeout"
+            failure_finding["title"] = "Website audit exceeded its time budget"
+            failure_finding["observation"] = "The audit stopped at its configured total time limit. This does not establish permanent website failure."
+            result = {
+                "status": "failed",
+                "error_code": "audit_timeout",
+                "identity_status": "candidate_uncertain",
+                "identity_confidence": "low",
+                "identity_evidence": [],
+                "pages": [],
+                "findings": [failure_finding],
+                "contacts": [],
+                "recommendations": [],
+                "analyzer_status": {"website_resolution": "inspection_failed", "availability": "inspection_failed", "browser": "disabled_unisolated"},
+                "metrics": {"failure": failure_metric, "duration_ms": settings.WEBSITE_AUDIT_TIMEOUT_SECONDS * 1000, "raw_network_bytes": None},
+            }
+        except Exception as exc:
+            logger.error("website_audit_failed", audit_id=str(audit_id), error_type=type(exc).__name__)
+            result = {
+                "status": "failed",
+                "error_code": "audit_worker_error",
+                "identity_status": "candidate_uncertain",
+                "identity_confidence": "low",
+                "identity_evidence": [],
+                "pages": [],
+                "findings": [],
+                "contacts": [],
+                "recommendations": [],
+                "analyzer_status": {"website_resolution": "inspection_failed", "availability": "inspection_failed", "browser": "disabled_unisolated"},
+                "metrics": {"duration_ms": None, "raw_network_bytes": None},
+            }
+
+        async with AsyncSessionLocal() as db:
+            db.info["rls_user_id"] = str(user_id)
+            audit = await db.scalar(select(WebsiteAudit).where(
+                WebsiteAudit.id == audit_id, WebsiteAudit.user_id == user_id
+            ).with_for_update())
+            if not audit or audit.status in TERMINAL_STATUSES:
+                return {"status": audit.status if audit else "missing"}
+            if audit.cancel_requested:
+                audit.status = "cancelled"
+                audit.completed_at = datetime.utcnow()
+                await db.commit()
+                return {"status": "cancelled"}
+            place = await db.scalar(select(Place).where(Place.id == audit.place_id, Place.user_id == user_id))
+            if not place:
+                audit.status = "failed"
+                audit.error_code = "lead_not_found"
+                audit.completed_at = datetime.utcnow()
+                await db.commit()
+                return {"status": "failed"}
+
+            # A redelivered task may have reached the final write before its
+            # acknowledgement. Clear only this audit's rows before re-saving.
+            await db.execute(delete(WebsiteAuditPage).where(WebsiteAuditPage.audit_id == audit.id))
+            await db.execute(delete(WebsiteFinding).where(WebsiteFinding.audit_id == audit.id))
+            await db.execute(delete(WebsiteContact).where(WebsiteContact.audit_id == audit.id))
+            await db.execute(delete(WebsiteRecommendation).where(WebsiteRecommendation.audit_id == audit.id))
+
+            audit.status = result["status"]
+            audit.error_code = result.get("error_code")
+            audit.identity_status = result.get("identity_status", "candidate_uncertain")
+            audit.identity_confidence = result.get("identity_confidence", "low")
+            audit.identity_evidence = result.get("identity_evidence", [])
+            audit.analyzer_status = result.get("analyzer_status", {})
+            audit.metrics = result.get("metrics", {})
+            audit.progress_current = audit.progress_total
+            audit.completed_at = datetime.utcnow()
+            place.website_identity_evidence = {
+                "audit_id": str(audit.id),
+                "evidence": audit.identity_evidence,
+                "confidence": audit.identity_confidence,
+            }
+            place.website_association_status = (
+                "inspection_failed" if result["status"] == "failed"
+                else audit.identity_status
+            )
+            place.website_inspected_at = datetime.utcnow()
+
+            for page in result.get("pages", []):
+                db.add(WebsiteAuditPage(user_id=user_id, audit_id=audit.id, **page))
+
+            finding_rows = []
+            ids_by_code: dict[str, list[str]] = {}
+            for finding in result.get("findings", []):
+                row = WebsiteFinding(
+                    user_id=user_id,
+                    audit_id=audit.id,
+                    place_id=place.id,
+                    finding_key=_finding_key(finding, audit.id),
+                    finding_code=finding["finding_code"],
+                    category=finding["category"],
+                    title=finding["title"],
+                    observation=finding["observation"],
+                    observation_status=finding["observation_status"],
+                    severity=finding["severity"],
+                    evidence_confidence=finding["evidence_confidence"],
+                    source_url=finding.get("source_url"),
+                    inspection_method=finding["inspection_method"],
+                    measurement_values=finding.get("measurement_values") or {},
+                    scope_limitations=finding.get("scope_limitations"),
+                    suggested_next_action=finding.get("suggested_next_action"),
+                    analyzer_name=finding["category"],
+                    analyzer_version=ANALYZER_VERSION,
+                )
+                db.add(row)
+                await db.flush()
+                finding_rows.append((finding, row))
+                ids_by_code.setdefault(finding["finding_code"], []).append(str(row.id))
+
+            for contact in result.get("contacts", []):
+                db.add(WebsiteContact(
+                    user_id=user_id,
+                    audit_id=audit.id,
+                    place_id=place.id,
+                    contact_type=contact["contact_type"],
+                    value=contact["value"],
+                    normalized_value=contact["normalized_value"],
+                    source_url=contact["source_url"],
+                    discovery_method=contact["method"],
+                    published=contact.get("published", True),
+                    deliverability_verified=contact.get("deliverability_verified"),
+                    provider_provenance={
+                        "business_record_provider": place.source_provider,
+                        "website_source": audit.website_source,
+                        "contact_source": "public_website",
+                    },
+                ))
+            for recommendation in result.get("recommendations", []):
+                evidence_ids = sorted({
+                    finding_id
+                    for code in recommendation.get("evidence_finding_codes", [])
+                    for finding_id in ids_by_code.get(code, [])
+                })
+                if not evidence_ids:
+                    continue
+                db.add(WebsiteRecommendation(
+                    user_id=user_id,
+                    audit_id=audit.id,
+                    place_id=place.id,
+                    service_category=recommendation["service_category"],
+                    rationale=recommendation["rationale"],
+                    evidence_finding_ids=evidence_ids,
+                    evidence_confidence=recommendation["evidence_confidence"],
+                    inspection_limitations=recommendation.get("inspection_limitations", []),
+                ))
+            await db.commit()
+            return {"status": audit.status, "error_code": audit.error_code}
+    finally:
+        await _release_queue_reservation(audit_id)
+
+
+@celery_app.task(
+    bind=True,
+    name="app.tasks.website_audit_task.run_website_audit",
+    acks_late=True,
+    reject_on_worker_lost=True,
+    soft_time_limit=110,
+    time_limit=130,
+)
+def run_website_audit(self, audit_id: str, expected_user_id: str) -> dict:
+    return asyncio.run(_run(audit_id, expected_user_id))

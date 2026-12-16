@@ -268,6 +268,12 @@ class OverturePlacesProvider:
                         continue
                     raise
             elapsed = time.perf_counter() - started
+            try:
+                temporary_files_bytes_at_query_end = sum(
+                    item.stat().st_size for item in temp_dir.rglob("*") if item.is_file()
+                )
+            except OSError:
+                temporary_files_bytes_at_query_end = None
             return rows[:limit], {
                 "release": self.release,
                 "query_seconds": round(elapsed, 3),
@@ -277,6 +283,7 @@ class OverturePlacesProvider:
                 "bbox": list(location.bbox),
                 "category": category,
                 "network_bytes": None,
+                "temporary_files_bytes_at_query_end": temporary_files_bytes_at_query_end,
             }
         except OvertureProviderError:
             raise

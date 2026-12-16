@@ -1,0 +1,946 @@
+{
+  "audits": [
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "application_response_bytes": null,
+      "audit_status": "failed",
+      "category": "dentists",
+      "city": "Manchester",
+      "duration_ms": 848,
+      "finding_count": 1,
+      "findings": [
+        {
+          "category": "availability",
+          "evidence_confidence": "high",
+          "finding_code": "availability.access_blocked",
+          "measurement_values": {},
+          "observation_status": "inspection_failed",
+          "severity": "info",
+          "source_url": "http://www.dentologychorlton.co.uk/",
+          "title": "robots.txt disallowed this page or could not be safely checked"
+        }
+      ],
+      "html_response_bytes": 0,
+      "identity_confidence": "low",
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "location_id": "manchester_gb",
+      "pages": [
+        {
+          "final_url": null,
+          "http_status": 301,
+          "outcome": "access_blocked",
+          "page_role": "homepage",
+          "page_url": "http://www.dentologychorlton.co.uk/",
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": false,
+          "tls_verified": null
+        }
+      ],
+      "provider_website_url": "http://www.dentologychorlton.co.uk/",
+      "public_contact_types": [],
+      "recommendations": [],
+      "sample": 1,
+      "sampled_worker_peak_cpu_percent": 97.3,
+      "sampled_worker_peak_rss_kib": 127760,
+      "static_markup_incomplete": null,
+      "technology_observations": [],
+      "worker_resource_sample_count": 7
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "application_response_bytes": null,
+      "audit_status": "failed",
+      "category": "dentists",
+      "city": "Manchester",
+      "duration_ms": 114,
+      "finding_count": 1,
+      "findings": [
+        {
+          "category": "availability",
+          "evidence_confidence": "high",
+          "finding_code": "availability.dns_failure",
+          "measurement_values": {},
+          "observation_status": "inspection_failed",
+          "severity": "info",
+          "source_url": "http://www.foggwhittinghamandcasserley.com/",
+          "title": "DNS lookup failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "identity_confidence": "low",
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "location_id": "manchester_gb",
+      "pages": [
+        {
+          "final_url": null,
+          "http_status": null,
+          "outcome": "dns_failure",
+          "page_role": "homepage",
+          "page_url": "http://www.foggwhittinghamandcasserley.com/",
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": null,
+          "tls_verified": null
+        }
+      ],
+      "provider_website_url": "http://www.foggwhittinghamandcasserley.com/",
+      "public_contact_types": [],
+      "recommendations": [],
+      "sample": 2,
+      "sampled_worker_peak_cpu_percent": 97.3,
+      "sampled_worker_peak_rss_kib": 126528,
+      "static_markup_incomplete": null,
+      "technology_observations": [],
+      "worker_resource_sample_count": 2
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "application_response_bytes": null,
+      "audit_status": "failed",
+      "category": "dentists",
+      "city": "Manchester",
+      "duration_ms": 534,
+      "finding_count": 1,
+      "findings": [
+        {
+          "category": "availability",
+          "evidence_confidence": "high",
+          "finding_code": "availability.certificate_error",
+          "measurement_values": {},
+          "observation_status": "inspection_failed",
+          "severity": "info",
+          "source_url": "https://mostondentalsurgery.co.uk/",
+          "title": "TLS certificate validation failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "identity_confidence": "low",
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "location_id": "manchester_gb",
+      "pages": [
+        {
+          "final_url": null,
+          "http_status": null,
+          "outcome": "certificate_error",
+          "page_role": "homepage",
+          "page_url": "https://mostondentalsurgery.co.uk/",
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": null,
+          "tls_verified": null
+        }
+      ],
+      "provider_website_url": "https://mostondentalsurgery.co.uk/",
+      "public_contact_types": [],
+      "recommendations": [],
+      "sample": 3,
+      "sampled_worker_peak_cpu_percent": 97.3,
+      "sampled_worker_peak_rss_kib": 127728,
+      "static_markup_incomplete": null,
+      "technology_observations": [],
+      "worker_resource_sample_count": 6
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "application_response_bytes": null,
+      "audit_status": "failed",
+      "category": "dentists",
+      "city": "Manchester",
+      "duration_ms": 743,
+      "finding_count": 1,
+      "findings": [
+        {
+          "category": "availability",
+          "evidence_confidence": "high",
+          "finding_code": "availability.access_blocked",
+          "measurement_values": {},
+          "observation_status": "inspection_failed",
+          "severity": "info",
+          "source_url": "https://www.joyfulortho.co.uk/",
+          "title": "robots.txt disallowed this page or could not be safely checked"
+        }
+      ],
+      "html_response_bytes": 0,
+      "identity_confidence": "low",
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "location_id": "manchester_gb",
+      "pages": [
+        {
+          "final_url": null,
+          "http_status": 301,
+          "outcome": "access_blocked",
+          "page_role": "homepage",
+          "page_url": "https://www.joyfulortho.co.uk/",
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": false,
+          "tls_verified": null
+        }
+      ],
+      "provider_website_url": "https://www.joyfulortho.co.uk/",
+      "public_contact_types": [],
+      "recommendations": [],
+      "sample": 4,
+      "sampled_worker_peak_cpu_percent": 71.6,
+      "sampled_worker_peak_rss_kib": 128784,
+      "static_markup_incomplete": null,
+      "technology_observations": [],
+      "worker_resource_sample_count": 6
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "application_response_bytes": null,
+      "audit_status": "failed",
+      "category": "restaurants",
+      "city": "Manchester",
+      "duration_ms": 114,
+      "finding_count": 1,
+      "findings": [
+        {
+          "category": "availability",
+          "evidence_confidence": "high",
+          "finding_code": "availability.dns_failure",
+          "measurement_values": {},
+          "observation_status": "inspection_failed",
+          "severity": "info",
+          "source_url": "http://haldiloungespicegrill.com/",
+          "title": "DNS lookup failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "identity_confidence": "low",
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "location_id": "manchester_gb",
+      "pages": [
+        {
+          "final_url": null,
+          "http_status": null,
+          "outcome": "dns_failure",
+          "page_role": "homepage",
+          "page_url": "http://haldiloungespicegrill.com/",
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": null,
+          "tls_verified": null
+        }
+      ],
+      "provider_website_url": "http://haldiloungespicegrill.com/",
+      "public_contact_types": [],
+      "recommendations": [],
+      "sample": 1,
+      "sampled_worker_peak_cpu_percent": 71.6,
+      "sampled_worker_peak_rss_kib": 128512,
+      "static_markup_incomplete": null,
+      "technology_observations": [],
+      "worker_resource_sample_count": 2
+    },
+    {
+      "analyzer_status": {
+        "availability": "completed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "partial_static_markup",
+        "mobile_static": "partial_static_markup",
+        "page_discovery": "partial_static_markup",
+        "performance_static": "completed_static_only",
+        "public_contacts": "partial_static_markup",
+        "recommendations": "withheld_identity_unverified",
+        "technical_seo": "partial_static_markup",
+        "technology_detection": "completed",
+        "website_resolution": "candidate_uncertain"
+      },
+      "application_response_bytes": 9426,
+      "audit_status": "partial",
+      "category": "restaurants",
+      "city": "Manchester",
+      "duration_ms": 1638,
+      "finding_count": 14,
+      "findings": [
+        {
+          "category": "availability",
+          "evidence_confidence": "high",
+          "finding_code": "availability.http_response.success",
+          "measurement_values": {},
+          "observation_status": "observed_present",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "title": "Website returned an HTML response"
+        },
+        {
+          "category": "website_identity",
+          "evidence_confidence": "low",
+          "finding_code": "identity.candidate_uncertain",
+          "measurement_values": {},
+          "observation_status": "unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "title": "Website association remains uncertain"
+        },
+        {
+          "category": "mobile",
+          "evidence_confidence": "high",
+          "finding_code": "mobile.viewport_meta.present",
+          "measurement_values": {},
+          "observation_status": "observed_present",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "title": "Viewport metadata observed"
+        },
+        {
+          "category": "performance",
+          "evidence_confidence": "high",
+          "finding_code": "performance.static_resource_indicators",
+          "measurement_values": {},
+          "observation_status": "observed_present",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "title": "Static page resource indicators recorded"
+        },
+        {
+          "category": "technical_seo",
+          "evidence_confidence": "high",
+          "finding_code": "seo.title.present",
+          "measurement_values": {},
+          "observation_status": "observed_present",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "title": "Page title observed"
+        },
+        {
+          "category": "technical_seo",
+          "evidence_confidence": "high",
+          "finding_code": "seo.meta_description.present",
+          "measurement_values": {},
+          "observation_status": "observed_present",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "title": "Meta description observed"
+        },
+        {
+          "category": "technical_seo",
+          "evidence_confidence": "high",
+          "finding_code": "seo.robots_directive.present",
+          "measurement_values": {},
+          "observation_status": "observed_present",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "title": "Robots meta directive observed"
+        },
+        {
+          "category": "technical_seo",
+          "evidence_confidence": "low",
+          "finding_code": "seo.h1.unknown",
+          "measurement_values": {},
+          "observation_status": "unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "title": "Primary heading not observable in static HTML"
+        },
+        {
+          "category": "technical_seo",
+          "evidence_confidence": "low",
+          "finding_code": "seo.local_business_schema.unknown",
+          "measurement_values": {},
+          "observation_status": "unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "title": "Structured business data not observable in static HTML"
+        },
+        {
+          "category": "conversion_capabilities",
+          "evidence_confidence": "high",
+          "finding_code": "capability.contact_page.unknown",
+          "measurement_values": {},
+          "observation_status": "unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "title": "Contact page not observable in static HTML"
+        },
+        {
+          "category": "conversion_capabilities",
+          "evidence_confidence": "low",
+          "finding_code": "capability.form.unknown",
+          "measurement_values": {},
+          "observation_status": "unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "title": "HTML form not observable in static HTML"
+        },
+        {
+          "category": "conversion_capabilities",
+          "evidence_confidence": "low",
+          "finding_code": "capability.booking_link.unknown",
+          "measurement_values": {},
+          "observation_status": "unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "title": "Booking link not observable in static HTML"
+        },
+        {
+          "category": "conversion_capabilities",
+          "evidence_confidence": "low",
+          "finding_code": "capability.menu.unknown",
+          "measurement_values": {},
+          "observation_status": "unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "title": "Menu or ordering not observable in static HTML"
+        },
+        {
+          "category": "technology",
+          "evidence_confidence": "low",
+          "finding_code": "technology.unknown",
+          "measurement_values": {},
+          "observation_status": "unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "title": "Technology not identified"
+        }
+      ],
+      "html_response_bytes": 9344,
+      "identity_confidence": "low",
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "location_id": "manchester_gb",
+      "pages": [
+        {
+          "final_url": "https://www.dixyoxfordroad.com/",
+          "http_status": 200,
+          "outcome": "success",
+          "page_role": "homepage",
+          "page_url": "https://www.dixyoxfordroad.com/",
+          "response_bytes": 9344,
+          "response_time_ms": 473,
+          "robots_allowed": true,
+          "tls_verified": true
+        }
+      ],
+      "provider_website_url": "https://www.dixyoxfordroad.com/",
+      "public_contact_types": [],
+      "recommendations": [],
+      "sample": 2,
+      "sampled_worker_peak_cpu_percent": 71.6,
+      "sampled_worker_peak_rss_kib": 128832,
+      "static_markup_incomplete": true,
+      "technology_observations": [
+        {
+          "evidence_confidence": "low",
+          "finding_code": "technology.unknown",
+          "title": "Technology not identified"
+        }
+      ],
+      "worker_resource_sample_count": 13
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "application_response_bytes": null,
+      "audit_status": "failed",
+      "category": "restaurants",
+      "city": "Manchester",
+      "duration_ms": 189,
+      "finding_count": 1,
+      "findings": [
+        {
+          "category": "availability",
+          "evidence_confidence": "high",
+          "finding_code": "availability.access_blocked",
+          "measurement_values": {},
+          "observation_status": "inspection_failed",
+          "severity": "info",
+          "source_url": "http://www.woknmaki.co.uk/",
+          "title": "robots.txt disallowed this page or could not be safely checked"
+        }
+      ],
+      "html_response_bytes": 0,
+      "identity_confidence": "low",
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "location_id": "manchester_gb",
+      "pages": [
+        {
+          "final_url": null,
+          "http_status": 403,
+          "outcome": "access_blocked",
+          "page_role": "homepage",
+          "page_url": "http://www.woknmaki.co.uk/",
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": false,
+          "tls_verified": null
+        }
+      ],
+      "provider_website_url": "http://www.woknmaki.co.uk/",
+      "public_contact_types": [],
+      "recommendations": [],
+      "sample": 3,
+      "sampled_worker_peak_cpu_percent": 71.9,
+      "sampled_worker_peak_rss_kib": 128912,
+      "static_markup_incomplete": null,
+      "technology_observations": [],
+      "worker_resource_sample_count": 2
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "application_response_bytes": null,
+      "audit_status": "failed",
+      "category": "restaurants",
+      "city": "Manchester",
+      "duration_ms": 122,
+      "finding_count": 1,
+      "findings": [
+        {
+          "category": "availability",
+          "evidence_confidence": "high",
+          "finding_code": "availability.dns_failure",
+          "measurement_values": {},
+          "observation_status": "inspection_failed",
+          "severity": "info",
+          "source_url": "http://zumustreet.co.uk/",
+          "title": "DNS lookup failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "identity_confidence": "low",
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "location_id": "manchester_gb",
+      "pages": [
+        {
+          "final_url": null,
+          "http_status": null,
+          "outcome": "dns_failure",
+          "page_role": "homepage",
+          "page_url": "http://zumustreet.co.uk/",
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": null,
+          "tls_verified": null
+        }
+      ],
+      "provider_website_url": "http://zumustreet.co.uk/",
+      "public_contact_types": [],
+      "recommendations": [],
+      "sample": 4,
+      "sampled_worker_peak_cpu_percent": 28.2,
+      "sampled_worker_peak_rss_kib": 128816,
+      "static_markup_incomplete": null,
+      "technology_observations": [],
+      "worker_resource_sample_count": 1
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "application_response_bytes": null,
+      "audit_status": "failed",
+      "category": "dentists",
+      "city": "Lahore",
+      "duration_ms": 67,
+      "finding_count": 1,
+      "findings": [
+        {
+          "category": "availability",
+          "evidence_confidence": "high",
+          "finding_code": "availability.dns_failure",
+          "measurement_values": {},
+          "observation_status": "inspection_failed",
+          "severity": "info",
+          "source_url": "http://www.punjabdentalprofessionals.com/",
+          "title": "DNS lookup failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "identity_confidence": "low",
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "location_id": "lahore_pk",
+      "pages": [
+        {
+          "final_url": null,
+          "http_status": null,
+          "outcome": "dns_failure",
+          "page_role": "homepage",
+          "page_url": "http://www.punjabdentalprofessionals.com/",
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": null,
+          "tls_verified": null
+        }
+      ],
+      "provider_website_url": "http://www.punjabdentalprofessionals.com/",
+      "public_contact_types": [],
+      "recommendations": [],
+      "sample": 1,
+      "sampled_worker_peak_cpu_percent": 79.3,
+      "sampled_worker_peak_rss_kib": 128960,
+      "static_markup_incomplete": null,
+      "technology_observations": [],
+      "worker_resource_sample_count": 3
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "application_response_bytes": null,
+      "audit_status": "failed",
+      "category": "dentists",
+      "city": "Lahore",
+      "duration_ms": 118,
+      "finding_count": 1,
+      "findings": [
+        {
+          "category": "availability",
+          "evidence_confidence": "high",
+          "finding_code": "availability.dns_failure",
+          "measurement_values": {},
+          "observation_status": "inspection_failed",
+          "severity": "info",
+          "source_url": "http://www.idealsmile.pk/",
+          "title": "DNS lookup failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "identity_confidence": "low",
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "location_id": "lahore_pk",
+      "pages": [
+        {
+          "final_url": null,
+          "http_status": null,
+          "outcome": "dns_failure",
+          "page_role": "homepage",
+          "page_url": "http://www.idealsmile.pk/",
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": null,
+          "tls_verified": null
+        }
+      ],
+      "provider_website_url": "http://www.idealsmile.pk/",
+      "public_contact_types": [],
+      "recommendations": [],
+      "sample": 2,
+      "sampled_worker_peak_cpu_percent": 71.2,
+      "sampled_worker_peak_rss_kib": 129040,
+      "static_markup_incomplete": null,
+      "technology_observations": [],
+      "worker_resource_sample_count": 2
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "application_response_bytes": null,
+      "audit_status": "failed",
+      "category": "dentists",
+      "city": "Lahore",
+      "duration_ms": 239,
+      "finding_count": 1,
+      "findings": [
+        {
+          "category": "availability",
+          "evidence_confidence": "high",
+          "finding_code": "availability.access_blocked",
+          "measurement_values": {},
+          "observation_status": "inspection_failed",
+          "severity": "info",
+          "source_url": "http://www.confidental.com.pk/",
+          "title": "robots.txt disallowed this page or could not be safely checked"
+        }
+      ],
+      "html_response_bytes": 0,
+      "identity_confidence": "low",
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "location_id": "lahore_pk",
+      "pages": [
+        {
+          "final_url": null,
+          "http_status": 301,
+          "outcome": "access_blocked",
+          "page_role": "homepage",
+          "page_url": "http://www.confidental.com.pk/",
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": false,
+          "tls_verified": null
+        }
+      ],
+      "provider_website_url": "http://www.confidental.com.pk/",
+      "public_contact_types": [],
+      "recommendations": [],
+      "sample": 3,
+      "sampled_worker_peak_cpu_percent": 71.2,
+      "sampled_worker_peak_rss_kib": 129040,
+      "static_markup_incomplete": null,
+      "technology_observations": [],
+      "worker_resource_sample_count": 2
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "application_response_bytes": null,
+      "audit_status": "failed",
+      "category": "dentists",
+      "city": "Lahore",
+      "duration_ms": 309,
+      "finding_count": 1,
+      "findings": [
+        {
+          "category": "availability",
+          "evidence_confidence": "high",
+          "finding_code": "availability.access_blocked",
+          "measurement_values": {},
+          "observation_status": "inspection_failed",
+          "severity": "info",
+          "source_url": "https://www.threads.net/",
+          "title": "robots.txt disallowed this page or could not be safely checked"
+        }
+      ],
+      "html_response_bytes": 0,
+      "identity_confidence": "low",
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "location_id": "lahore_pk",
+      "pages": [
+        {
+          "final_url": null,
+          "http_status": 301,
+          "outcome": "access_blocked",
+          "page_role": "homepage",
+          "page_url": "https://www.threads.net/",
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": false,
+          "tls_verified": null
+        }
+      ],
+      "provider_website_url": "https://www.threads.net/",
+      "public_contact_types": [],
+      "recommendations": [],
+      "sample": 4,
+      "sampled_worker_peak_cpu_percent": 72.4,
+      "sampled_worker_peak_rss_kib": 129040,
+      "static_markup_incomplete": null,
+      "technology_observations": [],
+      "worker_resource_sample_count": 4
+    }
+  ],
+  "available_audit_count": 12,
+  "available_website_url_count_by_category": {
+    "lahore_pk:dentists": 9,
+    "manchester_gb:dentists": 14,
+    "manchester_gb:restaurants": 11
+  },
+  "missing_website_checks": [
+    {
+      "category": "dentists",
+      "city": "Manchester",
+      "http_status": 409,
+      "location_id": "manchester_gb",
+      "sample": 1,
+      "status": "unknown_no_audit_created"
+    },
+    {
+      "category": "dentists",
+      "city": "Manchester",
+      "http_status": 409,
+      "location_id": "manchester_gb",
+      "sample": 2,
+      "status": "unknown_no_audit_created"
+    },
+    {
+      "category": "restaurants",
+      "city": "Manchester",
+      "http_status": 409,
+      "location_id": "manchester_gb",
+      "sample": 1,
+      "status": "unknown_no_audit_created"
+    },
+    {
+      "category": "restaurants",
+      "city": "Manchester",
+      "http_status": 409,
+      "location_id": "manchester_gb",
+      "sample": 2,
+      "status": "unknown_no_audit_created"
+    },
+    {
+      "category": "dentists",
+      "city": "Lahore",
+      "http_status": 409,
+      "location_id": "lahore_pk",
+      "sample": 1,
+      "status": "unknown_no_audit_created"
+    },
+    {
+      "category": "dentists",
+      "city": "Lahore",
+      "http_status": 409,
+      "location_id": "lahore_pk",
+      "sample": 2,
+      "status": "unknown_no_audit_created"
+    }
+  ],
+  "provider": "Overture Maps Places; Places theme",
+  "requested_sample_per_group": 4,
+  "resource_summary": {
+    "application_response_bytes": 9426,
+    "browser_process_count": 0,
+    "browser_status": "disabled_unisolated",
+    "html_response_bytes": 9344,
+    "raw_network_bytes": "unmeasured; payload size excludes transport overhead",
+    "sampled_peak_worker_cpu_percent": 143.3,
+    "sampled_peak_worker_rss_kib": 699632,
+    "temporary_file_bytes": 0,
+    "web_audit_worker_concurrency": 2,
+    "worker_resource_sample_count": 796
+  },
+  "status_counts": {
+    "cancelled": 0,
+    "completed": 0,
+    "failed": 11,
+    "not_queued": 0,
+    "partial": 1,
+    "pending": 0,
+    "poll_failed": 0,
+    "running": 0
+  },
+  "unknown_website_count_by_category": {
+    "lahore_pk:dentists": 11,
+    "manchester_gb:dentists": 6,
+    "manchester_gb:restaurants": 9
+  },
+  "verified_identity_count": 0
+}

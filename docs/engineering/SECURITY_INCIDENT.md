@@ -33,6 +33,10 @@ The history command exits nonzero while historical candidate findings remain. Ph
 - Added a reproducible redacted worktree/history scanner.
 - Ran the scanner after the sanitized evidence screenshots and reports were written.
 
+## Phase 2 recheck
+
+The Phase 2 local verification re-ran the reachable-history scan and the current-worktree scan after implementation and evidence packaging. The current worktree remained clear at the time of that run; the reachable-history scan still reported 30 redacted candidates. Phase 2 did not use any candidate value, rotate/revoke credentials, alter production accounts or rewrite Git history. The local website-audit browser remained disabled because an isolated browser environment was not established. See the [Phase 2 evidence summary](evidence/phase2/secret-audit-summary.txt) and [Phase 2 report](PHASE_2_REPORT.md). Re-run the scanner after the final documentation/evidence changes before commit; the owner verification/rotation gate remains open.
+
 ## Human-controlled remediation checklist
 
 1. Privately inspect the affected Supabase project and determine whether a candidate is a legacy service_role key, a newer secret key, an anon key or a JWT signing secret. Do not paste keys into chat, tickets, logs or a terminal transcript.

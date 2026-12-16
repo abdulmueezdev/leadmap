@@ -7,6 +7,7 @@ LeadMap is a React and FastAPI application for discovering and managing business
 ## Current status
 
 - Phase 1C adds bounded Overture Maps Places discovery for Manchester, UK and Lahore, Pakistan, plus permission-confirmed CSV imports. See [Phase 1C results](docs/engineering/PHASE_1C_REPORT.md), [provider details](docs/engineering/OVERTURE_PROVIDER.md) and [real-data pilot](docs/engineering/REAL_DATA_PILOT.md).
+- Phase 2 adds a bounded, evidence-based static website audit with manual URL association, durable findings/history, public contact extraction, technology observations and explainable recommendations. Browser-based layout/performance analysis and automated website resolution remain unavailable. See the [Phase 2 report](docs/engineering/PHASE_2_REPORT.md), [architecture](docs/engineering/WEBSITE_INTELLIGENCE_ARCHITECTURE.md), [pilot](docs/engineering/WEBSITE_AUDIT_PILOT.md) and [evidence bundle](docs/engineering/evidence/phase2/).
 - Current-tree credential scan passes. Historical candidate findings remain, and human rotation/revocation has not been confirmed. See [incident checklist](docs/engineering/SECURITY_INCIDENT.md).
 - Google Places remains disabled for persistence, analysis and export. Overture source rows with unknown or separately restricted licenses are rejected. Overture exports include provider/source metadata and the CDLA-Permissive-2.0 agreement text when required. See [data policy](docs/engineering/DATA_POLICY_MATRIX.md).
 - Outreach generation and account-wide deletion are unavailable and are shown as such in the UI.
@@ -64,13 +65,13 @@ If tool binaries are not in the ignored .toolchains directory, set these paths f
 
 If default ports are occupied, override them with LEADMAP_PGPORT, LEADMAP_REDISPORT, LEADMAP_APIPORT, LEADMAP_FRONTEND_PORT and LEADMAP_AUTHPORT. The runner checks before use and exits without stopping existing services if a port is busy.
 
-Each run writes full private diagnostics under a mode-700 temporary EVIDENCE_DIR and refreshes the allowlisted shareable artifacts at docs/engineering/evidence/phase1c. The Phase 1B evidence directory is left unchanged. The package excludes raw logs, auth material, environment files, generated user identifiers and browser profiles.
+Each run writes full private diagnostics under a mode-700 temporary EVIDENCE_DIR and refreshes the allowlisted shareable artifacts under docs/engineering/evidence/<phase>. The Phase 1B and 1C evidence directories are left unchanged when a Phase 2 run is selected. The package excludes raw logs, auth material, environment files, generated user identifiers and browser profiles.
 
-The deterministic runner does not depend on Overture's network availability. Run the separate real-data pilot with:
+The deterministic regression runner does not depend on Overture's network availability. Run the bounded live-data and website pilot with:
 
     ./scripts/run_real_overture_pilot.sh
 
-This invokes the same isolated PostgreSQL/Redis/API/worker runner with three Overture requests capped at 20 results. It requires public internet access and may take several minutes because website inspection is performed for provider URLs. It never uses Google Places, Supabase production or a paid provider.
+This invokes the same isolated PostgreSQL/Redis/API/worker runner with three Overture requests capped at 20 results and, by default, up to four real website audits per requested business group (at most twelve selected audits, with worker concurrency bounded to two). It requires public internet access and may take several minutes. It never uses Google Places, Supabase production or a paid provider. To run only the Overture portion, explicitly set `LEADMAP_REAL_WEBSITE_PILOT=0`.
 
 ## Frontend checks
 

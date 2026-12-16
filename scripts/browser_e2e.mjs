@@ -181,6 +181,26 @@ try {
   await screenshot(page, '06b-detail-after-frontend-restart');
   console.log('PASS | browser scan filter lead detail and refresh persistence');
 
+  stage = 'website_candidate_association';
+  await page.click('input[aria-label="Website URL"]');
+  await page.keyboard.down('Control');
+  await page.keyboard.press('A');
+  await page.keyboard.up('Control');
+  await page.type('input[aria-label="Website URL"]', 'https://opportunity.example.test/');
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
+  await waitForText(page, 'candidate until independent identity checks corroborate it', 10000);
+  await page.waitForFunction(() => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.includes('START WEBSITE AUDIT'));
+    return Boolean(button && !button.disabled);
+  }, { timeout: 10000 });
+  stage = 'start_website_audit';
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('START WEBSITE AUDIT'))?.click());
+  await waitForText(page, 'Partial audit', 30000);
+  await waitForText(page, 'Viewport metadata not detected on inspected page', 15000);
+  await waitForText(page, `hello${String.fromCharCode(64)}fixture.example.test`, 15000);
+  await screenshot(page, '05b-website-audit-complete');
+  console.log('PASS | browser candidate association audit progress evidence contacts and findings');
+
   await page.goto(`${frontend}/discover`, { waitUntil: 'networkidle2' });
   await waitForText(page, 'IMPORT YOUR BUSINESS CSV');
   const importPath = path.join(evidence, 'browser-import.csv');
@@ -244,12 +264,15 @@ try {
   check(network.some((item) => item.method === 'POST' && item.path.startsWith('/v1/imports/') && item.path.endsWith('/confirm') && item.status < 400), 'browser_import_confirm_request_missing');
   check(network.some((item) => item.path === '/v1/leads' && item.status === 200), 'browser_leads_request_missing');
   check(network.some((item) => item.path === '/v1/leads' && item.query_keys.includes('scan_id')), 'browser_scan_filter_request_missing');
+  check(network.some((item) => item.method === 'PATCH' && item.path.startsWith('/v1/leads/') && item.path.endsWith('/website') && item.status === 200), 'browser_website_candidate_request_missing');
+  check(network.some((item) => item.method === 'POST' && item.path.startsWith('/v1/leads/') && item.path.endsWith('/website-audits') && item.status === 202), 'browser_website_audit_request_missing');
+  check(network.some((item) => item.path.startsWith('/v1/website-audits/') && item.status === 200), 'browser_website_audit_poll_missing');
   check(network.some((item) => item.path.startsWith('/auth/v1/logout') && item.status === 204), 'browser_logout_request_missing');
   console.log(`NETWORK | responses=${network.length} unique=${apiPaths.length} console_errors=${consoleErrors.length} page_errors=${pageErrors.length}`);
   for (const name of [
     '00-empty-dashboard.png', '01-discover-ready.png',
     '03-fixture-scan-complete.png', '04-scan-filtered-leads.png', '05-lead-detail.png',
-    '06-detail-after-refresh.png', '06b-detail-after-frontend-restart.png',
+    '05b-website-audit-complete.png', '06-detail-after-refresh.png', '06b-detail-after-frontend-restart.png',
     '08-csv-import-preview.png', '09-csv-import-complete.png', '07-account-switch-to-user-b.png',
   ]) {
     console.log(`SCREENSHOT | ${path.join(screenshotDir, name)}`);

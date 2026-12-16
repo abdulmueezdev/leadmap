@@ -11,7 +11,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.auth import get_current_user
 from app.core.database import get_db
-from app.models.all_models import EnrichmentResult, LeadScore, Place, RuleSet, SearchSession, SuppressionEntry, search_session_places
+from app.models.all_models import EnrichmentResult, LeadScore, Place, RuleSet, SearchSession, SuppressionEntry, WebsiteAudit, WebsiteFinding, search_session_places
 from app.services.data_policy import can_analyze
 
 router = APIRouter()
@@ -43,7 +43,13 @@ async def get_leads(
     signal: Optional[str] = Query(None, max_length=100),
     score_min: Optional[int] = Query(None, ge=0, le=100),
     score_max: Optional[int] = Query(None, ge=0, le=100),
+    website_audit_status: Optional[str] = Query(None, max_length=20),
+    finding_category: Optional[str] = Query(None, max_length=80),
 ):
+    if website_audit_status and website_audit_status not in {"not_audited", "pending", "running", "completed", "partial", "failed", "cancelled"}:
+        raise HTTPException(status_code=422, detail="Unsupported website audit status")
+    if finding_category and finding_category not in {"availability", "website_identity", "mobile", "performance", "technical_seo", "conversion_capabilities", "technology"}:
+        raise HTTPException(status_code=422, detail="Unsupported website finding category")
     score_rule_set_id = await _scan_rule_set(db, user_id, scan_id)
     score_value = select(LeadScore.normalized_score).where(
         LeadScore.place_id == Place.id,
@@ -53,10 +59,35 @@ async def get_leads(
         LeadScore.place_id == Place.id,
         LeadScore.rule_set_id == score_rule_set_id,
     ).limit(1).scalar_subquery() if score_rule_set_id else None
-    query = select(Place)
+    latest_audit_id = (
+        select(WebsiteAudit.id)
+        .where(WebsiteAudit.place_id == Place.id, WebsiteAudit.user_id == user_id)
+        .order_by(WebsiteAudit.created_at.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    latest_audit_status = (
+        select(WebsiteAudit.status)
+        .where(WebsiteAudit.place_id == Place.id, WebsiteAudit.user_id == user_id)
+        .order_by(WebsiteAudit.created_at.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    query = select(Place, latest_audit_status.label("website_audit_status"))
     if score_value is not None:
-        query = select(Place, score_value.label("score"), fired_value.label("fired_rules"))
+        query = select(Place, score_value.label("score"), fired_value.label("fired_rules"), latest_audit_status.label("website_audit_status"))
     query = query.where(Place.user_id == user_id, Place.retention_allowed.is_(True), Place.analysis_allowed.is_(True))
+    if website_audit_status == "not_audited":
+        query = query.where(latest_audit_status.is_(None))
+    elif website_audit_status:
+        query = query.where(latest_audit_status == website_audit_status)
+    if finding_category:
+        query = query.where(select(WebsiteFinding.id).where(
+            WebsiteFinding.place_id == Place.id,
+            WebsiteFinding.user_id == user_id,
+            WebsiteFinding.audit_id == latest_audit_id,
+            WebsiteFinding.category == finding_category,
+        ).exists())
     if scan_id:
         query = query.join(search_session_places, search_session_places.c.place_id == Place.id).where(
             search_session_places.c.session_id == scan_id
@@ -89,8 +120,9 @@ async def get_leads(
         place = row[0]
         if not can_analyze(place.source_provider, place.license_id, place.source_provenance):
             continue
-        score = row[1] if len(row) > 1 else None
-        fired_rules = row[2] if len(row) > 2 else []
+        score = row[1] if score_value is not None else None
+        fired_rules = row[2] if score_value is not None else []
+        current_audit_status = row[3] if score_value is not None else row[1]
         results.append({
             "id": str(place.id), "name": place.name, "city": place.city,
             "website": place.website, "website_status": place.website_status, "phone": place.phone, "status": place.status,
@@ -99,6 +131,9 @@ async def get_leads(
             "source_provider": place.source_provider, "external_provider_id": place.external_provider_id,
             "country": place.country, "primary_category": place.primary_category,
             "secondary_categories": place.secondary_categories or [],
+            "website_source": place.website_source,
+            "website_association_status": place.website_association_status,
+            "website_audit_status": current_audit_status,
             "provider_confidence": place.provider_confidence, "operating_status": place.operating_status,
             "source_data_version": place.source_data_version, "license_id": place.license_id,
             "attribution": place.attribution, "field_states": place.field_states or {},
@@ -145,6 +180,9 @@ async def get_lead_details(
     return {"data": {
         "id": str(place.id), "name": place.name, "city": place.city,
         "website": place.website, "website_status": place.website_status, "phone": place.phone, "status": place.status,
+        "website_source": place.website_source,
+        "website_association_status": place.website_association_status,
+        "website_identity_evidence": place.website_identity_evidence or {},
         "formatted_address": place.formatted_address, "rating": place.rating,
         "user_ratings_total": place.user_ratings_total, "place_types": place.place_types,
         "score": score.normalized_score if score else None,

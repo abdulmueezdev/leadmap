@@ -2,6 +2,12 @@
 set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+EVIDENCE_PHASE="${LEADMAP_EVIDENCE_PHASE:-phase1c}"
+case "$EVIDENCE_PHASE" in
+  phase1c|phase2) ;;
+  *) printf 'FAIL | LEADMAP_EVIDENCE_PHASE must be phase1c or phase2.\n' >&2; exit 1 ;;
+esac
+EVIDENCE_OUTPUT="$ROOT/docs/engineering/evidence/$EVIDENCE_PHASE"
 PYTHON_BIN="${LEADMAP_PYTHON_BIN:-$ROOT/.toolchains/python/cpython-3.11.11-macos-aarch64-none/bin/python3}"
 PG_BIN="${LEADMAP_PG_BIN:-$ROOT/.toolchains/postgresql-16.16/bin}"
 REDIS_BIN="${LEADMAP_REDIS_BIN:-$ROOT/.toolchains/redis-8.12.2/bin}"
@@ -60,8 +66,13 @@ VERIFY_COMMAND="./scripts/verify_local.sh"
 if [[ "${LEADMAP_REAL_OVERTURE_PILOT:-}" == "1" ]]; then
   VERIFY_COMMAND="./scripts/run_real_overture_pilot.sh"
 fi
+PHASE_ARGUMENT=""
+if [[ "$EVIDENCE_PHASE" != "phase1c" ]]; then PHASE_ARGUMENT=" LEADMAP_EVIDENCE_PHASE=$EVIDENCE_PHASE"; fi
 printf 'LEADMAP_PGPORT=%s LEADMAP_REDISPORT=%s LEADMAP_APIPORT=%s LEADMAP_FRONTEND_PORT=%s LEADMAP_AUTHPORT=%s %s\n' \
   "$PGPORT" "$REDISPORT" "$APIPORT" "$FRONTEND_PORT" "$AUTHPORT" "$VERIFY_COMMAND" >"$EVIDENCE/exact-command.txt"
+if [[ -n "$PHASE_ARGUMENT" ]]; then
+  sed -i '' "s| $VERIFY_COMMAND|$PHASE_ARGUMENT $VERIFY_COMMAND|" "$EVIDENCE/exact-command.txt"
+fi
 
 REDIS_VERSION="$($REDIS_BIN/redis-server --version | awk '{print $3}' | sed 's/^v=//')"
 printf 'CHECK | Python 3.11 Node %s PostgreSQL %s Redis %s\n' "$(node --version)" "$($PG_BIN/postgres --version | awk '{print $3}')" "$REDIS_VERSION"
@@ -106,7 +117,7 @@ printf 'RUN | fresh PostgreSQL migrations\n'
 (cd "$ROOT/backend" && DATABASE_URL="$MIGRATOR_URL" "$VENV_PYTHON" -m alembic -c alembic.ini upgrade head) >"$EVIDENCE/migration-fresh.log" 2>&1
 (cd "$ROOT/backend" && DATABASE_URL="$MIGRATOR_URL" "$VENV_PYTHON" -m alembic -c alembic.ini check) >"$EVIDENCE/alembic-check-fresh.log" 2>&1
 apply_grants leadmap_e2e
-printf 'PASS | fresh migration head=c84a1df33b21 drift=none\n'
+printf 'PASS | fresh migration head=4c6a82d91f30 drift=none\n'
 
 printf 'RUN | previous-revision upgrade\n'
 (cd "$ROOT/backend" && DATABASE_URL="$UPGRADE_URL" "$VENV_PYTHON" -m alembic -c alembic.ini upgrade 8cf9868b468c) >"$EVIDENCE/migration-upgrade-base.log" 2>&1
@@ -116,8 +127,8 @@ printf 'RUN | previous-revision upgrade\n'
 apply_grants leadmap_upgrade
 UPGRADE_INSPECTION="$("$PG_BIN/psql" "host=$RUNTIME/pgsocket port=$PGPORT dbname=leadmap_upgrade user=postgres" -Atc "SELECT (SELECT version_num FROM alembic_version)||'|'||(SELECT status FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT places_fetched FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT max_results FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT mock_data_mode FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT count(*) FROM users)||'|'||(SELECT count(*) FROM places)||'|'||(SELECT count(*) FROM lead_scores)||'|'||(SELECT website_status FROM places WHERE id='10000000-0000-4000-8000-000000000005');")"
 printf '%s\n' "$UPGRADE_INSPECTION" >"$EVIDENCE/upgrade-inspection.txt"
-[[ "$UPGRADE_INSPECTION" == "c84a1df33b21|gathering|1|20|false|1|1|1|unknown" ]] || die "Synthetic records did not survive the full schema upgrade."
-printf 'PASS | upgrade base=8cf9868b468c head=c84a1df33b21 legacy_rows=preserved\n'
+[[ "$UPGRADE_INSPECTION" == "4c6a82d91f30|gathering|1|20|false|1|1|1|unknown" ]] || die "Synthetic records did not survive the full schema upgrade."
+printf 'PASS | upgrade base=8cf9868b468c head=4c6a82d91f30 legacy_rows=preserved\n'
 
 printf 'RUN | duplicate legacy guard\n'
 (cd "$ROOT/backend" && DATABASE_URL="$DUPLICATE_URL" "$VENV_PYTHON" -m alembic -c alembic.ini upgrade 8cf9868b468c) >"$EVIDENCE/migration-duplicate-base.log" 2>&1
@@ -170,13 +181,13 @@ printf 'RUN | redacted current-worktree secret audit\n'
 "$PYTHON_BIN" "$ROOT/scripts/secret_audit.py" --worktree >"$EVIDENCE/secret-audit-worktree.log" 2>&1
 cat "$EVIDENCE/secret-audit-worktree.log"
 printf 'RUN | sanitize allowlisted verification evidence\n'
-"$PYTHON_BIN" "$ROOT/scripts/package_evidence.py" --source "$EVIDENCE" --output "$ROOT/docs/engineering/evidence/phase1c"
+"$PYTHON_BIN" "$ROOT/scripts/package_evidence.py" --source "$EVIDENCE" --output "$EVIDENCE_OUTPUT" --phase "$EVIDENCE_PHASE"
 printf 'RUN | redacted current-worktree secret audit after evidence packaging\n'
 "$PYTHON_BIN" "$ROOT/scripts/secret_audit.py" --worktree >"$EVIDENCE/secret-audit-worktree.log" 2>&1
 cat "$EVIDENCE/secret-audit-worktree.log"
 printf 'result=PASS exit=0\n' >"$EVIDENCE/runner-result.txt"
 printf 'RUN | refresh final sanitized verification evidence\n'
-"$PYTHON_BIN" "$ROOT/scripts/package_evidence.py" --source "$EVIDENCE" --output "$ROOT/docs/engineering/evidence/phase1c"
+"$PYTHON_BIN" "$ROOT/scripts/package_evidence.py" --source "$EVIDENCE" --output "$EVIDENCE_OUTPUT" --phase "$EVIDENCE_PHASE"
 printf 'RUN | final current-worktree secret audit after evidence refresh\n'
 "$PYTHON_BIN" "$ROOT/scripts/secret_audit.py" --worktree >"$EVIDENCE/secret-audit-worktree.log" 2>&1
 cat "$EVIDENCE/secret-audit-worktree.log"

@@ -55,7 +55,7 @@ Statuses are pending, gathering, enriching, scoring, completed, failed and cance
 
 | Method | Path | Behavior |
 | --- | --- | --- |
-| GET | /v1/leads | Owner-scoped search, city, scan, signal and score filters with offset/limit. |
+| GET | /v1/leads | Owner-scoped search, city, scan, signal, score, website audit status and finding-category filters with offset/limit. |
 | GET | /v1/leads/{place_id}?scan_id=... | Owner-scoped business, score breakdown and enrichment. A supplied scan must own the place membership and its rule snapshot is used. Unknown fields remain null/unknown. |
 | PATCH | /v1/leads/{place_id}/status | Updates an owned lead only. |
 | POST | /v1/leads/{place_id}/outreach-draft | Returns 501 until evidence-based draft generation is implemented. |
@@ -83,6 +83,20 @@ Statuses are pending, gathering, enriching, scoring, completed, failed and cance
 
 The export route is owner-scoped and CSV-formula-safe, including leading whitespace before formula characters. It stores ZIP bytes in PostgreSQL; there is no automated export expiry/deletion policy yet. Overture rows include source/license/attribution columns and the full CDLA-Permissive-2.0 text when applicable. Foursquare rows remain excluded because its full Apache notice has not been packaged.
 
+## Website association and audits
+
+All routes below require the authenticated caller and operate only on leads whose provider/source remains eligible for analysis under the data-policy layer.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| PATCH | /v1/leads/{place_id}/website | Associate, replace or clear a candidate `http`/`https` website URL. Stores whether the value came from the provider or user. Association alone does not verify official ownership. |
+| GET | /v1/leads/{place_id}/website-audits | Lists the caller's bounded audit history for the lead. |
+| POST | /v1/leads/{place_id}/website-audits | Queues an audit and returns 202. Missing website returns 409; invalid URL, active duplicate, backlog, disabled audit or queue errors return safe status/details. |
+| GET | /v1/website-audits/{audit_id} | Returns owner-scoped status/progress, inspected pages, findings, contacts, recommendations and metrics. |
+| POST | /v1/website-audits/{audit_id}/cancel | Requests cooperative cancellation; terminal audits are returned unchanged. |
+
+Audit states are pending, running, completed, partial, failed and cancelled. Findings distinguish observed-present, observed-absent-within-scope, unknown, inspection-failed and not-applicable. Recommendations refer to persisted finding IDs and are omitted when website identity remains uncertain. `GET /v1/leads` accepts `website_audit_status` (`not_audited`, `pending`, `running`, `completed`, `partial`, `failed`, `cancelled`) and `finding_category` filters. Browser analysis is disabled in this release; reports expose that analyzer status rather than simulating a result. See [the evidence model](EVIDENCE_MODEL.md) and [architecture](WEBSITE_INTELLIGENCE_ARCHITECTURE.md).
+
 ## Tenant enforcement
 
-The application sends the verified subject UUID through owner-scoped queries; forced RLS policies apply to 16 application tables. The restricted integration role is not superuser and does not bypass RLS. API isolation and direct database RLS operations passed with local fixture users. This does not replace verification against the production database role, pool, identity provider or deployment.
+The application sends the verified subject UUID through owner-scoped queries; forced RLS policies apply to 21 application tables, including all five website-audit tables. The restricted integration role is not superuser and does not bypass RLS. API isolation and direct database RLS operations passed with local fixture users. This does not replace verification against the production database role, pool, identity provider or deployment.

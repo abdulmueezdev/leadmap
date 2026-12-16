@@ -6,6 +6,7 @@ import { useSuppressLead } from '../hooks/useSuppression';
 import ScoreBadge from '../components/ui/ScoreBadge';
 import SignalChip from '../components/ui/SignalChip';
 import Button from '../components/ui/Button';
+import WebsiteAuditPanel from '../components/WebsiteAuditPanel';
 
 const SectionLabel = ({ children }) => (
   <h3 style={{
@@ -276,6 +277,8 @@ const LeadDetailPage = () => {
         </Card>
 
       </div>
+
+      <WebsiteAuditPanel lead={data} />
 
       <Card style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

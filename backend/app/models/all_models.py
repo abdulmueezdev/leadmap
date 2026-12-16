@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Boolean, DateTime, Index, Integer, Float, ForeignKey, LargeBinary, Text, Table, UniqueConstraint, CheckConstraint, text
+from sqlalchemy import Column, String, Boolean, DateTime, Index, Integer, Float, ForeignKey, ForeignKeyConstraint, LargeBinary, Text, Table, UniqueConstraint, CheckConstraint, text
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import relationship
 from app.core.database import Base
@@ -134,6 +134,10 @@ class Place(Base):
     phone = Column(String, nullable=True)
     website = Column(String, nullable=True)
     website_status = Column(String, nullable=False, default="unknown", server_default="unknown")
+    website_source = Column(String, nullable=True)
+    website_association_status = Column(String, nullable=False, default="unavailable", server_default="unavailable")
+    website_identity_evidence = Column(JSONB, nullable=False, default=dict, server_default="{}")
+    website_associated_at = Column(DateTime, nullable=True)
     rating = Column(Float, nullable=True)
     user_ratings_total = Column(Integer, nullable=True)
     place_types = Column(JSONB, nullable=True)
@@ -163,6 +167,159 @@ class Place(Base):
     outreach_drafts = relationship("OutreachDraft", back_populates="place")
     campaign_leads = relationship("CampaignLead", back_populates="place")
     search_sessions = relationship("SearchSession", secondary=search_session_places, back_populates="places")
+    website_audits = relationship("WebsiteAudit", back_populates="place", cascade="all, delete-orphan")
+
+
+class WebsiteAudit(Base):
+    __tablename__ = "website_audits"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending', 'running', 'completed', 'partial', 'failed', 'cancelled')", name="ck_website_audits_status"),
+        CheckConstraint("identity_status IN ('verified_official', 'candidate_uncertain')", name="ck_website_audits_identity_status"),
+        CheckConstraint("identity_confidence IN ('high', 'medium', 'low')", name="ck_website_audits_identity_confidence"),
+        UniqueConstraint("id", "user_id", name="uq_website_audits_id_user"),
+        UniqueConstraint("id", "user_id", "place_id", name="uq_website_audits_id_user_place"),
+        Index("ix_website_audits_user_created", "user_id", "created_at"),
+        Index("ix_website_audits_place_created", "place_id", "created_at"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), nullable=False)
+    previous_audit_id = Column(UUID(as_uuid=True), ForeignKey("website_audits.id", ondelete="SET NULL"), nullable=True)
+    status = Column(String, nullable=False, default="pending", server_default="pending")
+    cancel_requested = Column(Boolean, nullable=False, default=False, server_default="false")
+    progress_current = Column(Integer, nullable=False, default=0, server_default="0")
+    progress_total = Column(Integer, nullable=False, default=0, server_default="0")
+    task_id = Column(String, nullable=True)
+    website_url = Column(String, nullable=True)
+    website_source = Column(String, nullable=True)
+    identity_status = Column(String, nullable=False, default="candidate_uncertain", server_default="candidate_uncertain")
+    identity_confidence = Column(String, nullable=False, default="low", server_default="low")
+    identity_evidence = Column(JSONB, nullable=False, default=list, server_default="[]")
+    analyzer_versions = Column(JSONB, nullable=False, default=dict, server_default="{}")
+    analyzer_status = Column(JSONB, nullable=False, default=dict, server_default="{}")
+    metrics = Column(JSONB, nullable=False, default=dict, server_default="{}")
+    error_code = Column(String, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    started_at = Column(DateTime, nullable=True)
+    completed_at = Column(DateTime, nullable=True)
+
+    place = relationship("Place", back_populates="website_audits")
+    pages = relationship("WebsiteAuditPage", back_populates="audit", cascade="all, delete-orphan", order_by="WebsiteAuditPage.ordinal")
+    findings = relationship("WebsiteFinding", back_populates="audit", cascade="all, delete-orphan", order_by="WebsiteFinding.created_at")
+    contacts = relationship("WebsiteContact", back_populates="audit", cascade="all, delete-orphan", order_by="WebsiteContact.contact_type")
+    recommendations = relationship("WebsiteRecommendation", back_populates="audit", cascade="all, delete-orphan", order_by="WebsiteRecommendation.service_category")
+
+
+class WebsiteAuditPage(Base):
+    __tablename__ = "website_audit_pages"
+    __table_args__ = (
+        ForeignKeyConstraint(["audit_id", "user_id"], ["website_audits.id", "website_audits.user_id"], ondelete="CASCADE", name="fk_website_audit_pages_tenant_audit"),
+        UniqueConstraint("audit_id", "page_url", name="uq_website_audit_page_url"),
+        Index("ix_website_audit_pages_audit_ordinal", "audit_id", "ordinal"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    audit_id = Column(UUID(as_uuid=True), nullable=False)
+    ordinal = Column(Integer, nullable=False)
+    page_role = Column(String, nullable=False)
+    page_url = Column(String, nullable=False)
+    final_url = Column(String, nullable=True)
+    outcome = Column(String, nullable=False)
+    http_status = Column(Integer, nullable=True)
+    redirect_count = Column(Integer, nullable=False, default=0)
+    content_type = Column(String, nullable=True)
+    response_time_ms = Column(Integer, nullable=True)
+    response_bytes = Column(Integer, nullable=True)
+    tls_verified = Column(Boolean, nullable=True)
+    robots_allowed = Column(Boolean, nullable=True)
+    inspected_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    audit = relationship("WebsiteAudit", back_populates="pages")
+
+
+class WebsiteFinding(Base):
+    __tablename__ = "website_findings"
+    __table_args__ = (
+        ForeignKeyConstraint(["audit_id", "user_id", "place_id"], ["website_audits.id", "website_audits.user_id", "website_audits.place_id"], ondelete="CASCADE", name="fk_website_findings_tenant_audit_place"),
+        UniqueConstraint("audit_id", "finding_key", name="uq_website_findings_audit_key"),
+        CheckConstraint("observation_status IN ('observed_present', 'observed_absent', 'unknown', 'inspection_failed', 'not_applicable')", name="ck_website_findings_observation_status"),
+        CheckConstraint("severity IN ('info', 'low', 'medium', 'high', 'critical')", name="ck_website_findings_severity"),
+        CheckConstraint("evidence_confidence IN ('high', 'medium', 'low')", name="ck_website_findings_evidence_confidence"),
+        Index("ix_website_findings_audit_category", "audit_id", "category"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    audit_id = Column(UUID(as_uuid=True), nullable=False)
+    place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), nullable=False)
+    finding_key = Column(String(160), nullable=False)
+    finding_code = Column(String(100), nullable=False)
+    category = Column(String(80), nullable=False)
+    title = Column(String(240), nullable=False)
+    observation = Column(Text, nullable=False)
+    observation_status = Column(String(40), nullable=False)
+    severity = Column(String(20), nullable=False)
+    evidence_confidence = Column(String(20), nullable=False)
+    source_url = Column(String, nullable=True)
+    inspection_method = Column(String(60), nullable=False)
+    measurement_values = Column(JSONB, nullable=False, default=dict, server_default="{}")
+    scope_limitations = Column(Text, nullable=True)
+    suggested_next_action = Column(Text, nullable=True)
+    analyzer_name = Column(String(80), nullable=False)
+    analyzer_version = Column(String(40), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    audit = relationship("WebsiteAudit", back_populates="findings")
+
+
+class WebsiteContact(Base):
+    __tablename__ = "website_contacts"
+    __table_args__ = (
+        ForeignKeyConstraint(["audit_id", "user_id", "place_id"], ["website_audits.id", "website_audits.user_id", "website_audits.place_id"], ondelete="CASCADE", name="fk_website_contacts_tenant_audit_place"),
+        UniqueConstraint("audit_id", "contact_type", "normalized_value", name="uq_website_contacts_audit_identity"),
+        Index("ix_website_contacts_audit_type", "audit_id", "contact_type"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    audit_id = Column(UUID(as_uuid=True), nullable=False)
+    place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), nullable=False)
+    contact_type = Column(String(40), nullable=False)
+    value = Column(String(500), nullable=False)
+    normalized_value = Column(String(500), nullable=False)
+    source_url = Column(String, nullable=False)
+    discovery_method = Column(String(80), nullable=False)
+    published = Column(Boolean, nullable=False, default=True, server_default="true")
+    deliverability_verified = Column(Boolean, nullable=True)
+    provider_provenance = Column(JSONB, nullable=False, default=dict, server_default="{}")
+    discovered_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    audit = relationship("WebsiteAudit", back_populates="contacts")
+
+
+class WebsiteRecommendation(Base):
+    __tablename__ = "website_recommendations"
+    __table_args__ = (
+        ForeignKeyConstraint(["audit_id", "user_id", "place_id"], ["website_audits.id", "website_audits.user_id", "website_audits.place_id"], ondelete="CASCADE", name="fk_website_recommendations_tenant_audit_place"),
+        UniqueConstraint("audit_id", "service_category", name="uq_website_recommendations_audit_service"),
+        CheckConstraint("evidence_confidence IN ('high', 'medium', 'low')", name="ck_website_recommendations_evidence_confidence"),
+        Index("ix_website_recommendations_audit", "audit_id"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    audit_id = Column(UUID(as_uuid=True), nullable=False)
+    place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), nullable=False)
+    service_category = Column(String(80), nullable=False)
+    rationale = Column(Text, nullable=False)
+    evidence_finding_ids = Column(JSONB, nullable=False, default=list, server_default="[]")
+    evidence_confidence = Column(String(20), nullable=False)
+    inspection_limitations = Column(JSONB, nullable=False, default=list, server_default="[]")
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    audit = relationship("WebsiteAudit", back_populates="recommendations")
 
 
 class EnrichmentResult(Base):

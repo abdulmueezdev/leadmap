@@ -9,7 +9,7 @@ const mapLead = (lead) => ({
 });
 
 export const useLeads = (filters = {}) => {
-  const { scoreMin, scoreMax, signal, scanId, search, page = 1, limit = 50 } = filters;
+  const { scoreMin, scoreMax, signal, scanId, search, websiteAuditStatus, findingCategory, page = 1, limit = 50 } = filters;
   const query = useQuery({
     queryKey: ['leads', filters],
     queryFn: async () => {
@@ -19,6 +19,8 @@ export const useLeads = (filters = {}) => {
       if (signal && signal !== 'Any Signal') params.set('signal', signal === 'Low Reviews' ? 'Low Review Count' : signal);
       if (scanId && scanId !== 'All Scans') params.set('scan_id', scanId);
       if (search) params.set('search', search);
+      if (websiteAuditStatus) params.set('website_audit_status', websiteAuditStatus);
+      if (findingCategory) params.set('finding_category', findingCategory);
       params.set('offset', String(Math.max(0, (page - 1) * limit)));
       params.set('limit', String(limit));
       const response = await api.get(`/v1/leads?${params.toString()}`);
