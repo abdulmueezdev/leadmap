@@ -32,3 +32,7 @@ Audit tables have forced row-level security. An audit is owned by one user and o
 Defaults are 365-day retention, a 20-audit per-place cap and a 2,000-audit per-user cap. Terminal history is pruned on new audit creation. Pending/running audits are not pruned. The audit queue is bounded independently from retention. These defaults are operational controls and should be aligned with the eventual product data-retention policy before deployment.
 
 The sanitized review bundle removes business names, contact values, audit/tenant IDs, raw logs and arbitrary page content. It retains only allowlisted host/path, finding codes/titles/statuses, contact types, analyzer states, response/resource counts and screenshots from local synthetic fixtures.
+
+## Phase 3 qualification evidence
+
+Automated qualification records retain their audit and linked finding IDs, source profile and revision, model version, dimension methods, timestamps and explanations. Stale results remain in history. Observations in an owner assessment retain an actor and time in a separate review record. An owner confirmation cannot establish autonomous website or browser verification. Contactability stores source types, freshness and usage restrictions independently of priority. It does not store guessed addresses or assert deliverability and consent.

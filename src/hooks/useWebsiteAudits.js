@@ -23,6 +23,7 @@ export const useAssociateWebsite = (placeId) => {
     mutationFn: async (websiteUrl) => (await api.patch(`/v1/leads/${placeId}/website`, { website_url: websiteUrl || null })).data.data,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lead', placeId] });
+      queryClient.invalidateQueries({ queryKey: ['qualification'] });
       queryClient.invalidateQueries({ queryKey: ['leads'] });
     },
   });

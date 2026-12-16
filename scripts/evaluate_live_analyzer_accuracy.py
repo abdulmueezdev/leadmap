@@ -347,6 +347,11 @@ def add_row(rows: list[dict[str, object]], *, audit_label: str, feature: str, so
 
 async def build(input_path=INPUT, phase="2B") -> dict[str, object]:
     evidence = json.loads(input_path.read_text())
+    if phase == "3":
+        evidence["cohort"] = "phase3-qualification-completed-audits"
+        evidence["audits"] = [{**case["audit"], "audit_status":case["audit"]["status"],
+                               "provider_website_url":case["audit"]["website"], "category":case["niche"]}
+                              for case in evidence["cases"] if case["audit"]]
     if phase == "2C":
         manifest = ROOT / "docs/engineering/cohorts/manchester-static-v1.json"
         categories = {row["lead_ref"]: row["category"] for row in json.loads(manifest.read_text())["records"]}
@@ -382,7 +387,7 @@ async def build(input_path=INPUT, phase="2B") -> dict[str, object]:
                     obs = parser.safe_result()
                     obs["wordpress_marker"] = bool(obs["wordpress_marker"] or re.search(r"wp-content|wp-includes|wordpress", raw_html[:300_000], re.I))
                     obs["dynamic_shell"] = bool(re.search(r"(?:id=[\"'](?:root|app|__next|__nuxt)[\"']|data-reactroot|data-v-app|ng-app)", raw_html[:300_000], re.I))
-                    if phase == "2C" and parser.visible_chars >= 300:
+                    if phase in {"2C", "3"} and parser.visible_chars >= 300:
                         obs["dynamic_shell"] = False
                     obs["status_code"] = result.status_code
                     obs["response_bytes"] = len(result.body)
@@ -584,10 +589,16 @@ async def build(input_path=INPUT, phase="2B") -> dict[str, object]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--phase2c", action="store_true")
+    phase = parser.add_mutually_exclusive_group()
+    phase.add_argument("--phase2c", action="store_true")
+    phase.add_argument("--phase3", action="store_true")
     args = parser.parse_args()
     base = ROOT / "docs/engineering/evidence/phase2c"
-    if args.phase2c:
+    if args.phase3:
+        base = ROOT / "docs/engineering/evidence/phase3"
+        args.output = args.output or base / "static-accuracy.json"
+        result = asyncio.run(build(base / "commercial_serial/result.json", "3"))
+    elif args.phase2c:
         args.output = args.output or base / "static-accuracy.json"
         result = asyncio.run(build(base / "pinned/result.json", "2C"))
     else:

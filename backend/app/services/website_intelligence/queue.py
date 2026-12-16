@@ -8,6 +8,7 @@ from redis.asyncio import Redis
 
 from app.core.config import settings
 
+SERIAL_AUDIT_CAPACITY = 1
 RESERVATION_KEY = "leadmap:website_audit:reservations"
 _RESERVE_SCRIPT = """
 local key = KEYS[1]
@@ -39,7 +40,7 @@ USER_RESERVATION_KEY = f"{RESERVATION_KEY}:users"
 
 
 def reservation_lifetime_seconds() -> int:
-    return max(600, settings.WEBSITE_AUDIT_TIMEOUT_SECONDS * (settings.WEBSITE_AUDIT_MAX_QUEUED + 1) + 60)
+    return max(600, settings.WEBSITE_AUDIT_TIMEOUT_SECONDS * (SERIAL_AUDIT_CAPACITY + 1) + 60)
 
 
 async def reserve_audit(audit_id: str, user_id: str) -> bool:
@@ -56,7 +57,7 @@ async def reserve_audit(audit_id: str, user_id: str) -> bool:
             expires,
             audit_id,
             user_id,
-            settings.WEBSITE_AUDIT_MAX_QUEUED,
+            SERIAL_AUDIT_CAPACITY,
             settings.WEBSITE_AUDIT_MAX_PER_USER,
         )
         return bool(result)

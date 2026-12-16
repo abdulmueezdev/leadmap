@@ -7,6 +7,7 @@ import ScoreBadge from '../components/ui/ScoreBadge';
 import SignalChip from '../components/ui/SignalChip';
 import Button from '../components/ui/Button';
 import WebsiteAuditPanel from '../components/WebsiteAuditPanel';
+import { LeadQualification } from '../components/QualificationPanel';
 
 const SectionLabel = ({ children }) => (
   <h3 style={{
@@ -200,7 +201,7 @@ const LeadDetailPage = () => {
             )}
           </div>
         </div>
-        <ScoreBadge score={data.score} size="lg" />
+        <div title="Historical rules-based score"><small>Legacy score</small> <ScoreBadge score={data.score} size="lg" /></div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
@@ -253,31 +254,32 @@ const LeadDetailPage = () => {
         <Card style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
         {data.attribution && <div><SectionLabel>DATA ATTRIBUTION</SectionLabel><p style={{ margin: 0, fontFamily: 'var(--font-body)', fontSize: '13px' }}>{data.attribution}</p><small style={{ color: 'var(--gray-mid)' }}>{data.license_id || 'License not provided'} · release {data.source_data_version || 'not provided'}</small></div>}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <SectionLabel>SCORE BREAKDOWN</SectionLabel>
-            <span style={{ fontFamily: 'var(--font-heading)', fontSize: '22px', fontWeight: 'bold' }}>{data.score}/100</span>
+            <SectionLabel>LEGACY SCORE BREAKDOWN</SectionLabel>
+            <span style={{ fontFamily: 'var(--font-heading)', fontSize: '22px', fontWeight: 'bold' }}>{typeof data.score === 'number' ? `${data.score}/100` : 'Unavailable'}</span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontFamily: 'var(--font-ui)', fontSize: '14px' }}>
             {data.scoreBreakdown?.map((item, i) => (
               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gray-dark)' }}><X size={14} color="var(--red)" /> {item.rule}</span>
-                <span style={{ color: 'var(--gold)', fontFamily: 'var(--font-mono, monospace)', fontWeight: 'bold' }}>+{item.points} pts</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gray-dark)' }}><X size={14} color="var(--red)" /> {item.name || item.rule}</span>
+                <span style={{ color: 'var(--gold)', fontFamily: 'var(--font-mono, monospace)', fontWeight: 'bold' }}>+{item.weight ?? item.points} raw points</span>
               </div>
             ))}
             <div style={{ height: '2px', backgroundColor: 'var(--black)', margin: '8px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '16px' }}>
-              <span>TOTAL</span><span style={{ color: 'var(--red)' }}>+{data.score} pts</span>
+              <span>NORMALIZED LEGACY SCORE</span><span style={{ color: 'var(--red)' }}>{data.score ?? 'Unavailable'}</span>
             </div>
           </div>
 
           <div>
-            <SectionLabel>SIGNALS</SectionLabel>
+            <SectionLabel>HISTORICAL RULE SIGNALS</SectionLabel>
             <div style={{ marginTop: '8px' }}><SignalChip signals={data.signals} /></div>
           </div>
         </Card>
 
       </div>
 
+      <LeadQualification lead={data} />
       <WebsiteAuditPanel lead={data} />
 
       <Card style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>

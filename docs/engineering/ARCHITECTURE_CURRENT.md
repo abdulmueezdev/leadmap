@@ -71,3 +71,7 @@ See [Phase 2 architecture](WEBSITE_INTELLIGENCE_ARCHITECTURE.md), [analyzer refe
 ### Phase 2C intelligence verification
 
 Deterministic regression, live Overture, pinned static audits and commercial review each have independent commands. The local pilot imports a licensed projection and reads the tenant-scoped audit, pages, findings and recommendations after restart. Query subprocesses expose sanitized timing and request metrics. Static website recommendations remain constrained to the supported profile documented in the [commercial policy](COMMERCIAL_RECOMMENDATION_POLICY.md).
+
+### Phase 3 qualification
+
+Lead qualification keeps profile fit, opportunity, ordinal confidence, contactability and eligible priority separate. The engine reads current auditable evidence, remains independent of discovery availability and writes its own immutable history. Four tenant tables add profile, result, review and batch records. Concurrent public website inspection is disabled under the one-audit admission limit. See [qualification architecture](QUALIFICATION_ARCHITECTURE.md) and [audit concurrency](AUDIT_CONCURRENCY_REPORT.md).

@@ -9,6 +9,7 @@ import ScoreBadge from '../components/ui/ScoreBadge';
 import SignalChip from '../components/ui/SignalChip';
 import SkeletonRow from '../components/ui/SkeletonRow';
 import EmptyState from '../components/ui/EmptyState';
+import { QualificationQueue } from '../components/QualificationPanel';
 
 const DataError = ({ onRetry }) => (
   <div style={{ padding: '64px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
@@ -137,6 +138,8 @@ const LeadsPage = () => {
         </h1>
       </header>
 
+      <QualificationQueue />
+
       {/* Filter Bar */}
       <div style={{ 
         display: 'flex', flexWrap: 'wrap', gap: '16px', backgroundColor: 'var(--white)', padding: '16px',
@@ -248,7 +251,7 @@ const LeadsPage = () => {
             <thead>
               <tr>
                 <th style={{ width: '40px' }}><input type="checkbox" disabled /></th>
-                <th>Business Name</th><th>City</th><th>Rating</th><th>Reviews</th><th>Score</th><th>Signals</th><th style={{ width: '60px' }}>Actions</th>
+                <th>Business Name</th><th>City</th><th>Rating</th><th>Reviews</th><th>Legacy score</th><th>Signals</th><th style={{ width: '60px' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -283,7 +286,7 @@ const LeadsPage = () => {
                 <th>City</th>
                 <th>Rating</th>
                 <th>Reviews</th>
-                <th>Score</th>
+                <th>Legacy score</th>
                 <th>Signals</th>
                 <th style={{ width: '60px', textAlign: 'center' }}>Actions</th>
               </tr>

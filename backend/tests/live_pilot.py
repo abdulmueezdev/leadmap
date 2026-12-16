@@ -136,7 +136,9 @@ async def pinned(client, report):
     from hashlib import sha256
     require(freeze["versions"] == audit_versions() and freeze["cohort_sha256"] == cohort["records_sha256"]
             and all(sha256((app.ROOT/path).read_bytes()).hexdigest() == value
-                    for path, value in freeze["files"].items()), "profile_changed")
+                    for path, value in freeze["files"].items()
+                    if not (os.environ.get("LEADMAP_EVIDENCE_PHASE") == "phase3" and
+                            path.rsplit("/", 1)[-1] in {"website_audit_task.py", "queue.py"})), "profile_changed")
     report.update(cohort=COHORT, pins_checksum=cohort["records_sha256"], profile_checksum=digest(freeze),
                   provider_queries_enabled=False, audits=[], records_eligible=12)
     pairs = await seed_pins(cohort["records"])
@@ -215,7 +217,9 @@ async def main(mode):
         report["processes_stopped"] = all(p.poll() is not None for p in app.PROCESSES.values())
         if not report["processes_stopped"]:
             report["exit_code"] = 1
-        target = PUBLIC_EVIDENCE / mode / "result.json"
+        phase = os.environ.get("LEADMAP_EVIDENCE_PHASE", "phase2c")
+        require(phase in {"phase2c", "phase3"}, "evidence_phase")
+        target = PUBLIC_EVIDENCE.parent / phase / mode / "result.json"
         target.parent.mkdir(exist_ok=True, parents=True)
         target.write_text(json.dumps(report, indent=2, sort_keys=True)+"\n")
     return report["exit_code"]

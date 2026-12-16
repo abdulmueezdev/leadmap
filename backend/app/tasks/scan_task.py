@@ -9,7 +9,7 @@ from uuid import UUID
 
 import structlog
 from cryptography.fernet import Fernet, InvalidToken
-from sqlalchemy import select
+from sqlalchemy import case, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.config import settings
@@ -21,6 +21,7 @@ from app.services.overture_places import OvertureProviderError
 from app.services.places_api import PlacesProviderError, build_business_provider
 from app.services.scoring import score_places_for_session
 from app.tasks.celery_app import celery_app
+from app.tasks.worker_loop import run_worker
 
 logger = structlog.get_logger("leadmap.scan_worker")
 TERMINAL_STATUSES = {"completed", "failed", "cancelled"}
@@ -124,13 +125,25 @@ async def _store_places(db, session: SearchSession, places_data: list[dict]) -> 
             },
             "collected_at": datetime.utcnow(),
         }
-        stmt = insert(Place).values(**values).on_conflict_do_update(
+        candidate = insert(Place).values(**values)
+        # Discovery refreshes provider fields without undoing a user association
+        # or detaching evidence from an unchanged provider website.
+        keep_website = or_(Place.website_source == "user", (
+            Place.website.is_not(None) & Place.website.is_not_distinct_from(candidate.excluded.website)
+        ))
+        updates = {key:getattr(candidate.excluded, key) for key in values
+                   if key not in {"user_id", "source_provider", "google_place_id", "external_provider_id"}}
+        for key in ("website", "website_status", "website_source", "website_association_status",
+                    "website_identity_evidence", "website_associated_at"):
+            updates[key] = case((keep_website, getattr(Place, key)), else_=updates[key])
+        updates["website_inspected_at"] = case((keep_website, Place.website_inspected_at), else_=None)
+        updates["field_states"] = case((keep_website, func.jsonb_set(
+            candidate.excluded.field_states, text("'{website}'"), func.to_jsonb(Place.website_status)
+        )), else_=updates["field_states"])
+        stmt = candidate.on_conflict_do_update(
             index_elements=[Place.user_id, Place.source_provider, Place.external_provider_id],
             index_where=Place.external_provider_id.is_not(None),
-            set_={
-                key: value for key, value in values.items()
-                if key not in {"user_id", "source_provider", "google_place_id", "external_provider_id"}
-            },
+            set_=updates,
         ).returning(Place.id)
         place_id = (await db.execute(stmt)).scalar_one()
         await db.execute(
@@ -283,7 +296,7 @@ async def async_run_scan(session_id: str, expected_user_id: str) -> None:
 
 @celery_app.task(name="app.tasks.scan_task.process_scan", acks_late=True)
 def process_scan(session_id: str, user_id: str) -> None:
-    asyncio.run(async_run_scan(session_id, user_id))
+    run_worker(async_run_scan(session_id, user_id))
 
 
 def enqueue_scan(session_id: str, user_id: str) -> None:

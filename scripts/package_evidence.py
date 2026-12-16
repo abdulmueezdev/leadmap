@@ -30,14 +30,16 @@ SCREENSHOTS = (
     "05d-transient-error-retry.png",
     "05e-missing-website.png", "05f-partial-static.png", "05g-recommendation-evidence.png",
     "05h-audit-history.png", "05i-human-assessment.png", "05j-uncertain-association.png",
+    "05k-qualified-lead.png", "05l-qualification-queue.png",
 )
 SAFE_PATH = re.compile(
     r"^/(?:auth/v1/(?:token|user|logout)|v1/(?:dashboard/stats|leads(?:/:id)?|"
     r"leads/:id/(?:website|website-audits)|website-audits/:id(?:/cancel|/recommendations/:id/assessment)?|"
+    r"qualification/(?:profiles(?:/:id(?:/(?:leads/:id|queue|batches))?)?|results/:id/services/[a-z_]+/reviews|batches/:id(?:/cancel)?)|"
     r"scans(?:/:id(?:/(?:leads|cancel))?)?|settings|discovery/options|"
     r"imports(?:/preview|/template\.csv|/:id(?:/(?:confirm|cancel))?)?))$"
 )
-SAFE_QUERY_KEYS = {"grant_type", "scope", "offset", "limit", "scan_id", "website_audit_status", "finding_category"}
+SAFE_QUERY_KEYS = {"grant_type", "scope", "offset", "limit", "scan_id", "website_audit_status", "finding_category", "service", "status"}
 
 
 def read_json(path: Path) -> dict | None:
@@ -76,7 +78,7 @@ def safe_network(value: dict | None) -> dict:
             if not isinstance(row, dict):
                 continue
             method, path, status = row.get("method"), row.get("path"), row.get("status")
-            if method not in {"GET", "POST", "PATCH", "OPTIONS"} or not isinstance(path, str) or not SAFE_PATH.fullmatch(path):
+            if method not in {"GET", "POST", "PUT", "PATCH", "OPTIONS"} or not isinstance(path, str) or not SAFE_PATH.fullmatch(path):
                 continue
             if not isinstance(status, int):
                 continue
@@ -667,7 +669,7 @@ def test_summary(source: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, type=Path, help="private runner evidence directory")
-    parser.add_argument("--phase", choices=("phase1c", "phase2", "phase2b", "phase2c"), default="phase1c", help="sanitized output phase")
+    parser.add_argument("--phase", choices=("phase1c", "phase2", "phase2b", "phase2c", "phase3"), default="phase1c", help="sanitized output phase")
     parser.add_argument("--output", type=Path, default=None, help="sanitized bundle directory")
     args = parser.parse_args()
     source = args.source.resolve()
@@ -779,12 +781,15 @@ def main() -> int:
         ),
     })
     print(f"Sanitized evidence written: {output}")
-    if args.phase == "phase2c":
+    if args.phase in {"phase2c", "phase3"}:
         prior = read_json(DEFAULT_OUTPUT / "phase2b/integration-results.json")
         expected = {row["scenario"] for row in prior["scenarios"]}
         if len(expected) != 13:
             raise ValueError("Historical regression inventory changed")
         expected.add("Phase 2C persisted recommendations manual assessment and policy isolation")
+        if args.phase == "phase3":
+            expected.update({"Phase 3 simultaneous audit intake serial claims and stale queue recovery",
+                             "Phase 3 qualification history profile isolation and durable batches"})
         if output.name == "extended":
             expected.add("Phase 1C live Overture pilot queries persists deduplicates and survives API worker restart")
         executed = [row["scenario"] for row in results["scenarios"]]
@@ -810,7 +815,8 @@ def main() -> int:
             "provider_pilot":bool(pilot), "commercial_review":False,
         }
         write_json(output/"test-inventory.json", inventory)
-        if (len(expected) != len(executed) or set(executed) != expected or len(copied) != len(SCREENSHOTS)
+        required_screens = len(SCREENSHOTS) if args.phase == "phase3" else len(SCREENSHOTS)-2
+        if (len(expected) != len(executed) or set(executed) != expected or len(copied) != required_screens
                 or "UNVERIFIED" in test_summary(source) or not backend_count or len(tests) != int(backend_count[1])
                 or len(tests) < 65 or inventory["backend_skipped"] or not frontend_count
                 or int(frontend_count[1]) < 18 or frontend_count[1] != frontend_count[2]

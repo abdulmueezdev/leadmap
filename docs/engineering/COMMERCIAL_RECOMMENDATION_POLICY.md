@@ -15,3 +15,7 @@ An emitted recommendation carries an observation, service, reason, confidence, l
 | Website maintenance | A verified homepage reached over HTTP supports reviewing the published URL and redirect. HTTPS availability at other addresses remains unknown. |
 
 Potential opportunities describe the question to verify. Minor improvements describe local technical work. Insufficient evidence and not applicable are recorded as dispositions in the evaluation and omitted from the suggestion list. Rendered behavior, field performance, contact deliverability and whether a form completes require separate evidence. The system makes no revenue, demand or purchasing-intent claims.
+
+## Qualification handoff
+
+Phase 3 reads scoped evidence and recommendations as separate inputs. Existing customer capability suppresses duplication, and direct material evidence for a specific service may survive an otherwise partial audit. Recommendation classification is preserved. A numerical priority requires the qualification eligibility gate. Review outcomes stay attached to the owner and originating evidence. See [qualification scoring](SCORING_MODEL_REFERENCE.md).

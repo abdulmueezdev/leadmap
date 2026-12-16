@@ -1,0 +1,78 @@
+{
+  "baseline": {
+    "commit": "fbcb36fdf645124a88a3f58f906d53fa4be17269",
+    "receipt": "baseline/exact-command.txt",
+    "exit_code": 0
+  },
+  "regression_attempts": [
+    {
+      "command": "LEADMAP_PGPORT=58640 LEADMAP_REDISPORT=58641 LEADMAP_APIPORT=58642 LEADMAP_FRONTEND_PORT=58643 LEADMAP_AUTHPORT=58644 ./scripts/verify_local.sh",
+      "exit_code": 1,
+      "notes": "API test assumed the fixture supplied a country. The browser selector did not submit the profile form."
+    },
+    {
+      "command": "LEADMAP_PGPORT=58670 LEADMAP_REDISPORT=58671 LEADMAP_APIPORT=58672 LEADMAP_FRONTEND_PORT=58673 LEADMAP_AUTHPORT=58674 ./scripts/verify_local.sh",
+      "exit_code": 1,
+      "notes": "Profile and batch integration passed. A scan redelivery stalled after receipt; the browser saved the profile but did not invoke the later snapshot button."
+    },
+    {
+      "command": "LEADMAP_PGPORT=53230 LEADMAP_REDISPORT=53231 LEADMAP_APIPORT=53232 LEADMAP_FRONTEND_PORT=53233 LEADMAP_AUTHPORT=53234 ./scripts/verify_local.sh",
+      "exit_code": 1,
+      "notes": "Worker interruption and browser scenarios passed. The follow-up audit submission was rejected. This attempt did not capture the HTTP error status."
+    },
+    {
+      "command": "LEADMAP_PGPORT=53240 LEADMAP_REDISPORT=53241 LEADMAP_APIPORT=53242 LEADMAP_FRONTEND_PORT=53243 LEADMAP_AUTHPORT=53244 ./scripts/verify_local.sh",
+      "exit_code": 1,
+      "notes": "The serial-intake test found that discovery had replaced a user-corrected website, causing a 409 on the follow-up audit attempt."
+    }
+  ],
+  "final_regression": {
+    "command": "LEADMAP_PGPORT=53270 LEADMAP_REDISPORT=53271 LEADMAP_APIPORT=53272 LEADMAP_FRONTEND_PORT=53273 LEADMAP_AUTHPORT=53274 ./scripts/verify_local.sh",
+    "receipt": "regression/runner-result.txt"
+  },
+  "provider": [
+    {
+      "command": "LEADMAP_PGPORT=58660 LEADMAP_REDISPORT=58661 LEADMAP_APIPORT=58662 LEADMAP_FRONTEND_PORT=58663 LEADMAP_AUTHPORT=58664 ./scripts/run_provider_smoke.sh",
+      "receipt": "provider/initial-smoke.json",
+      "exit_code": 0
+    },
+    {
+      "command": "LEADMAP_PGPORT=53250 LEADMAP_REDISPORT=53251 LEADMAP_APIPORT=53252 LEADMAP_FRONTEND_PORT=53253 LEADMAP_AUTHPORT=53254 ./scripts/run_provider_smoke.sh",
+      "receipt": "provider/result.json",
+      "exit_code": 1
+    }
+  ],
+  "commercial": [
+    {
+      "command": "LEADMAP_PGPORT=58650 LEADMAP_REDISPORT=58651 LEADMAP_APIPORT=58652 LEADMAP_FRONTEND_PORT=58653 LEADMAP_AUTHPORT=58654 ./scripts/run_commercial_validation.sh",
+      "receipt": "commercial/result.json",
+      "exit_code": 1,
+      "notes": "Overlap reproduction with two terminal jobs and a third stalled before committed start."
+    },
+    {
+      "command": "LEADMAP_PGPORT=58680 LEADMAP_REDISPORT=58681 LEADMAP_APIPORT=58682 LEADMAP_FRONTEND_PORT=58683 LEADMAP_AUTHPORT=58684 ./scripts/run_commercial_validation.sh",
+      "receipt": "commercial_serial/result.json",
+      "exit_code": 0
+    }
+  ],
+  "populated_upgrade": {
+    "command": "backend/.venv311/bin/python scripts/recheck_qualification_upgrade.py \"${TMPDIR}/leadmap-verify.2170aO\"",
+    "receipt": "populated-upgrade.json",
+    "exit_code": 0
+  },
+  "static_comparison": {
+    "command": "DATABASE_URL=postgresql://localhost/unused PYTHONPATH=backend backend/.venv311/bin/python scripts/evaluate_live_analyzer_accuracy.py --phase3",
+    "receipt": "static-accuracy.json",
+    "exit_code": 0
+  },
+  "commercial_comparison": {
+    "command": "backend/.venv311/bin/python scripts/evaluate_qualification.py",
+    "receipt": "commercial-accuracy.json",
+    "exit_code": 0
+  },
+  "verified_regression_before_detail_evidence": {
+    "command": "LEADMAP_PGPORT=53260 LEADMAP_REDISPORT=53261 LEADMAP_APIPORT=53262 LEADMAP_FRONTEND_PORT=53263 LEADMAP_AUTHPORT=53264 ./scripts/verify_local.sh",
+    "receipt": "regression/runner-result.txt",
+    "exit_code": 0
+  }
+}

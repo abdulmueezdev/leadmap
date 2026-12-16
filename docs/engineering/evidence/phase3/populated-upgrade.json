@@ -1,0 +1,35 @@
+{
+  "after": "64e052a19c3b",
+  "alembic_drift_exit": 0,
+  "before": "72c6d40e3ab1",
+  "exit_code": 0,
+  "historical_tables": {
+    "lead_scores": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "website_audit_pages": {
+      "rows": 36,
+      "sha256": "589f1a1b97ad50bc187e457610f66fd520ff98f4ce0c80946e6f4f4174d67cb3"
+    },
+    "website_audits": {
+      "rows": 12,
+      "sha256": "9782a08ff2c70cccffe997b5872a7e10cc502591f2e3cbeba6b52dfa0f551495"
+    },
+    "website_contacts": {
+      "rows": 50,
+      "sha256": "4f9b0c4e8d2c7449995fa09516a3c2b627aed2b38769eeddb164838b4f4210ee"
+    },
+    "website_findings": {
+      "rows": 427,
+      "sha256": "b3c52e7f59b03c09f7c6a1ed4cbb67913cc459367df6e62e3409832ea34e971a"
+    },
+    "website_recommendations": {
+      "rows": 10,
+      "sha256": "31d135c3b2f9a477f43ed699b52a26fac2385ce7ef13c0e43f5f8bfaeb2ae952"
+    }
+  },
+  "preserved": true,
+  "qualification_forced_rls_tables": 4,
+  "source": "stopped Phase 2C pinned audit pilot copied to a private Unix-socket runtime"
+}

@@ -4,7 +4,8 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 MODE="${1:-regression}"
-EVIDENCE_PHASE=phase2c
+EVIDENCE_PHASE=phase3
+export LEADMAP_EVIDENCE_PHASE="$EVIDENCE_PHASE"
 EVIDENCE_OUTPUT="$ROOT/docs/engineering/evidence/$EVIDENCE_PHASE/$MODE"
 unset LEADMAP_REAL_OVERTURE_PILOT LEADMAP_REAL_WEBSITE_PILOT
 export OVERTURE_ENABLED=true OVERTURE_RELEASE=2026-11-18.0
@@ -13,6 +14,7 @@ case "$MODE" in
   regression) VERIFY_COMMAND="./scripts/verify_local.sh"; export OVERTURE_QUERY_TIMEOUT_SECONDS=45 SCAN_TIMEOUT_SECONDS=120 ;;
   provider) VERIFY_COMMAND="./scripts/run_provider_smoke.sh" ;;
   pinned) VERIFY_COMMAND="./scripts/run_pinned_audits.sh"; export OVERTURE_ENABLED=false ;;
+  commercial_serial) VERIFY_COMMAND="./scripts/run_commercial_validation.sh"; export OVERTURE_ENABLED=false ;;
   extended) VERIFY_COMMAND="./scripts/run_real_overture_pilot.sh"; export LEADMAP_REAL_OVERTURE_PILOT=1 ;;
   *) printf 'FAIL | Unknown verification mode.\n' >&2; exit 1 ;;
 esac
@@ -62,7 +64,7 @@ if [[ "$MODE" == regression || "$MODE" == extended ]]; then command -v node >/de
 [[ "$("$VENV_PYTHON" -c 'import duckdb; print(duckdb.__version__)')" == "2.0.1" ]] || die "Install the pinned backend/requirements.txt DuckDB dependency (2.0.1)."
 
 CHROME="${PUPPETEER_EXECUTABLE_PATH:-$ROOT/.toolchains/puppeteer/chrome/mac_arm-150.0.7871.24/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing}"
-[[ "$MODE" == provider || "$MODE" == pinned || -x "$CHROME" ]] || die "Install Chrome for Testing with npx puppeteer browsers install chrome."
+[[ "$MODE" == provider || "$MODE" == pinned || "$MODE" == commercial_serial || -x "$CHROME" ]] || die "Install Chrome for Testing with npx puppeteer browsers install chrome."
 RUNTIME="$(mktemp -d "${TMPDIR:-/private/tmp}/leadmap-verify.XXXXXX")"
 chmod 700 "$RUNTIME"
 mkdir -m 700 "$RUNTIME/pgsocket" "$RUNTIME/redis-data" "$RUNTIME/evidence"
@@ -127,15 +129,19 @@ printf 'RUN | fresh PostgreSQL migrations\n'
 (cd "$ROOT/backend" && DATABASE_URL="$MIGRATOR_URL" "$VENV_PYTHON" -m alembic -c alembic.ini upgrade head) >"$EVIDENCE/migration-fresh.log" 2>&1
 (cd "$ROOT/backend" && DATABASE_URL="$MIGRATOR_URL" "$VENV_PYTHON" -m alembic -c alembic.ini check) >"$EVIDENCE/alembic-check-fresh.log" 2>&1
 apply_grants leadmap_e2e
-printf 'PASS | fresh migration head=72c6d40e3ab1 drift=none\n'
+printf 'PASS | fresh migration head=64e052a19c3b drift=none\n'
 
 record_pass fresh_migrations
-if [[ "$MODE" == provider || "$MODE" == pinned ]]; then
+if [[ "$MODE" == provider || "$MODE" == pinned || "$MODE" == commercial_serial ]]; then
   export DATABASE_URL="$LEADMAP_APP_DATABASE_URL" PYTHONPATH="$ROOT/backend"
   mkdir -m 700 "$RUNTIME/task-tmp"
   export TMPDIR="$RUNTIME/task-tmp"
   printf 'RUN | isolated live %s pilot\n' "$MODE"
-  "$VENV_PYTHON" "$ROOT/backend/tests/live_pilot.py" "$MODE"
+  if [[ "$MODE" == commercial_serial ]]; then
+    "$VENV_PYTHON" "$ROOT/backend/tests/live_qualification_pilot.py"
+  else
+    "$VENV_PYTHON" "$ROOT/backend/tests/live_pilot.py" "$MODE"
+  fi
   exit 0
 fi
 
@@ -147,8 +153,8 @@ printf 'RUN | previous-revision upgrade\n'
 apply_grants leadmap_upgrade
 UPGRADE_INSPECTION="$("$PG_BIN/psql" "host=$RUNTIME/pgsocket port=$PGPORT dbname=leadmap_upgrade user=postgres" -Atc "SELECT (SELECT version_num FROM alembic_version)||'|'||(SELECT status FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT places_fetched FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT max_results FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT mock_data_mode FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT count(*) FROM users)||'|'||(SELECT count(*) FROM places)||'|'||(SELECT count(*) FROM lead_scores)||'|'||(SELECT website_status FROM places WHERE id='10000000-0000-4000-8000-000000000005');")"
 printf '%s\n' "$UPGRADE_INSPECTION" >"$EVIDENCE/upgrade-inspection.txt"
-[[ "$UPGRADE_INSPECTION" == "72c6d40e3ab1|gathering|1|20|false|1|1|1|unknown" ]] || die "Synthetic records did not survive the full schema upgrade."
-printf 'PASS | upgrade base=8cf9868b468c head=72c6d40e3ab1 legacy_rows=preserved\n'
+[[ "$UPGRADE_INSPECTION" == "64e052a19c3b|gathering|1|20|false|1|1|1|unknown" ]] || die "Synthetic records did not survive the full schema upgrade."
+printf 'PASS | upgrade base=8cf9868b468c head=64e052a19c3b legacy_rows=preserved\n'
 
 record_pass upgrade_migrations
 printf 'RUN | duplicate legacy guard\n'

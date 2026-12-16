@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Activity, ExternalLink, Globe2, History, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
 import Button from './ui/Button';
 import Input from './ui/Input';
@@ -32,7 +33,7 @@ const statusText = {
 
 const retryableErrors = new Set([
   'dns_failure', 'request_timeout', 'connection_failure', 'tls_handshake_failure',
-  'server_error', 'rate_limited', 'inspection_capacity',
+  'server_error', 'rate_limited', 'inspection_capacity', 'worker_queue_timeout', 'worker_timeout', 'audit_dispatch_failed', 'worker_start_timeout',
 ]);
 
 const failureMessage = (audit) => {
@@ -159,6 +160,7 @@ const websiteKey = (url) => {
 };
 
 const WebsiteAuditPanel = ({ lead }) => {
+  const queryClient = useQueryClient();
   const [websiteUrl, setWebsiteUrl] = useState(lead.website || '');
   const [selectedAuditId, setSelectedAuditId] = useState(null);
   const [notice, setNotice] = useState('');
@@ -170,6 +172,11 @@ const WebsiteAuditPanel = ({ lead }) => {
   const auditQuery = useWebsiteAuditDetail(displayAuditId);
   const audit = auditQuery.data;
   const previousCandidate = audit && websiteKey(audit.website_url) !== websiteKey(lead.website);
+  useEffect(() => {
+    if (['completed', 'partial', 'failed', 'cancelled'].includes(audit?.status)) {
+      queryClient.invalidateQueries({ queryKey: ['qualification'] });
+    }
+  }, [audit?.id, audit?.status, queryClient]);
   const associate = useAssociateWebsite(lead.id);
   const startAudit = useStartWebsiteAudit(lead.id);
   const cancelAudit = useCancelWebsiteAudit(lead.id);

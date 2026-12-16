@@ -11,7 +11,7 @@ celery_app = Celery(
     "leadmap_tasks",
     broker=redis_url,
     backend=redis_url,
-    include=["app.tasks.scan_task", "app.tasks.import_task", "app.tasks.website_audit_task"]
+    include=["app.tasks.scan_task", "app.tasks.import_task", "app.tasks.website_audit_task", "app.tasks.qualification_task"]
 )
 
 # Optional configuration, see the application user guide.

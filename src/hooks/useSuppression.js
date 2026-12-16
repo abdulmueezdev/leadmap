@@ -24,6 +24,7 @@ export const useUnsuppressLead = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['suppression'] });
       queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['qualification'] });
     },
   });
 };
@@ -35,6 +36,7 @@ export const useClearAllSuppressions = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['suppression'] });
       queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['qualification'] });
     },
   });
 };
@@ -48,6 +50,7 @@ export const useSuppressLead = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['qualification'] });
       queryClient.invalidateQueries({ queryKey: ['suppression'] });
     },
   });

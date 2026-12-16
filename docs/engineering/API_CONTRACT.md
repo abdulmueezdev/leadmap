@@ -105,3 +105,19 @@ The application sends the verified subject UUID through owner-scoped queries; fo
 ### Phase 2C recommendation records
 
 An audit includes the analyzer version and profile. Each recommendation includes `classification`, `observation`, `evidence_confidence`, `evidence_finding_ids`, `rationale`, `inspection_limitations`, `human_verification_required` and optional `assessment`. Older recommendations may omit Phase 2C classifications. Assessment contains state, reason and reviewed UTC timestamp. The operation preserves the original findings and automated classification.
+
+## Phase 3 qualification API
+
+All routes require tenant authentication. Qualification profiles are distinct from legacy rule sets. Responses use the existing data envelope.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET / POST | `/v1/qualification/profiles` | Enumerate profiles and presets or create an owned profile. |
+| PUT | `/v1/qualification/profiles/{profile_id}` | Validate and revise target attributes, exclusions, offered services, evidence threshold, preferred channels and weights. |
+| GET / POST | `/v1/qualification/profiles/{profile_id}/leads/{place_id}` | GET returns current preview plus history. POST persists a current result or returns the existing identical snapshot. |
+| GET | `/v1/qualification/profiles/{profile_id}/queue` | Current qualification of the latest 100 allowed records. Optional `service` and `status` filters apply before sorting this bounded window by eligible priority. |
+| POST | `/v1/qualification/results/{result_id}/services/{service}/reviews` | Append state `confirmed`, `dismissed` or `research`, a reason and optional supporting observation. An outdated snapshot returns 409. |
+| POST | `/v1/qualification/profiles/{profile_id}/batches` | Submit up to 20 lead IDs with a stable request UUID. Reuse of the UUID and same inputs returns the existing batch. A different payload returns 409. |
+| GET / POST | `/v1/qualification/batches/{id}` / `/v1/qualification/batches/{id}/cancel` | Read durable per-lead progress or request cooperative cancellation. |
+
+Audit readback also includes dispatched, received, started, heartbeat and completion timestamps. An additional website audit receives 429 while the serial admission slot is reserved. `worker_queue_timeout`, `worker_start_timeout` and `audit_dispatch_failed` are retryable audit dispositions. An unused dimension has a null value and an availability status.

@@ -100,3 +100,9 @@ Run the isolated checks independently from the repository root. Use the toolchai
 | D · Static observation comparison | `DATABASE_URL=postgresql://localhost/unused PYTHONPATH=backend backend/.venv311/bin/python scripts/evaluate_live_analyzer_accuracy.py --phase2c` |
 
 Install DuckDB's matching `httpfs` extension before running the provider check. See [Overture provider setup](docs/engineering/OVERTURE_PROVIDER.md).
+
+### Phase 3 qualification
+
+Open the qualification queue from Leads and create an ideal customer profile. Lead Detail shows the current service-specific qualification, associated findings, human review and immutable calculation history. Save selected qualifications from existing evidence in a bounded serial batch.
+
+Run `./scripts/verify_local.sh` for deterministic database, worker, API and browser verification. Run `./scripts/run_provider_smoke.sh` and `./scripts/run_commercial_validation.sh` independently for a provider smoke and pinned licensed commercial study. The [Phase 3 report](docs/engineering/PHASE_3_REPORT.md) records evaluated gates; the [scoring reference](docs/engineering/SCORING_MODEL_REFERENCE.md) documents the formula.

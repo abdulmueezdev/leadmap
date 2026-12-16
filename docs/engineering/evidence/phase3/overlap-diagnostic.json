@@ -1,0 +1,30 @@
+{
+  "run": "LEADMAP_PGPORT=58650 LEADMAP_REDISPORT=58651 LEADMAP_APIPORT=58652 LEADMAP_FRONTEND_PORT=58653 LEADMAP_AUTHPORT=58654 ./scripts/run_commercial_validation.sh",
+  "status": "reproduced",
+  "chronology": [
+    "Two deliveries were received immediately.",
+    "The consumer received a third delivery after the first completion.",
+    "Two jobs recorded committed start and terminal state. One remained pending without a start."
+  ],
+  "thread_sample": {
+    "active_worker_thread": [
+      "Celery apply_target",
+      "website audit task",
+      "asyncio.run",
+      "KqueueSelector.select"
+    ],
+    "other_worker_thread": "idle in ThreadPoolExecutor",
+    "consumer": "idle in Kombu poll"
+  },
+  "postgres_sample": {
+    "completed": 1,
+    "partial": 1,
+    "pending": 1,
+    "started": 2,
+    "lock_waits_seen": 0,
+    "idle_client_connections": 4,
+    "idle_in_transaction_client_connections": 1
+  },
+  "conclusion": "The received job was stalled in the worker event loop before committing its start. The captured stacks do not identify the awaited coroutine or the underlying I/O event. No SQL lock wait was present at sampling.",
+  "containment": "One outstanding job per runtime, DB execution claim plus attempt fencing, bounded async database transport and a claim-inclusive deadline."
+}

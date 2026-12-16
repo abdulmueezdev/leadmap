@@ -253,6 +253,39 @@ try {
   await waitForText(page, 'Confirmed the missing document title in the fixture.');
   await waitForText(page, 'Evidence-supported opportunity');
   await (await page.$(seo)).screenshot({path: path.join(screenshotDir, '05i-human-assessment.png')});
+  stage = 'phase3_qualification';
+  const qualification = 'section[aria-label="Lead qualification"]';
+  await page.locator(qualification + ' button').filter((node) => node.textContent.trim() === 'NEW PROFILE').click();
+  await page.select('select[aria-label="Profile preset"]', 'Technical SEO specialist');
+  await page.waitForFunction(() => {
+    const form = document.querySelector('form[aria-label="Qualification profile editor"]');
+    return form?.querySelector('input[aria-label="Profile name"]')?.value === 'Technical SEO specialist'
+      && !form?.querySelector('button[type="submit"]')?.disabled;
+  });
+  stage = 'phase3_profile_submit';
+  const profilePost = page.waitForResponse((response) => new URL(response.url()).pathname === '/v1/qualification/profiles'
+    && response.request().method() === 'POST');
+  await page.$eval('form[aria-label="Qualification profile editor"]', (form) => form.requestSubmit());
+  check((await profilePost).status() === 201, 'profile_create_failed');
+  stage = 'phase3_qualification_snapshot';
+  await waitForText(page, 'qualified · Priority', 15000);
+  await page.locator(qualification + ' button[aria-label="Save current qualification"]').click();
+  await waitForText(page, 'Qualification history (1)', 15000);
+  await page.locator(qualification + ' summary[data-testid="qualification-findings"]').click();
+  await page.waitForSelector(qualification + ' details[open] a', { visible: true });
+  await (await page.$(qualification)).screenshot({path: path.join(screenshotDir, '05k-qualified-lead.png')});
+  stage = 'phase3_qualification_queue';
+  await page.goto(frontend + '/leads', { waitUntil: 'networkidle2' });
+  await page.locator('button[aria-label="Toggle qualification queue"]').click();
+  await page.waitForSelector('section[aria-label="Qualification queue"] table', { visible: true });
+  await (await page.$('section[aria-label="Qualification queue"]')).screenshot({path: path.join(screenshotDir, '05l-qualification-queue.png')});
+  await page.goBack({waitUntil:'networkidle2'});
+  await waitForText(page, 'qualified · Priority', 15000);
+  stage = 'phase3_owner_review';
+  await page.locator(qualification + ' input[aria-label="Qualification review reason"]').fill('Check the customer-facing page title with the business.');
+  await page.locator(qualification + ' button[aria-label="Save qualification assessment"]').click();
+  await waitForText(page, 'Owner assessment · research', 15000);
+  console.log('PASS | browser profile, qualification evidence, saved history, owner review and priority queue');
   console.log('PASS | browser candidate association completed static audit evidence contacts and findings');
 
   stage = 'robots_restriction_error_experience';

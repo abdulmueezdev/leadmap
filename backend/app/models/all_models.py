@@ -191,6 +191,10 @@ class WebsiteAudit(Base):
     progress_current = Column(Integer, nullable=False, default=0, server_default="0")
     progress_total = Column(Integer, nullable=False, default=0, server_default="0")
     task_id = Column(String, nullable=True)
+    dispatched_at = Column(DateTime, nullable=True)
+    received_at = Column(DateTime, nullable=True)
+    heartbeat_at = Column(DateTime, nullable=True)
+    attempt_id = Column(UUID(as_uuid=True), nullable=True)
     website_url = Column(String, nullable=True)
     website_source = Column(String, nullable=True)
     identity_status = Column(String, nullable=False, default="candidate_uncertain", server_default="candidate_uncertain")
@@ -476,3 +480,83 @@ class AuditLog(Base):
     action = Column(String, nullable=False)
     details = Column(JSONB, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class QualificationProfile(Base):
+    __tablename__ = "qualification_profiles"
+    __table_args__ = (UniqueConstraint("id", "user_id", name="uq_qualification_profiles_tenant"),)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(120), nullable=False)
+    config = Column(JSONB, nullable=False)
+    revision = Column(Integer, nullable=False, default=1)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class QualificationResult(Base):
+    __tablename__ = "qualification_results"
+    __table_args__ = (
+        ForeignKeyConstraint(["profile_id", "user_id"], ["qualification_profiles.id", "qualification_profiles.user_id"],
+                             ondelete="CASCADE", name="fk_qualification_results_profile"),
+        UniqueConstraint("id", "user_id", name="uq_qualification_results_tenant"),
+        UniqueConstraint("user_id", "profile_id", "place_id", "input_digest", name="uq_qualification_result_input"),
+        CheckConstraint("priority BETWEEN 0 AND 100 AND status = 'qualified' OR priority IS NULL",
+                        name="ck_qualification_priority_eligible"),
+        Index("ix_qualification_profile_place_history", "user_id", "profile_id", "place_id", "calculated_at"),
+    )
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    profile_id = Column(UUID(as_uuid=True), nullable=False)
+    place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), nullable=False)
+    # Historical reference remains printable if normal audit retention prunes the source.
+    audit_id = Column(UUID(as_uuid=True), nullable=True)
+    model_version = Column(String(30), nullable=False)
+    profile_revision = Column(Integer, nullable=False)
+    input_digest = Column(String(64), nullable=False)
+    status = Column(String(30), nullable=False)
+    priority = Column(Integer, nullable=True)
+    result = Column(JSONB, nullable=False)
+    calculated_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    expires_at = Column(DateTime, nullable=True)
+
+
+class QualificationReview(Base):
+    __tablename__ = "qualification_reviews"
+    __table_args__ = (
+        ForeignKeyConstraint(["result_id", "user_id"], ["qualification_results.id", "qualification_results.user_id"],
+                             ondelete="CASCADE", name="fk_qualification_reviews_result"),
+        CheckConstraint("state IN ('confirmed', 'dismissed', 'research')", name="ck_qualification_review_state"),
+        Index("ix_qualification_review_lookup", "user_id", "result_id", "created_at"),
+    )
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    result_id = Column(UUID(as_uuid=True), nullable=False)
+    service = Column(String(80), nullable=False)
+    state = Column(String(20), nullable=False)
+    reason = Column(String(500), nullable=False)
+    observation = Column(String(500), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class QualificationBatch(Base):
+    __tablename__ = "qualification_batches"
+    __table_args__ = (
+        ForeignKeyConstraint(["profile_id", "user_id"], ["qualification_profiles.id", "qualification_profiles.user_id"],
+                             ondelete="CASCADE", name="fk_qualification_batches_profile"),
+        UniqueConstraint("user_id", "request_key", name="uq_qualification_batch_request"),
+        CheckConstraint("status IN ('pending', 'running', 'completed', 'failed', 'cancelled')",
+                        name="ck_qualification_batch_status"),
+    )
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    profile_id = Column(UUID(as_uuid=True), nullable=False)
+    profile_revision = Column(Integer, nullable=False)
+    request_key = Column(UUID(as_uuid=True), nullable=False)
+    place_ids = Column(JSONB, nullable=False)
+    items = Column(JSONB, nullable=False, default=list)
+    status = Column(String(20), nullable=False, default="pending")
+    cancel_requested = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    started_at = Column(DateTime, nullable=True)
+    completed_at = Column(DateTime, nullable=True)
+    error_code = Column(String(50), nullable=True)

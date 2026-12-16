@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -21,6 +21,7 @@ from app.services.data_policy import can_analyze
 from app.services.website_intelligence.queue import reserve_audit, release_audit
 from app.services.website_intelligence.safety import WebsiteInspectionError, normalize_http_url
 from app.tasks.website_audit_task import run_website_audit
+from app.tasks.audit_lifecycle import broker_receipt, queue_deadline
 
 logger = structlog.get_logger("api.website_intelligence")
 router = APIRouter()
@@ -61,7 +62,10 @@ def _audit_summary(audit: WebsiteAudit, *, finding_count: int | None = None) -> 
         "previous_audit_id": str(audit.previous_audit_id) if audit.previous_audit_id else None,
         "finding_count": finding_count,
         "created_at": audit.created_at.isoformat() if audit.created_at else None,
+        "dispatched_at": audit.dispatched_at.isoformat() if audit.dispatched_at else None,
+        "received_at": audit.received_at.isoformat() if audit.received_at else None,
         "started_at": audit.started_at.isoformat() if audit.started_at else None,
+        "heartbeat_at": audit.heartbeat_at.isoformat() if audit.heartbeat_at else None,
         "completed_at": audit.completed_at.isoformat() if audit.completed_at else None,
     }
 
@@ -91,26 +95,26 @@ def _finding_payload(finding) -> dict:
 async def _expire_stale_audits(db: AsyncSession, user_id: UUID) -> None:
     now = datetime.utcnow()
     running_cutoff = now - timedelta(seconds=settings.WEBSITE_AUDIT_TIMEOUT_SECONDS * 3)
-    pending_cutoff = now - timedelta(seconds=settings.WEBSITE_AUDIT_TIMEOUT_SECONDS * (settings.WEBSITE_AUDIT_MAX_QUEUED + 2))
-    await db.execute(
-        update(WebsiteAudit)
-        .where(
-            WebsiteAudit.user_id == user_id,
-            WebsiteAudit.status == "running",
-            WebsiteAudit.started_at < running_cutoff,
+    pending_cutoff = now - (queue_deadline(now) - now)
+    stale = (await db.scalars(select(WebsiteAudit).where(
+        WebsiteAudit.user_id == user_id,
+        ((WebsiteAudit.status == "running") & (func.coalesce(WebsiteAudit.heartbeat_at, WebsiteAudit.started_at) < running_cutoff))
+        | ((WebsiteAudit.status == "pending") & (WebsiteAudit.created_at < pending_cutoff)),
+    ).with_for_update(skip_locked=True))).all()
+    for audit in stale:
+        audit.received_at = audit.received_at or await broker_receipt(audit.task_id)
+        audit.error_code = None if audit.cancel_requested else (
+            "worker_queue_timeout" if audit.status == "pending" else "worker_timeout"
         )
-        .values(status="failed", error_code="worker_timeout", completed_at=now)
-    )
-    await db.execute(
-        update(WebsiteAudit)
-        .where(
-            WebsiteAudit.user_id == user_id,
-            WebsiteAudit.status == "pending",
-            WebsiteAudit.created_at < pending_cutoff,
-        )
-        .values(status="failed", error_code="worker_queue_timeout", completed_at=now)
-    )
+        audit.status = "cancelled" if audit.cancel_requested else "failed"
+        audit.completed_at = now
+        audit.analyzer_status = {**audit.analyzer_status, "pipeline_stage": audit.status}
     await db.commit()
+    for audit in stale:
+        try:
+            await release_audit(str(audit.id))
+        except Exception:
+            logger.warning("website_audit_stale_cleanup_failed")
 
 
 async def _prune_history(db: AsyncSession, user_id: UUID, place_id: UUID) -> None:
@@ -263,6 +267,7 @@ async def create_website_audit(
         place_id=place_id,
         previous_audit_id=previous,
         status="pending",
+        task_id=str(uuid4()),
         website_url=website_url,
         website_source=place.website_source or "provider",
         identity_status="candidate_uncertain",
@@ -273,19 +278,25 @@ async def create_website_audit(
     db.add(audit)
     try:
         await db.commit()
-        task = await asyncio.to_thread(
+        await asyncio.to_thread(
             run_website_audit.apply_async,
             args=[str(audit.id), str(user_id)],
-            queue="website_audits",
+            queue="website_audits", task_id=audit.task_id, retry=False,
         )
-        audit.task_id = task.id
+        audit.dispatched_at = datetime.utcnow()
         await db.commit()
     except Exception as exc:
         await db.rollback()
-        try:
-            await release_audit(str(audit_id))
-        except Exception:
-            logger.warning("website_audit_queue_reservation_cleanup_failed", audit_id=str(audit_id))
+        queued = await db.get(WebsiteAudit, audit_id, with_for_update=True)
+        if queued and queued.status == "pending":
+            queued.status, queued.error_code = "failed", "audit_dispatch_failed"
+            queued.completed_at = datetime.utcnow()
+            await db.commit()
+        if not queued or queued.status in TERMINAL:
+            try:
+                await release_audit(str(audit_id))
+            except Exception:
+                logger.warning("website_audit_queue_reservation_cleanup_failed", audit_id=str(audit_id))
         logger.error("website_audit_enqueue_failed", audit_id=str(audit_id), error_type=type(exc).__name__)
         raise HTTPException(status_code=503, detail="Website audit could not be queued") from exc
     await _prune_history(db, user_id, place_id)
@@ -312,8 +323,12 @@ async def get_website_audit(
     )
     if not audit:
         raise HTTPException(status_code=404, detail="Website audit not found")
+    detail = _audit_summary(audit, finding_count=len(audit.findings))
+    if not detail["received_at"] and audit.status == "pending":
+        received = await broker_receipt(audit.task_id)
+        detail["received_at"] = received.isoformat() if received else None
     return {"data": {
-        **_audit_summary(audit, finding_count=len(audit.findings)),
+        **detail,
         "pages": [{
             "ordinal": page.ordinal, "page_role": page.page_role, "page_url": page.page_url,
             "final_url": page.final_url, "outcome": page.outcome, "http_status": page.http_status,

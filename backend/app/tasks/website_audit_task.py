@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 from datetime import datetime, timedelta
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import structlog
 from sqlalchemy import delete, select
@@ -25,25 +25,29 @@ from app.services.data_policy import can_analyze
 from app.services.website_intelligence import ANALYZER_VERSION, audit_versions
 from app.services.website_intelligence.audit import WebsiteAuditCancelled, inspect_website
 from app.services.website_intelligence.analyzers import analyze_inspection_failure
+from app.services.website_intelligence.safety import WebsiteInspectionError, normalize_http_url
 from app.tasks.celery_app import celery_app
+from app.tasks.worker_loop import run_worker
+from app.tasks.audit_lifecycle import audit_lane, broker_receipt, queue_deadline, LOCK_RETRY_SECONDS
 
 logger = structlog.get_logger("leadmap.website_audit_worker")
 TERMINAL_STATUSES = {"completed", "partial", "failed", "cancelled"}
 
 
-async def _cancelled(audit_id: UUID, user_id: UUID) -> bool:
+async def _cancelled(audit_id: UUID, user_id: UUID, attempt_id: UUID) -> bool:
     async with AsyncSessionLocal() as db:
         db.info["rls_user_id"] = str(user_id)
         audit = await db.get(WebsiteAudit, audit_id)
-        return not audit or audit.cancel_requested or audit.status in TERMINAL_STATUSES
+        return not audit or audit.attempt_id != attempt_id or audit.cancel_requested or audit.status in TERMINAL_STATUSES
 
 
-async def _progress(audit_id: UUID, user_id: UUID, current: int, total: int, stage: str | None = None) -> None:
+async def _progress(audit_id: UUID, user_id: UUID, current: int, total: int, attempt_id: UUID, stage: str | None = None) -> None:
     async with AsyncSessionLocal() as db:
         db.info["rls_user_id"] = str(user_id)
         audit = await db.get(WebsiteAudit, audit_id, with_for_update=True)
-        if not audit or audit.status in TERMINAL_STATUSES:
+        if not audit or audit.attempt_id != attempt_id or audit.status in TERMINAL_STATUSES:
             return
+        audit.heartbeat_at = datetime.utcnow()
         audit.progress_current = max(0, min(current, total))
         audit.progress_total = max(0, total)
         if stage:
@@ -51,12 +55,13 @@ async def _progress(audit_id: UUID, user_id: UUID, current: int, total: int, sta
         await db.commit()
 
 
-async def _pipeline_stage(audit_id: UUID, user_id: UUID, stage: str) -> None:
+async def _pipeline_stage(audit_id: UUID, user_id: UUID, stage: str, attempt_id: UUID) -> None:
     async with AsyncSessionLocal() as db:
         db.info["rls_user_id"] = str(user_id)
         audit = await db.get(WebsiteAudit, audit_id, with_for_update=True)
-        if not audit or audit.status in TERMINAL_STATUSES:
+        if not audit or audit.attempt_id != attempt_id or audit.status in TERMINAL_STATUSES:
             return
+        audit.heartbeat_at = datetime.utcnow()
         audit.analyzer_status = {**(audit.analyzer_status or {}), "pipeline_stage": stage}
         await db.commit()
 
@@ -70,11 +75,11 @@ async def _release_queue_reservation(audit_id: UUID) -> None:
         logger.warning("website_audit_reservation_release_failed", audit_id=str(audit_id))
 
 
-async def _finish_cancelled(audit_id: UUID, user_id: UUID) -> None:
+async def _finish_cancelled(audit_id: UUID, user_id: UUID, attempt_id: UUID) -> None:
     async with AsyncSessionLocal() as db:
         db.info["rls_user_id"] = str(user_id)
         audit = await db.get(WebsiteAudit, audit_id, with_for_update=True)
-        if audit and audit.status not in TERMINAL_STATUSES:
+        if audit and audit.attempt_id == attempt_id and audit.status not in TERMINAL_STATUSES:
             audit.status = "cancelled"
             audit.analyzer_status = {**(audit.analyzer_status or {}), "pipeline_stage": "cancelled"}
             audit.completed_at = datetime.utcnow()
@@ -90,10 +95,12 @@ def _finding_key(finding: dict, duplicate_index: int = 0) -> str:
     return f"{code}:{suffix}:{max(0, duplicate_index):04d}"[:160]
 
 
-async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
+async def _run(audit_id_text: str, expected_user_id_text: str, task_id: str | None = None) -> dict:
     audit_id = UUID(audit_id_text)
     user_id = UUID(expected_user_id_text)
     result = None
+    attempt_id = uuid4()
+    owns_run = False
     try:
         async with AsyncSessionLocal() as db:
             db.info["rls_user_id"] = str(user_id)
@@ -104,6 +111,17 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
             )
             if not audit or audit.status in TERMINAL_STATUSES:
                 return {"status": audit.status if audit else "missing"}
+            if task_id and audit.task_id and audit.task_id != task_id:
+                return {"status": "superseded_delivery"}
+            audit.received_at = audit.received_at or await broker_receipt(audit.task_id)
+            if audit.status == "pending" and not audit.cancel_requested and queue_deadline(audit.created_at) <= datetime.utcnow():
+                audit.status, audit.error_code = "failed", "worker_queue_timeout"
+                audit.completed_at = datetime.utcnow()
+                owns_run = True
+                await db.commit()
+                return {"status": "failed", "error_code": "worker_queue_timeout"}
+            owns_run = True
+            audit.attempt_id = attempt_id
             if audit.cancel_requested:
                 audit.status = "cancelled"
                 audit.completed_at = datetime.utcnow()
@@ -136,6 +154,7 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
             }
             audit.status = "running"
             audit.started_at = audit.started_at or datetime.utcnow()
+            audit.heartbeat_at = datetime.utcnow()
             audit.error_code = None
             audit.analyzer_versions = audit_versions()
             audit.analyzer_status = {"browser": "disabled_unisolated", "pipeline_stage": "resolving"}
@@ -151,15 +170,15 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
                 inspect_website(
                     business,
                     audit.website_url,
-                    cancelled=lambda: _cancelled(audit_id, user_id),
-                    progress=lambda current, total: _progress(audit_id, user_id, current, total),
-                    stage_callback=lambda stage: _pipeline_stage(audit_id, user_id, stage),
+                    cancelled=lambda: _cancelled(audit_id, user_id, attempt_id),
+                    progress=lambda current, total: _progress(audit_id, user_id, current, total, attempt_id),
+                    stage_callback=lambda stage: _pipeline_stage(audit_id, user_id, stage, attempt_id),
                     **fixture_options,
                 ),
                 timeout=settings.WEBSITE_AUDIT_TIMEOUT_SECONDS,
             )
         except WebsiteAuditCancelled:
-            await _finish_cancelled(audit_id, user_id)
+            await _finish_cancelled(audit_id, user_id, attempt_id)
             return {"status": "cancelled"}
         except asyncio.TimeoutError:
             failure_metric, failure_finding = analyze_inspection_failure(audit.website_url, "request_timeout")
@@ -211,12 +230,14 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
             ).with_for_update())
             if not audit or audit.status in TERMINAL_STATUSES:
                 return {"status": audit.status if audit else "missing"}
+            if audit.attempt_id != attempt_id:
+                return {"status": "superseded_attempt"}
             if audit.cancel_requested:
                 audit.status = "cancelled"
                 audit.completed_at = datetime.utcnow()
                 await db.commit()
                 return {"status": "cancelled"}
-            place = await db.scalar(select(Place).where(Place.id == audit.place_id, Place.user_id == user_id))
+            place = await db.scalar(select(Place).where(Place.id == audit.place_id, Place.user_id == user_id).with_for_update())
             if not place:
                 audit.status = "failed"
                 audit.error_code = "lead_not_found"
@@ -243,16 +264,19 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
             audit.metrics = result.get("metrics", {})
             audit.progress_current = audit.progress_total
             audit.completed_at = datetime.utcnow()
-            place.website_identity_evidence = {
-                "audit_id": str(audit.id),
-                "evidence": audit.identity_evidence,
-                "confidence": audit.identity_confidence,
-            }
-            place.website_association_status = (
-                "inspection_failed" if result["status"] == "failed"
-                else audit.identity_status
-            )
-            place.website_inspected_at = datetime.utcnow()
+            try:
+                same_candidate = bool(place.website and normalize_http_url(place.website) == audit.website_url)
+            except WebsiteInspectionError:
+                same_candidate = False
+            if same_candidate:
+                place.website_identity_evidence = {
+                    "audit_id": str(audit.id), "evidence": audit.identity_evidence,
+                    "confidence": audit.identity_confidence,
+                }
+                place.website_association_status = (
+                    "inspection_failed" if result["status"] == "failed" else audit.identity_status
+                )
+                place.website_inspected_at = datetime.utcnow()
 
             for page in result.get("pages", []):
                 db.add(WebsiteAuditPage(user_id=user_id, audit_id=audit.id, **page))
@@ -341,7 +365,7 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
                     WebsiteAudit.id == audit_id,
                     WebsiteAudit.user_id == user_id,
                 ).with_for_update())
-                if audit and audit.status not in TERMINAL_STATUSES:
+                if audit and audit.attempt_id == attempt_id and audit.status not in TERMINAL_STATUSES:
                     audit.status = "failed"
                     audit.error_code = failure_code
                     audit.analyzer_status = {
@@ -368,7 +392,54 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
             raise
         return {"status": "failed", "error_code": failure_code}
     finally:
-        await _release_queue_reservation(audit_id)
+        if owns_run:
+            await _release_queue_reservation(audit_id)
+
+
+async def _run_in_lane(audit_id: str, user_id: str, task_id: str):
+    async with audit_lane() as acquired:
+        if not acquired:
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = user_id
+                row = await db.get(WebsiteAudit, UUID(audit_id))
+                if not row or row.status in TERMINAL_STATUSES:
+                    return {"status": row.status if row else "missing"}
+                if queue_deadline(row.created_at) <= datetime.utcnow() and row.status == "pending":
+                    row = await db.get(WebsiteAudit, UUID(audit_id), with_for_update=True, populate_existing=True)
+                    if row.status == "pending":
+                        row.received_at = row.received_at or await broker_receipt(row.task_id)
+                        row.status = "cancelled" if row.cancel_requested else "failed"
+                        row.error_code = None if row.cancel_requested else "worker_queue_timeout"
+                        row.completed_at = datetime.utcnow()
+                        await db.commit()
+                        await _release_queue_reservation(UUID(audit_id))
+                        return {"status": row.status, "error_code": row.error_code}
+            return None
+        return await _run(audit_id, user_id, task_id)
+
+
+async def _worker_deadline(audit_id: str, user_id: str, task_id: str):
+    return await asyncio.wait_for(
+        _run_in_lane(audit_id, user_id, task_id), timeout=settings.WEBSITE_AUDIT_TIMEOUT_SECONDS + 25,
+    )
+
+
+async def _record_worker_deadline(audit_id: str, user_id: str, task_id: str):
+    async with AsyncSessionLocal() as db:
+        db.info["rls_user_id"] = user_id
+        row = await db.get(WebsiteAudit, UUID(audit_id), with_for_update=True)
+        if row and row.status not in TERMINAL_STATUSES and row.task_id == task_id:
+            pending = row.started_at is None
+            row.received_at = row.received_at or await broker_receipt(task_id)
+            row.status = "cancelled" if row.cancel_requested else "failed"
+            row.error_code = None if row.cancel_requested else ("worker_start_timeout" if pending else "worker_timeout")
+            row.completed_at = datetime.utcnow()
+            row.analyzer_status = {**row.analyzer_status, "pipeline_stage":row.status,
+                                   "failure_stage":"claim" if pending else "worker"}
+            await db.commit()
+            await _release_queue_reservation(UUID(audit_id))
+            return {"status":row.status, "error_code":row.error_code}
+    return {"status":"superseded_delivery"}
 
 
 @celery_app.task(
@@ -380,4 +451,16 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
     time_limit=130,
 )
 def run_website_audit(self, audit_id: str, expected_user_id: str) -> dict:
-    return asyncio.run(_run(audit_id, expected_user_id))
+    try:
+        result = run_worker(_worker_deadline(audit_id, expected_user_id, self.request.id))
+    except (TimeoutError, OSError):
+        logger.warning("website_audit_outer_deadline", audit_id=audit_id)
+        try:
+            result = run_worker(asyncio.wait_for(
+                _record_worker_deadline(audit_id, expected_user_id, self.request.id), timeout=12,
+            ))
+        except (TimeoutError, OSError) as exc:
+            raise self.retry(exc=exc, countdown=LOCK_RETRY_SECONDS, max_retries=3)
+    if result is None:
+        raise self.retry(countdown=LOCK_RETRY_SECONDS, max_retries=2000)
+    return result

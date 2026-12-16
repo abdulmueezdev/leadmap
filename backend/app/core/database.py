@@ -22,6 +22,7 @@ if os.environ.get("LEADMAP_ASYNC_DB_NULL_POOL", "false").lower() == "true":
     # connections across those loops; NullPool closes each connection with the
     # loop that created it and is safe for concurrent Celery worker threads.
     engine_options["poolclass"] = NullPool
+    engine_options["connect_args"] = {"timeout": 5, "command_timeout": 15}
 
 engine = create_async_engine(DATABASE_URL, **engine_options)
 

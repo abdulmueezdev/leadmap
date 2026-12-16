@@ -388,8 +388,8 @@ async def _database_catalog_check() -> None:
             policies = await connection.scalar(text(
                 "SELECT count(*) FROM pg_policies WHERE schemaname='public'"
             ))
-            _assert(len(rows) == 21 and all(row[1] and row[2] for row in rows), "rls_catalog_mismatch")
-            _assert(int(policies or 0) == 21, "rls_policy_count_mismatch")
+            _assert(len(rows) == 25 and all(row[1] and row[2] for row in rows), "rls_catalog_mismatch")
+            _assert(int(policies or 0) == 25, "rls_policy_count_mismatch")
             roles = (await connection.execute(text(
                 "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user"
             ))).one()
@@ -401,7 +401,7 @@ async def _database_catalog_check() -> None:
     try:
         async with migration_engine.connect() as connection:
             revision = await connection.scalar(text("SELECT version_num FROM alembic_version"))
-        _assert(revision == "72c6d40e3ab1", "database_revision_mismatch")
+        _assert(revision == "64e052a19c3b", "database_revision_mismatch")
         (EVIDENCE / "database-catalog.txt").write_text(
             f"revision={revision}\napp_role_superuser={str(roles[0]).lower()}\n"
             f"app_role_bypassrls={str(roles[1]).lower()}\nrls_forced_tables={len(rows)}\n"
@@ -883,6 +883,136 @@ async def _run_cases() -> None:
                         replacement["assessment"]["state"] == state, "automated_evidence_changed")
 
         await _case("Phase 2C persisted recommendations manual assessment and policy isolation", recommendation_assessment_case)
+
+        async def audit_lifecycle_case():
+            from app.models.all_models import WebsiteAudit
+            leads = leads_by_user["a"][:3]
+            for row in leads:
+                changed = await client.patch(f"{API_URL}/v1/leads/{row['id']}/website",
+                    json={"website_url":"https://slow.example.test/"}, headers=_headers(USER_A))
+                _assert(changed.status_code == 200, "audit_candidate_rejected")
+            starts = await asyncio.gather(*(client.post(
+                f"{API_URL}/v1/leads/{row['id']}/website-audits", headers=_headers(USER_A)) for row in leads))
+            _assert(sorted(response.status_code for response in starts) == [202,429,429],
+                    "serial_admission_did_not_apply_backpressure")
+            first_index = next(index for index,response in enumerate(starts) if response.status_code == 202)
+            audit_id = starts[first_index].json()["data"]["id"]
+            scan = await _create_scan(client, USER_A, "dentists")
+            scan_result, first = await asyncio.gather(_wait_scan(client, USER_A, scan["id"], timeout=60),
+                                                      _wait_website_audit(client, USER_A, audit_id, timeout=90))
+            _assert(scan_result["status"] == "completed" and first["status"] == "completed",
+                    "discovery_stalled_during_audit")
+            _assert(scan_result["started_at"] < first["completed_at"] and
+                    first["started_at"] < scan_result["completed_at"], "discovery_did_not_overlap_audit")
+            for row in leads:
+                retained = await client.get(f"{API_URL}/v1/leads/{row['id']}", headers=_headers(USER_A))
+                _assert(retained.json()["data"]["website"] == "https://slow.example.test/",
+                        "rediscovery_overwrote_user_website")
+            results = [first]
+            for index,row in enumerate(leads):
+                if index != first_index:
+                    deadline = time.monotonic() + 5
+                    while True:
+                        retry = await client.post(f"{API_URL}/v1/leads/{row['id']}/website-audits", headers=_headers(USER_A))
+                        if retry.status_code != 429 or time.monotonic() >= deadline:
+                            break
+                        await asyncio.sleep(0.1)
+                    _assert(retry.status_code == 202, f"serial_retry_failed:{retry.status_code}")
+                    results.append(await _wait_website_audit(client, USER_A, retry.json()["data"]["id"], timeout=90))
+            _assert(all(row["status"] == "completed" and row["dispatched_at"] and row["received_at"]
+                        and row["heartbeat_at"] and row["started_at"] for row in results), "audit_lifecycle_missing")
+            ordered = sorted(results, key=lambda row:row["started_at"])
+            _assert(all(left["completed_at"] <= right["started_at"] for left,right in zip(ordered, ordered[1:])),
+                    "audit_lane_allowed_overlapping_execution")
+            print("AUDIT_LANE | 3 competing submissions backpressured; serial retries and discovery completed", flush=True)
+            _stop("worker")
+            try:
+                response = await client.post(f"{API_URL}/v1/leads/{leads[0]['id']}/website-audits", headers=_headers(USER_A))
+                _assert(response.status_code == 202, "stale_audit_submit")
+                audit_id = response.json()["data"]["id"]
+                async with AsyncSessionLocal() as db:
+                    db.info["rls_user_id"] = str(USER_A)
+                    audit = await db.get(WebsiteAudit, UUID(audit_id))
+                    await db.execute(text("UPDATE website_audits SET created_at=now()-interval '1 day' WHERE id=:id"),
+                                     {"id":audit.id})
+                    await db.commit()
+                expired = await _wait_website_audit(client, USER_A, audit_id)
+                _assert(expired["status"] == "failed" and expired["error_code"] == "worker_queue_timeout"
+                        and expired["started_at"] is None, "stale_audit_not_terminal")
+            finally:
+                _start_worker()
+                await _wait_worker()
+
+        await _case("Phase 3 simultaneous audit intake serial claims and stale queue recovery", audit_lifecycle_case)
+
+        async def qualification_case():
+            from uuid import uuid4
+            base = f"{API_URL}/v1/qualification"
+            lead = next(row for row in leads_by_user["a"] if row["name"] == "Fixture Dental Office")
+            lead_path = f"{API_URL}/v1/leads/{lead['id']}"
+            patch = await client.patch(lead_path + "/website", headers=_headers(USER_A),
+                                      json={"website_url":"https://review.example.test/"})
+            _assert(patch.status_code == 200, "qualification_candidate")
+            start = await client.post(lead_path + "/website-audits", headers=_headers(USER_A))
+            _assert(start.status_code == 202, "qualification_audit_start")
+            audit = await _wait_website_audit(client, USER_A, start.json()["data"]["id"], timeout=45)
+            _assert(audit["identity_status"] == "verified_official", "qualification_fixture_not_verified")
+            config = {"name":"Fixture technical SEO", "services":["technical_seo"]}
+            created = await client.post(base + "/profiles", headers=_headers(USER_A), json=config)
+            _assert(created.status_code == 201, "qualification_profile_create")
+            profile = created.json()["data"]
+            profile_path = f"{base}/profiles/{profile['id']}"
+            result_path = f"{profile_path}/leads/{lead['id']}"
+            other = await client.get(result_path, headers=_headers(USER_B))
+            _assert(other.status_code == 404, "qualification_cross_tenant_read")
+            saved = await client.post(result_path, headers=_headers(USER_A))
+            _assert(saved.status_code == 200, "qualification_write")
+            result = saved.json()["data"]
+            _assert(result["status"] == "qualified" and result["services"][0]["evidence_ids"], "scoped_seo_not_qualified")
+            duplicate = await client.post(result_path, headers=_headers(USER_A))
+            _assert(duplicate.json()["data"]["id"] == result["id"], "qualification_snapshot_not_idempotent")
+            service_path = f"{base}/results/{result['id']}/services/technical_seo/reviews"
+            denied = await client.post(service_path, headers=_headers(USER_B), json={"state":"dismissed","reason":"Fixture"})
+            _assert(denied.status_code == 404, "qualification_cross_tenant_review")
+            review = await client.post(service_path, headers=_headers(USER_A), json={"state":"dismissed","reason":"Business declined scoped work"})
+            _assert(review.status_code == 201 and review.json()["data"]["qualification"]["status"] == "excluded", "qualification_review_failed")
+            history = (await client.get(result_path, headers=_headers(USER_A))).json()["data"]["history"]
+            _assert(len(history) == 2 and history[1]["id"] == result["id"] and history[1]["status"] == "qualified",
+                    "qualification_history_overwritten")
+            update = await client.put(profile_path, headers=_headers(USER_A), json={**config,"cities":["Toronto"]})
+            _assert(update.status_code == 200 and update.json()["data"]["revision"] == 2, "qualification_profile_revision")
+            changed = (await client.get(result_path, headers=_headers(USER_A))).json()["data"]["current"]
+            _assert(changed["status"] == "outside_target" and changed["priority"]["value"] is None, "stale_priority_after_profile_change")
+
+            payload = {"place_ids":[lead["id"]],"request_key":str(uuid4())}
+            batch = await client.post(profile_path + "/batches", headers=_headers(USER_A), json=payload)
+            _assert(batch.status_code == 202, "batch_submit")
+            batch_id = batch.json()["data"]["id"]
+            batch_path = base + f"/batches/{batch_id}"
+            duplicate = await client.post(profile_path + "/batches", headers=_headers(USER_A), json=payload)
+            _assert(duplicate.json()["data"]["id"] == batch_id, "batch_idempotency")
+            deadline = time.monotonic() + 25
+            state = {}
+            while time.monotonic() < deadline:
+                state = (await client.get(batch_path, headers=_headers(USER_A))).json()["data"]
+                if state["status"] in {"completed","failed","cancelled"}:
+                    break
+                await asyncio.sleep(0.15)
+            _assert(state["status"] == "completed" and state["processed"] == 1 and state["items"][0]["result_id"], "batch_not_persisted")
+            hidden = await client.get(batch_path, headers=_headers(USER_B))
+            _assert(hidden.status_code == 404, "qualification_batch_cross_tenant")
+            _stop("worker")
+            try:
+                queued = await client.post(profile_path + "/batches", headers=_headers(USER_A),
+                                           json={**payload,"request_key":str(uuid4())})
+                queued_id = queued.json()["data"]["id"]
+                cancel = await client.post(base + f"/batches/{queued_id}/cancel", headers=_headers(USER_A))
+                _assert(cancel.json()["data"]["status"] == "cancelled", "qualification_batch_cancel")
+            finally:
+                _start_worker()
+                await _wait_worker()
+
+        await _case("Phase 3 qualification history profile isolation and durable batches", qualification_case)
 
         async def concurrency_and_cancel_case() -> None:
             async def submit(user: UUID, query: str = "dentists") -> dict:
