@@ -42,10 +42,10 @@ Command: `LEADMAP_PGPORT=55582 LEADMAP_REDISPORT=56582 LEADMAP_APIPORT=18182 LEA
 | B18 Frontend workflow | PASS | Browser service-specific discovery and manual research flow passed. |
 | B19 Tenant/security/data policy | PASS | RLS/isolation and provider policy gates passed; restricted Google storage stayed disabled. |
 | B20 Deterministic regression | PASS | Full runner exit 0, 87 backend, 18 frontend, 17 scenarios. |
-| B21 Final GitHub push | PENDING | Commit and final synchronization verification remain. |
+| B21 Final GitHub push | PASS | Implementation commit `f261a9a67dd505c74a024d5445979261d789111d` pushed; remote SHA matched after fetch. The final documentation update is being synchronized. |
 | B22 Documentation/reproducibility | PASS | Required reports, migration and sanitized evidence are present. |
 | B23 Owner-controlled security gates | BLOCKED | Historical credential incident, private review/rotation and live authentication remain owner controlled. |
 
-Production remains blocked by B23. Phase 4, deployment and main-branch merge were not started.
+Production remains blocked by B23. Phase 4, deployment and main-branch merge were not started. The development branch is [codex/phase3b-commercial-recovery](https://github.com/abdulmueezdev/leadmap/tree/codex/phase3b-commercial-recovery); the implementation milestone is [f261a9a](https://github.com/abdulmueezdev/leadmap/commit/f261a9a67dd505c74a024d5445979261d789111d).
 
 Overture timeout root cause remains unconfirmed; the previous bounded repeat timed out twice and left no persisted records. The existing one-at-a-time audit lane remains the safe mode; concurrent execution is not claimed. The historical 30-finding credential incident and production remediation/authentication remain owner-controlled blockers.
