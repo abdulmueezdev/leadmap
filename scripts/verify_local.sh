@@ -4,8 +4,8 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 EVIDENCE_PHASE="${LEADMAP_EVIDENCE_PHASE:-phase1c}"
 case "$EVIDENCE_PHASE" in
-  phase1c|phase2) ;;
-  *) printf 'FAIL | LEADMAP_EVIDENCE_PHASE must be phase1c or phase2.\n' >&2; exit 1 ;;
+  phase1c|phase2|phase2b) ;;
+  *) printf 'FAIL | LEADMAP_EVIDENCE_PHASE must be phase1c, phase2 or phase2b.\n' >&2; exit 1 ;;
 esac
 EVIDENCE_OUTPUT="$ROOT/docs/engineering/evidence/$EVIDENCE_PHASE"
 PYTHON_BIN="${LEADMAP_PYTHON_BIN:-$ROOT/.toolchains/python/cpython-3.11.11-macos-aarch64-none/bin/python3}"
@@ -68,8 +68,14 @@ if [[ "${LEADMAP_REAL_OVERTURE_PILOT:-}" == "1" ]]; then
 fi
 PHASE_ARGUMENT=""
 if [[ "$EVIDENCE_PHASE" != "phase1c" ]]; then PHASE_ARGUMENT=" LEADMAP_EVIDENCE_PHASE=$EVIDENCE_PHASE"; fi
-printf 'LEADMAP_PGPORT=%s LEADMAP_REDISPORT=%s LEADMAP_APIPORT=%s LEADMAP_FRONTEND_PORT=%s LEADMAP_AUTHPORT=%s %s\n' \
-  "$PGPORT" "$REDISPORT" "$APIPORT" "$FRONTEND_PORT" "$AUTHPORT" "$VERIFY_COMMAND" >"$EVIDENCE/exact-command.txt"
+VERIFY_TIMEOUT_ARGUMENT=""
+if [[ "$VERIFY_COMMAND" == "./scripts/run_real_overture_pilot.sh" ]]; then
+  VERIFY_TIMEOUT="${OVERTURE_QUERY_TIMEOUT_SECONDS:-90}"
+  [[ "$VERIFY_TIMEOUT" =~ ^[0-9]+([.][0-9]+)?$ ]] || die "OVERTURE_QUERY_TIMEOUT_SECONDS must be numeric."
+  VERIFY_TIMEOUT_ARGUMENT="OVERTURE_QUERY_TIMEOUT_SECONDS=$VERIFY_TIMEOUT "
+fi
+printf '%sLEADMAP_PGPORT=%s LEADMAP_REDISPORT=%s LEADMAP_APIPORT=%s LEADMAP_FRONTEND_PORT=%s LEADMAP_AUTHPORT=%s %s\n' \
+  "$VERIFY_TIMEOUT_ARGUMENT" "$PGPORT" "$REDISPORT" "$APIPORT" "$FRONTEND_PORT" "$AUTHPORT" "$VERIFY_COMMAND" >"$EVIDENCE/exact-command.txt"
 if [[ -n "$PHASE_ARGUMENT" ]]; then
   sed -i '' "s| $VERIFY_COMMAND|$PHASE_ARGUMENT $VERIFY_COMMAND|" "$EVIDENCE/exact-command.txt"
 fi

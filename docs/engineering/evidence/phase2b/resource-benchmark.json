@@ -1,0 +1,90 @@
+{
+  "concurrent_overture_scan_test": {
+    "overlap_seconds": 7.9,
+    "redis_after": {
+      "database_key_count": 38,
+      "used_memory_bytes": 1911104
+    },
+    "redis_before": {
+      "database_key_count": 35,
+      "used_memory_bytes": 1813328
+    },
+    "sampled_worker_peak_cpu_percent": 251.1,
+    "sampled_worker_peak_rss_kib": 783888,
+    "scan_membership_count": 20,
+    "scan_status": "completed",
+    "tasks_overlapped": true,
+    "website_audit_persisted": true,
+    "website_audit_status": "partial",
+    "worker_concurrency_limit": 2,
+    "worker_resource_sample_count": 3642
+  },
+  "duckdb_allocator_limit_mb": 512,
+  "duckdb_temp_limit_mb": 128,
+  "failed_retry_attempts_persisted": null,
+  "network_bytes": "unmeasured by DuckDB adapter",
+  "provider": "Overture Maps Places; Places theme; DuckDB remote GeoParquet",
+  "provider_retry_events": [],
+  "release": "2026-11-18.0",
+  "resource_sample_count": 5877,
+  "sampled_peak_worker_cpu_percent": 251.1,
+  "sampled_peak_worker_rss_kib": 783888,
+  "scan_runs": [
+    {
+      "category": "plumbers",
+      "cold_warm_context": "first bounded query in this worker session",
+      "location_id": "manchester_gb",
+      "query_seconds": 39.476,
+      "temporary_files_bytes_at_query_end": 0,
+      "worker_rss_sampled_kib": 493472
+    },
+    {
+      "category": "roofers",
+      "cold_warm_context": "subsequent bounded query in this worker session; different category or location",
+      "location_id": "manchester_gb",
+      "query_seconds": 58.428,
+      "temporary_files_bytes_at_query_end": 0,
+      "worker_rss_sampled_kib": 617920
+    },
+    {
+      "category": "plumbers",
+      "cold_warm_context": "subsequent bounded query in this worker session; different category or location",
+      "location_id": "lahore_pk",
+      "query_seconds": 35.614,
+      "temporary_files_bytes_at_query_end": 0,
+      "worker_rss_sampled_kib": 646576
+    },
+    {
+      "category": "roofers",
+      "cold_warm_context": "subsequent bounded query in this worker session; different category or location",
+      "location_id": "lahore_pk",
+      "query_seconds": 61.136,
+      "temporary_files_bytes_at_query_end": 0,
+      "worker_rss_sampled_kib": 782080
+    }
+  ],
+  "temporary_directory_removed_after_query": true,
+  "warm_repeated_scan": {
+    "category": "dentists",
+    "context": "same category and location repeated in the same worker session",
+    "location_id": "manchester_gb",
+    "query_seconds": 41.932,
+    "returned": 20,
+    "temporary_files_bytes_at_query_end": 0,
+    "worker_rss_sampled_kib": 578112
+  },
+  "website_audits": {
+    "application_response_bytes": 8428659,
+    "browser_process_count": 0,
+    "browser_status": "disabled_unisolated",
+    "html_response_bytes": 8421391,
+    "raw_network_bytes": "not measured; HTTP body counts exclude headers, DNS, TLS and retransmission overhead",
+    "sampled_peak_api_cpu_percent": 30.0,
+    "sampled_peak_api_rss_kib": 123088,
+    "sampled_peak_worker_cpu_percent": 251.1,
+    "sampled_peak_worker_rss_kib": 783888,
+    "temporary_file_bytes": 0,
+    "web_audit_worker_concurrency": 2,
+    "worker_resource_sample_count": 5215
+  }
+}

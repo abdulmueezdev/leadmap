@@ -91,11 +91,11 @@ All routes below require the authenticated caller and operate only on leads whos
 | --- | --- | --- |
 | PATCH | /v1/leads/{place_id}/website | Associate, replace or clear a candidate `http`/`https` website URL. Stores whether the value came from the provider or user. Association alone does not verify official ownership. |
 | GET | /v1/leads/{place_id}/website-audits | Lists the caller's bounded audit history for the lead. |
-| POST | /v1/leads/{place_id}/website-audits | Queues an audit and returns 202. Missing website returns 409; invalid URL, active duplicate, backlog, disabled audit or queue errors return safe status/details. |
+| POST | /v1/leads/{place_id}/website-audits | Queues an audit and returns 202. Missing website or an active duplicate returns 409; invalid URL returns 422; per-user or global queue limits return 429; disabled audit or unavailable queue returns 503. |
 | GET | /v1/website-audits/{audit_id} | Returns owner-scoped status/progress, inspected pages, findings, contacts, recommendations and metrics. |
 | POST | /v1/website-audits/{audit_id}/cancel | Requests cooperative cancellation; terminal audits are returned unchanged. |
 
-Audit states are pending, running, completed, partial, failed and cancelled. Findings distinguish observed-present, observed-absent-within-scope, unknown, inspection-failed and not-applicable. Recommendations refer to persisted finding IDs and are omitted when website identity remains uncertain. `GET /v1/leads` accepts `website_audit_status` (`not_audited`, `pending`, `running`, `completed`, `partial`, `failed`, `cancelled`) and `finding_category` filters. Browser analysis is disabled in this release; reports expose that analyzer status rather than simulating a result. See [the evidence model](EVIDENCE_MODEL.md) and [architecture](WEBSITE_INTELLIGENCE_ARCHITECTURE.md).
+Audit states are pending, running, completed, partial, failed and cancelled. The worker persists an unexpected result-save failure as a terminal `failed` audit with `audit_persistence_error`, so it does not hold the active-audit limit indefinitely. Findings distinguish observed-present, observed-absent-within-scope, unknown, inspection-failed and not-applicable. Recommendations refer to persisted finding IDs and are omitted when website identity remains uncertain. `GET /v1/leads` accepts `website_audit_status` (`not_audited`, `pending`, `running`, `completed`, `partial`, `failed`, `cancelled`) and `finding_category` filters. Browser analysis is disabled in this release; reports expose that analyzer status rather than simulating a result. See [the evidence model](EVIDENCE_MODEL.md) and [architecture](WEBSITE_INTELLIGENCE_ARCHITECTURE.md).
 
 ## Tenant enforcement
 

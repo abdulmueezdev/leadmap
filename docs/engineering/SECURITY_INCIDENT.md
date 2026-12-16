@@ -33,9 +33,9 @@ The history command exits nonzero while historical candidate findings remain. Ph
 - Added a reproducible redacted worktree/history scanner.
 - Ran the scanner after the sanitized evidence screenshots and reports were written.
 
-## Phase 2 recheck
+## Phase 2 and Phase 2B recheck
 
-The Phase 2 local verification re-ran the reachable-history scan and the current-worktree scan after implementation and evidence packaging. The current worktree remained clear at the time of that run; the reachable-history scan still reported 30 redacted candidates. Phase 2 did not use any candidate value, rotate/revoke credentials, alter production accounts or rewrite Git history. The local website-audit browser remained disabled because an isolated browser environment was not established. See the [Phase 2 evidence summary](evidence/phase2/secret-audit-summary.txt) and [Phase 2 report](PHASE_2_REPORT.md). Re-run the scanner after the final documentation/evidence changes before commit; the owner verification/rotation gate remains open.
+The Phase 2 local verification re-ran the reachable-history scan and current-worktree scan after implementation and evidence packaging. The reachable-history scan reported 30 redacted candidates. Phase 2B repeated both scans after implementation and sanitized evidence packaging: the current worktree passed, while the history scan again exited nonzero with the same 30 redacted candidates. Phase 2B did not use any candidate value, rotate/revoke credentials, alter production accounts or rewrite Git history. External website browser analysis remained disabled because isolation was not established. See the [Phase 2B secret-audit summary](evidence/phase2b/secret-audit-summary.txt), [Phase 2B report](PHASE_2B_REPORT.md) and [evidence manifest](evidence/phase2b/manifest.json). Re-run the scanner after all final documentation/evidence changes before commit; the owner verification/rotation gate remains open.
 
 ## Human-controlled remediation checklist
 

@@ -52,8 +52,12 @@ def analyze_availability(fetch: dict[str, Any]) -> tuple[dict[str, Any], list[di
         "http_status": fetch.get("status_code"),
         "redirect_count": fetch.get("redirect_count", 0),
         "redirects": fetch.get("redirects", []),
-        "https_available": bool(fetch.get("tls_verified")),
-        "tls_validation": "verified" if fetch.get("tls_verified") else "not_applicable_http",
+        "https_available": fetch.get("tls_verified"),
+        "tls_validation": (
+            "verified" if fetch.get("tls_verified") is True
+            else "not_used_http" if fetch.get("tls_verified") is False
+            else "not_measured"
+        ),
         "content_type": fetch.get("content_type"),
         "response_time_ms": fetch.get("elapsed_ms"),
         "response_bytes": fetch.get("response_bytes"),
@@ -72,7 +76,7 @@ def analyze_availability(fetch: dict[str, Any]) -> tuple[dict[str, Any], list[di
         values={key: metrics[key] for key in ("http_status", "redirect_count", "https_available", "response_time_ms", "response_bytes")},
         limitations="This was a single non-invasive GET; it does not establish user-perceived uptime or business availability.",
     )]
-    if not fetch.get("https_available"):
+    if fetch.get("https_available") is False:
         findings.append(make_finding(
             "availability.https.not_available", "HTTPS not available for inspected homepage",
             "The inspected homepage was served over HTTP and TLS was not used for this request.",
@@ -103,8 +107,16 @@ def analyze_inspection_failure(url: str, code: str, details: dict[str, Any] | No
         "request_timeout": ("request_timeout", "Website request timed out"),
         "connection_failure": ("connection_failure", "Connection could not be established"),
         "certificate_error": ("certificate_error", "TLS certificate validation failed"),
-        "access_blocked": ("access_blocked", "Website access was blocked"),
-        "robots_disallowed": ("access_blocked", "robots.txt disallowed this page or could not be safely checked"),
+        "tls_handshake_failure": ("tls_handshake_failure", "TLS negotiation failed before an HTTP response"),
+        "access_requires_auth": ("access_restricted", "Website requested authentication"),
+        "access_forbidden": ("access_restricted", "Website returned HTTP 403"),
+        "rate_limited": ("rate_limited", "Website rate limited the audit request"),
+        "access_blocked": ("access_restricted", "Website explicitly blocked the audit request"),
+        "robots_disallowed": ("robots_disallowed", "robots.txt explicitly disallows this page"),
+        "robots_unavailable": ("robots_unavailable", "robots.txt could not be retrieved; the audit stopped under LeadMap's conservative policy"),
+        "robots_unreachable": ("robots_unreachable", "robots.txt was unreachable; the audit stopped under LeadMap's conservative policy"),
+        "robots_redirect_limit": ("robots_redirect_limit", "robots.txt exceeded the safe redirect limit"),
+        "robots_invalid_content_type": ("robots_unavailable", "robots.txt returned an unsupported content type"),
         "server_error": ("server_error", "Website returned a server error"),
         "http_error": ("http_error", "Website returned a non-success HTTP response"),
         "unsupported_content_type": ("unsupported_content", "Website did not return HTML content"),
@@ -119,7 +131,15 @@ def analyze_inspection_failure(url: str, code: str, details: dict[str, Any] | No
     details = details or {}
     observed_values = {
         key: details[key]
-        for key in ("http_status", "robots_status", "content_type", "redirect_count", "declared_bytes", "downloaded_bytes")
+        for key in (
+            "stage", "http_status", "robots_status", "robots_url", "robots_failure_class",
+            "robots_redirects", "redirects", "content_type", "redirect_count", "declared_bytes",
+            "downloaded_bytes", "attempt_count", "resolver_exception_type", "resolver_error_code",
+            "resolver_error_number", "resolver_message", "address_classification", "resolved_address_count",
+            "address_family_count", "non_public_address_count", "connection_exception_type",
+            "tls_exception_type", "tls_verify_code", "tls_verify_message", "request_exception_type",
+            "sanitized_error_message", "dns_resolutions",
+        )
         if key in details
     }
     metric = {"failure_category": category, "error_code": code, "original_url": url, **observed_values}
@@ -245,8 +265,17 @@ def analyze_mobile(pages: list[PageObservations]) -> list[dict[str, Any]]:
                 limitations="The page appears to rely on client-side rendering; only the initial HTML was parsed." if dynamic_shell else "Static markup only; this does not establish overflow, readability or usability.",
                 next_action="Review the page with an isolated mobile browser before making a layout change.",
             ))
-        css = " ".join(page.styles).casefold()
-        fixed_width = sorted(set(re.findall(r"(?:width|min-width)\s*:\s*(\d{3,})px", css)))
+        # `PageObservations.styles` also contains external stylesheet URLs for
+        # technology/resource accounting. Those URLs are references, not CSS,
+        # and must not be scanned as declarations.
+        css = " ".join(
+            style for style in page.styles
+            if not re.match(r"^https?://", style.strip(), re.I)
+        ).casefold()
+        # Match only width/min-width declarations of at least 1000px. A
+        # `max-width: 1200px` container is commonly responsive and must not be
+        # misreported as fixed-width CSS. This remains a markup indicator only.
+        fixed_width = sorted(set(re.findall(r"(?:^|[;{]\s*)(?:width|min-width)\s*:\s*(\d{4,})px\b", css)))
         if fixed_width:
             findings.append(make_finding(
                 "mobile.fixed_width_css.indicator", "Fixed-width CSS indicator observed",

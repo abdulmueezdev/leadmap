@@ -29,6 +29,56 @@ const statusText = {
   inspection_failed: 'Website inspection failed',
 };
 
+const retryableErrors = new Set([
+  'dns_failure', 'request_timeout', 'connection_failure', 'tls_handshake_failure',
+  'server_error', 'rate_limited', 'inspection_capacity',
+]);
+
+const failureMessage = (audit) => {
+  const code = audit?.error_code;
+  const status = audit?.metrics?.failure?.http_status ?? audit?.metrics?.failure?.robots_status;
+  const statusSuffix = status ? ` (HTTP ${status})` : '';
+  const messages = {
+    dns_failure: 'LeadMap could not resolve this website during the audit. This result does not establish that the business has no website.',
+    restricted_host: 'The destination did not pass LeadMap’s public-network safety checks, so no page was inspected.',
+    robots_disallowed: 'The site’s robots.txt explicitly disallows this inspection. No page content was fetched.',
+    robots_unavailable: `LeadMap could not retrieve a usable robots.txt${statusSuffix}. Inspection stopped under the conservative access policy.`,
+    robots_unreachable: `The robots.txt endpoint was unreachable${statusSuffix}. Inspection stopped under the conservative access policy.`,
+    robots_invalid_content_type: 'The robots.txt URL returned a non-text response, so LeadMap stopped before inspecting pages.',
+    robots_redirect_limit: 'The robots.txt redirect chain exceeded the safe limit, so LeadMap stopped before inspecting pages.',
+    certificate_error: 'TLS certificate verification failed. LeadMap did not accept the certificate.',
+    tls_handshake_failure: 'The website’s TLS handshake failed before an HTTP response was received.',
+    request_timeout: 'The website did not respond within the bounded request time.',
+    connection_failure: 'LeadMap could not establish a connection to the website.',
+    access_requires_auth: `The website requested authentication${statusSuffix}.`,
+    access_forbidden: `The website denied this request${statusSuffix}.`,
+    rate_limited: `The website rate limited this request${statusSuffix}.`,
+    response_too_large: 'The page exceeded the bounded response size for this audit.',
+    server_error: `The website returned a server error${statusSuffix}.`,
+    unsupported_content_type: 'The website did not return an HTML page for inspection.',
+    inspection_capacity: 'LeadMap’s bounded audit capacity is currently full.',
+    static_markup_incomplete: 'Static page content appeared incomplete. Findings describe only content available in the inspected HTML.',
+    page_inspection_incomplete: 'One or more selected pages could not be inspected. Findings from successful pages remain available.',
+    analyzer_failure: 'One or more static analyzers failed. Findings from analyzers that completed remain available.',
+  };
+  return messages[code] || `LeadMap could not complete this audit${statusSuffix}. The result does not establish permanent website failure.`;
+};
+
+const stageText = {
+  queued: 'Queued',
+  resolving: 'Resolving website address',
+  resolving_robots_destination: 'Checking robots.txt destination',
+  robots_dns_resolution: 'Resolving robots.txt destination',
+  fetching_robots: 'Checking robots.txt access policy',
+  resolving_page_destination: 'Resolving page destination',
+  fetching_page: 'Fetching an allowed page',
+  discovering_pages: 'Selecting relevant site pages',
+  analyzing_static_html: 'Analyzing inspected HTML',
+  completed: 'Completed',
+  failed: 'Stopped',
+  cancelled: 'Cancelled',
+};
+
 const Badge = ({ children, tone = 'neutral' }) => (
   <span style={{
     display: 'inline-block', padding: '3px 7px', border: '1px solid var(--border)',
@@ -149,7 +199,7 @@ const WebsiteAuditPanel = ({ lead }) => {
             {startAudit.isPending ? 'QUEUING…' : audits.length ? 'RE-AUDIT WEBSITE' : 'START WEBSITE AUDIT'}
           </Button>
           {active && <Button variant="outline" onClick={handleCancel} disabled={cancelAudit.isPending}><XCircle size={15} style={{ marginRight: '7px' }} />{cancelAudit.isPending ? 'CANCELLING…' : 'CANCEL AUDIT'}</Button>}
-          {audit?.status === 'running' && <span aria-live="polite" style={{ fontSize: '12px' }}>Inspecting page {audit.progress_current} of {audit.progress_total || '…'}</span>}
+          {audit?.status === 'running' && <span aria-live="polite" style={{ fontSize: '12px' }}>{stageText[audit.analyzer_status?.pipeline_stage] || 'Working'} · page {audit.progress_current} of {audit.progress_total || '…'}</span>}
         </div>
       </div>
 
@@ -158,8 +208,9 @@ const WebsiteAuditPanel = ({ lead }) => {
           <Activity size={16} /> Audit {audit.status}. Progress is saved between page requests.
         </div>
       ) : null}
-      {audit?.status === 'partial' && <div role="status" style={{ border: 'var(--border)', padding: '12px', background: 'var(--gray-light)', display: 'flex', gap: '8px', alignItems: 'center' }}><ShieldAlert size={16} />Partial audit: browser-based checks are disabled until external-page isolation is available. Findings describe only recorded static inspections.</div>}
-      {audit?.status === 'failed' && <div role="status" style={{ border: 'var(--border)', padding: '12px' }}>Audit failed: {audit.error_code || 'unknown outcome'}. A failed request does not establish permanent website failure.</div>}
+      {audit?.status === 'partial' && <div role="status" style={{ border: 'var(--border)', padding: '12px', background: 'var(--gray-light)', display: 'flex', gap: '8px', alignItems: 'center' }}><ShieldAlert size={16} />{failureMessage(audit)} Browser-based checks are disabled; findings describe recorded static inspections.</div>}
+      {audit?.status === 'failed' && <div role="status" style={{ border: 'var(--border)', padding: '12px', display: 'grid', gap: '8px' }}><span>{failureMessage(audit)}</span>{retryableErrors.has(audit.error_code) && <Button variant="outline" onClick={handleStartAudit} disabled={startAudit.isPending}>{startAudit.isPending ? 'QUEUING…' : 'RETRY AUDIT'}</Button>}</div>}
+      {audit?.status === 'completed' && <div role="status" style={{ border: 'var(--border)', padding: '12px', background: 'var(--gray-light)' }}>Static website audit completed. Browser-based checks are disabled, so rendered mobile behavior and real-user performance were not measured.</div>}
       {audit?.status === 'cancelled' && <div role="status" style={{ border: 'var(--border)', padding: '12px' }}>Audit cancelled. Findings from completed work remain in the audit history.</div>}
 
       {audit && (

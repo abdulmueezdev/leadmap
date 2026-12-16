@@ -1,0 +1,255 @@
+{
+  "contexts": [
+    {
+      "context": "macos_system_python",
+      "exit_code": 0,
+      "probe": {
+        "default_cafile_present": true,
+        "default_capath_present": true,
+        "example_dns": {
+          "address_count": 4,
+          "all_public": true,
+          "families": [
+            "IPv4",
+            "IPv6"
+          ],
+          "nonpublic_count": 0,
+          "status": "resolved"
+        },
+        "example_tls": {
+          "family": "IPv6",
+          "tls_version": "TLSv1.2",
+          "verified": true
+        },
+        "local_utc": "2026-12-16T10:07:30Z",
+        "openssl": "LibreSSL 2.8.3",
+        "pilot_hosts": {
+          "haldiloungespicegrill.com": {
+            "errno": 8,
+            "exception_type": "gaierror",
+            "status": "resolver_error"
+          },
+          "mostondentalsurgery.co.uk": {
+            "address_count": 1,
+            "all_public": true,
+            "families": [
+              "IPv4"
+            ],
+            "nonpublic_count": 0,
+            "status": "resolved"
+          },
+          "www.confidental.com.pk": {
+            "address_count": 1,
+            "all_public": true,
+            "families": [
+              "IPv4"
+            ],
+            "nonpublic_count": 0,
+            "status": "resolved"
+          },
+          "www.dentologychorlton.co.uk": {
+            "address_count": 1,
+            "all_public": true,
+            "families": [
+              "IPv4"
+            ],
+            "nonpublic_count": 0,
+            "status": "resolved"
+          },
+          "www.dixyoxfordroad.com": {
+            "address_count": 2,
+            "all_public": true,
+            "families": [
+              "IPv4"
+            ],
+            "nonpublic_count": 0,
+            "status": "resolved"
+          },
+          "www.foggwhittinghamandcasserley.com": {
+            "errno": 8,
+            "exception_type": "gaierror",
+            "status": "resolver_error"
+          },
+          "www.idealsmile.pk": {
+            "errno": 8,
+            "exception_type": "gaierror",
+            "status": "resolver_error"
+          },
+          "www.joyfulortho.co.uk": {
+            "address_count": 1,
+            "all_public": true,
+            "families": [
+              "IPv4"
+            ],
+            "nonpublic_count": 0,
+            "status": "resolved"
+          },
+          "www.punjabdentalprofessionals.com": {
+            "errno": 8,
+            "exception_type": "gaierror",
+            "status": "resolver_error"
+          },
+          "www.threads.net": {
+            "address_count": 2,
+            "all_public": true,
+            "families": [
+              "IPv4",
+              "IPv6"
+            ],
+            "nonpublic_count": 0,
+            "status": "resolved"
+          },
+          "www.woknmaki.co.uk": {
+            "address_count": 4,
+            "all_public": true,
+            "families": [
+              "IPv4",
+              "IPv6"
+            ],
+            "nonpublic_count": 0,
+            "status": "resolved"
+          },
+          "zumustreet.co.uk": {
+            "errno": 8,
+            "exception_type": "gaierror",
+            "status": "resolver_error"
+          }
+        },
+        "proxy_variable_names_present": [],
+        "python": "3.9.6"
+      }
+    },
+    {
+      "context": "project_venv_python",
+      "exit_code": 0,
+      "probe": {
+        "default_cafile_present": true,
+        "default_capath_present": true,
+        "example_dns": {
+          "address_count": 4,
+          "all_public": true,
+          "families": [
+            "IPv4",
+            "IPv6"
+          ],
+          "nonpublic_count": 0,
+          "status": "resolved"
+        },
+        "example_tls": {
+          "exception_type": "SSLCertVerificationError",
+          "verified": false,
+          "verify_code": 20
+        },
+        "local_utc": "2026-12-16T10:07:34Z",
+        "openssl": "OpenSSL 3.0.16 11 Feb 2025",
+        "pilot_hosts": {
+          "haldiloungespicegrill.com": {
+            "errno": 8,
+            "exception_type": "gaierror",
+            "status": "resolver_error"
+          },
+          "mostondentalsurgery.co.uk": {
+            "address_count": 1,
+            "all_public": true,
+            "families": [
+              "IPv4"
+            ],
+            "nonpublic_count": 0,
+            "status": "resolved"
+          },
+          "www.confidental.com.pk": {
+            "address_count": 1,
+            "all_public": true,
+            "families": [
+              "IPv4"
+            ],
+            "nonpublic_count": 0,
+            "status": "resolved"
+          },
+          "www.dentologychorlton.co.uk": {
+            "address_count": 1,
+            "all_public": true,
+            "families": [
+              "IPv4"
+            ],
+            "nonpublic_count": 0,
+            "status": "resolved"
+          },
+          "www.dixyoxfordroad.com": {
+            "address_count": 2,
+            "all_public": true,
+            "families": [
+              "IPv4"
+            ],
+            "nonpublic_count": 0,
+            "status": "resolved"
+          },
+          "www.foggwhittinghamandcasserley.com": {
+            "errno": 8,
+            "exception_type": "gaierror",
+            "status": "resolver_error"
+          },
+          "www.idealsmile.pk": {
+            "errno": 8,
+            "exception_type": "gaierror",
+            "status": "resolver_error"
+          },
+          "www.joyfulortho.co.uk": {
+            "address_count": 1,
+            "all_public": true,
+            "families": [
+              "IPv4"
+            ],
+            "nonpublic_count": 0,
+            "status": "resolved"
+          },
+          "www.punjabdentalprofessionals.com": {
+            "errno": 8,
+            "exception_type": "gaierror",
+            "status": "resolver_error"
+          },
+          "www.threads.net": {
+            "address_count": 2,
+            "all_public": true,
+            "families": [
+              "IPv4",
+              "IPv6"
+            ],
+            "nonpublic_count": 0,
+            "status": "resolved"
+          },
+          "www.woknmaki.co.uk": {
+            "address_count": 4,
+            "all_public": true,
+            "families": [
+              "IPv4",
+              "IPv6"
+            ],
+            "nonpublic_count": 0,
+            "status": "resolved"
+          },
+          "zumustreet.co.uk": {
+            "errno": 8,
+            "exception_type": "gaierror",
+            "status": "resolver_error"
+          }
+        },
+        "proxy_variable_names_present": [],
+        "python": "3.11.11"
+      }
+    }
+  ],
+  "created_at_utc": "2026-12-16T10:07:35.759035+00:00",
+  "curl_example": {
+    "clock_offset_seconds": 0.76,
+    "date_header_present": true,
+    "elapsed_line": "SECONDS=0.158571",
+    "error_kind": null,
+    "exit_code": 0,
+    "status_line": "STATUS=200",
+    "tls_verify_line": "TLS_VERIFY=0"
+  },
+  "curl_version": "curl 8.7.1 (x86_64-apple-darwin26.0) libcurl/8.7.1 (SecureTransport) LibreSSL/3.3.6 zlib/1.2.12 nghttp2/1.69.0",
+  "macos_release": "27.2.1",
+  "network_context": "approved bounded diagnostic execution"
+}

@@ -26,6 +26,8 @@ SCREENSHOTS = (
     "09-csv-import-complete.png",
     "07-account-switch-to-user-b.png",
     "05b-website-audit-complete.png",
+    "05c-robots-restriction.png",
+    "05d-transient-error-retry.png",
 )
 SAFE_PATH = re.compile(
     r"^/(?:auth/v1/(?:token|user|logout)|v1/(?:dashboard/stats|leads(?:/:id)?|"
@@ -57,7 +59,11 @@ def safe_scenarios(value: dict | None) -> list[dict[str, str]]:
             continue
         name, status = row.get("scenario"), row.get("status")
         if isinstance(name, str) and status in {"PASS", "FAIL", "BLOCKED", "PARTIAL"}:
-            rows.append({"scenario": name, "status": status})
+            item = {"scenario": name, "status": status}
+            reason = row.get("reason")
+            if status == "FAIL" and reason == "overture_pilot_scan_failed:provider_timeout":
+                item["failure_code"] = "provider_timeout_after_bounded_retry"
+            rows.append(item)
     return rows
 
 
@@ -224,13 +230,116 @@ def safe_public_url(value: object) -> str | None:
         return None
 
 
+def safe_accuracy_sample(value: dict | None) -> dict | None:
+    """Retain categorical decisions and source paths, never site/contact values."""
+    if not value or not isinstance(value.get("decisions"), list):
+        return None
+    allowed_classes = {"positive", "negative", "unknown"}
+    allowed_outcomes = {"TP", "FP", "TN", "FN", "ambiguous"}
+    decisions = []
+    safe_text = re.compile(r"[A-Za-z0-9 ,.'()/=:_\[\]-]{1,500}")
+    for row in value["decisions"]:
+        if not isinstance(row, dict):
+            continue
+        source_pages = [safe_public_url(url) for url in row.get("source_pages", []) if isinstance(url, str)] if isinstance(row.get("source_pages"), list) else []
+        manual = row.get("manual_observation", "")
+        limitations = row.get("limitations", "")
+        if not isinstance(manual, str) or not safe_text.fullmatch(manual) or "@" in manual:
+            manual = "manual observation redacted"
+        if not isinstance(limitations, str) or not safe_text.fullmatch(limitations) or "@" in limitations:
+            limitations = "limitation text redacted"
+        code = row.get("automated_finding")
+        if not isinstance(code, str) or not re.fullmatch(r"[a-z0-9_.-]{1,100}", code):
+            code = "unknown"
+        expected = row.get("expected_classification") if row.get("expected_classification") in allowed_classes else "unknown"
+        actual = row.get("actual_classification") if row.get("actual_classification") in allowed_classes else "unknown"
+        result = row.get("outcome") if row.get("outcome") in allowed_outcomes else "ambiguous"
+        decisions.append({
+            "decision_id": f"D{len(decisions)+1:03d}",
+            "audit_label": row.get("audit_label") if isinstance(row.get("audit_label"), str) and re.fullmatch(r"A[0-9]{2}", row.get("audit_label")) else "unknown",
+            "analyzer": row.get("analyzer") if isinstance(row.get("analyzer"), str) and re.fullmatch(r"[a-z0-9_]{1,80}", row.get("analyzer")) else "unknown",
+            "automated_finding": code,
+            "automated_classification": row.get("automated_classification") if row.get("automated_classification") in allowed_classes else "unknown",
+            "manual_observation": manual,
+            "expected_classification": expected,
+            "actual_classification": actual,
+            "outcome": result,
+            "source_pages": [url for url in source_pages if url],
+            "limitations": limitations,
+        })
+    raw_summary = value.get("accuracy_summary", {}) if isinstance(value.get("accuracy_summary"), dict) else {}
+    count_keys = ("decisions_total", "manually_adjudicated", "ambiguous_or_unverifiable", "true_positive", "false_positive", "true_negative", "false_negative")
+    summary = {key: raw_summary.get(key) if isinstance(raw_summary.get(key), int) else 0 for key in count_keys}
+    for key in ("accuracy", "precision", "recall", "positive_material_opportunity_precision"):
+        number = raw_summary.get(key)
+        summary[key] = round(number, 4) if isinstance(number, (int, float)) and 0 <= number <= 1 else None
+    category_metrics = {}
+    raw_categories = raw_summary.get("category_metrics", {})
+    if isinstance(raw_categories, dict):
+        for category, metrics in raw_categories.items():
+            if not isinstance(category, str) or not re.fullmatch(r"[a-z0-9_]{1,80}", category) or not isinstance(metrics, dict):
+                continue
+            category_metrics[category] = {
+                "n": metrics.get("n") if isinstance(metrics.get("n"), int) else 0,
+                "correct": metrics.get("correct") if isinstance(metrics.get("correct"), int) else 0,
+                "accuracy": round(metrics["accuracy"], 4) if isinstance(metrics.get("accuracy"), (int, float)) and 0 <= metrics["accuracy"] <= 1 else None,
+            }
+    summary["category_metrics"] = category_metrics
+    fetch_summary = value.get("fetch_summary", {}) if isinstance(value.get("fetch_summary"), dict) else {}
+    return {
+        "phase": "2B",
+        "cohort": "phase2b_validation_completed_audits",
+        "method": "Second-pass static review of recorded successful pages with strict SafeWebsiteClient; only categorical observations and query-free public URLs are retained.",
+        "source_evidence": "docs/engineering/evidence/phase2b/website-audit-pilot.json",
+        "created_at_utc": value.get("created_at_utc") if isinstance(value.get("created_at_utc"), str) and re.fullmatch(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}T[^\s]{1,40}", value.get("created_at_utc")) else None,
+        "eligible_completed_audits": value.get("eligible_completed_audits") if isinstance(value.get("eligible_completed_audits"), int) else None,
+        "unique_pages_refetched": value.get("unique_pages_refetched") if isinstance(value.get("unique_pages_refetched"), int) else None,
+        "fetch_summary": {key: fetch_summary.get(key) for key in ("fetched", "unavailable") if isinstance(fetch_summary.get(key), int)},
+        "accuracy_summary": summary,
+        "decisions": decisions,
+        "privacy": {"html_bodies_included": False, "contact_values_included": False, "business_names_included": False, "provider_ids_included": False, "audit_ids_included": False, "query_strings_included": False},
+    }
+
+
 def safe_website_pilot(value: dict | None) -> dict | None:
     if not value or not isinstance(value.get("sampled_audits"), list):
         return None
     locations = {"manchester_gb": "Manchester", "lahore_pk": "Lahore"}
-    categories = {"dentists", "restaurants"}
+    categories = {"dentists", "restaurants", "plumbers", "roofers"}
     allowed_statuses = {"pending", "running", "completed", "partial", "failed", "cancelled", "not_queued", "poll_failed"}
     allowed_findings = {"availability", "website_identity", "mobile", "performance", "technical_seo", "conversion_capabilities", "technology"}
+
+    def safe_redirects(items: object) -> list[dict]:
+        if not isinstance(items, list):
+            return []
+        result = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            result.append({
+                "from_url": safe_public_url(item.get("from_url")),
+                "to_url": safe_public_url(item.get("to_url")),
+                "status_code": item.get("status_code") if isinstance(item.get("status_code"), int) else None,
+                "kind": item.get("kind") if item.get("kind") in {"permanent", "temporary"} else "unknown",
+            })
+        return result
+
+    def safe_resolutions(items: object) -> list[dict]:
+        if not isinstance(items, list):
+            return []
+        result = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            families = item.get("address_families", [])
+            result.append({
+                "outcome": item.get("outcome") if item.get("outcome") in {"validated_public", "failed"} else "unknown",
+                "address_classification": item.get("address_classification") if item.get("address_classification") in {"resolution_failed", "contains_non_public_address"} else None,
+                "resolved_address_count": item.get("resolved_address_count") if isinstance(item.get("resolved_address_count"), int) else None,
+                "address_families": sorted(family for family in families if family in {"IPv4", "IPv6"}) if isinstance(families, list) else [],
+                "error_code": item.get("error_code") if isinstance(item.get("error_code"), str) and re.fullmatch(r"[a-z0-9_]{1,50}", item.get("error_code")) else None,
+            })
+        return result
     audits = []
     counts: dict[str, int] = {}
     for row in value["sampled_audits"]:
@@ -260,7 +369,7 @@ def safe_website_pilot(value: dict | None) -> dict | None:
         analyzer_status = row.get("analyzer_status", {}) if isinstance(row.get("analyzer_status"), dict) else {}
         sanitized_analyzers = {
             key: status for key, status in analyzer_status.items()
-            if key in {"website_resolution", "availability", "page_discovery", "mobile_static", "browser", "performance_static", "technical_seo", "conversion_capabilities", "technology_detection", "public_contacts", "recommendations"}
+            if key in {"website_resolution", "identity_analysis", "availability", "page_discovery", "mobile_static", "browser", "performance_static", "technical_seo", "conversion_capabilities", "technology_detection", "public_contacts", "recommendations", "static_scope_assessment", "supported_static_pipeline", "pipeline_stage"}
             and isinstance(status, str) and re.fullmatch(r"[a-z0-9_]{1,50}", status)
         }
         findings = []
@@ -313,6 +422,8 @@ def safe_website_pilot(value: dict | None) -> dict | None:
             "city": locations[location_id],
             "provider_website_url": safe_public_url(row.get("provider_website_url")),
             "audit_status": row.get("audit_status") if row.get("audit_status") in allowed_statuses else "unknown",
+            "queue_http_status": row.get("queue_http_status") if isinstance(row.get("queue_http_status"), int) and 100 <= row.get("queue_http_status") <= 599 else None,
+            "error_code": row.get("error_code") if isinstance(row.get("error_code"), str) and re.fullmatch(r"[a-z0-9_]{1,50}", row.get("error_code")) else None,
             "identity_status": row.get("identity_status") if row.get("identity_status") in {"verified_official", "candidate_uncertain"} else "unknown",
             "identity_confidence": row.get("identity_confidence") if row.get("identity_confidence") in {"high", "medium", "low"} else "low",
             "identity_evidence_types": sorted(item for item in row.get("identity_evidence_types", []) if isinstance(item, str) and item in {"business_name_match", "city_match", "published_phone_match"}) if isinstance(row.get("identity_evidence_types"), list) else [],
@@ -336,7 +447,55 @@ def safe_website_pilot(value: dict | None) -> dict | None:
             "worker_resource_sample_count": row.get("worker_resource_sample_count") if isinstance(row.get("worker_resource_sample_count"), int) else 0,
             "static_markup_incomplete": row.get("static_markup_incomplete") if isinstance(row.get("static_markup_incomplete"), bool) else None,
         })
+    preflight_results = []
+    for row in value.get("preflight_results", []) if isinstance(value.get("preflight_results"), list) else []:
+        if not isinstance(row, dict) or row.get("category") not in categories or row.get("location_id") not in locations:
+            continue
+        preflight_results.append({
+            "category": row["category"],
+            "location_id": row["location_id"],
+            "provider_website_url": safe_public_url(row.get("provider_website_url")),
+            "preflight_final_url": safe_public_url(row.get("preflight_final_url")),
+            "preflight_status": row.get("preflight_status") if row.get("preflight_status") in {"eligible", "ineligible", "excluded_original_cohort", "duplicate_host", "duplicate_final_host"} else "unknown",
+            "preflight_error_code": row.get("preflight_error_code") if isinstance(row.get("preflight_error_code"), str) and re.fullmatch(r"[a-z0-9_]{1,50}", row.get("preflight_error_code")) else None,
+            "preflight_stage": row.get("preflight_stage") if isinstance(row.get("preflight_stage"), str) and re.fullmatch(r"[a-z0-9_]{1,50}", row.get("preflight_stage")) else None,
+            "preflight_http_status": row.get("preflight_http_status") if isinstance(row.get("preflight_http_status"), int) else None,
+            "preflight_robots_status": row.get("preflight_robots_status") if isinstance(row.get("preflight_robots_status"), int) else None,
+            "preflight_robots_policy": row.get("preflight_robots_policy") if isinstance(row.get("preflight_robots_policy"), str) and re.fullmatch(r"[a-z0-9_]{1,40}", row.get("preflight_robots_policy")) else None,
+            "preflight_tls_verified": row.get("preflight_tls_verified") if isinstance(row.get("preflight_tls_verified"), bool) else None,
+            "preflight_response_bytes": row.get("preflight_response_bytes") if isinstance(row.get("preflight_response_bytes"), int) else None,
+            "preflight_redirects": safe_redirects(row.get("preflight_redirects")),
+            "preflight_robots_redirects": safe_redirects(row.get("preflight_robots_redirects")),
+            "preflight_dns_resolutions": safe_resolutions(row.get("preflight_dns_resolutions")),
+        })
     resources = value.get("resource_summary", {}) if isinstance(value.get("resource_summary"), dict) else {}
+    concurrency = value.get("concurrency_check", {}) if isinstance(value.get("concurrency_check"), dict) else {}
+    concurrency_safe = {
+        "overture_scan_category": concurrency.get("overture_scan_category") if concurrency.get("overture_scan_category") in categories else None,
+        "overture_scan_location_id": concurrency.get("overture_scan_location_id") if concurrency.get("overture_scan_location_id") in locations else None,
+        "scan_status": concurrency.get("scan_status") if concurrency.get("scan_status") in {"completed", "partial", "failed", "cancelled"} else "unknown",
+        "website_audit_category": concurrency.get("website_audit_category") if concurrency.get("website_audit_category") in categories else None,
+        "website_audit_location_id": concurrency.get("website_audit_location_id") if concurrency.get("website_audit_location_id") in locations else None,
+        "website_audit_status": concurrency.get("website_audit_status") if concurrency.get("website_audit_status") in allowed_statuses else "unknown",
+        "overlap_seconds": concurrency.get("overlap_seconds") if isinstance(concurrency.get("overlap_seconds"), (int, float)) else None,
+        "tasks_overlapped": concurrency.get("tasks_overlapped") if isinstance(concurrency.get("tasks_overlapped"), bool) else None,
+        "worker_concurrency_limit": concurrency.get("worker_concurrency_limit") if isinstance(concurrency.get("worker_concurrency_limit"), int) else None,
+        "sampled_worker_peak_rss_kib": concurrency.get("sampled_worker_peak_rss_kib") if isinstance(concurrency.get("sampled_worker_peak_rss_kib"), int) else None,
+        "sampled_worker_peak_cpu_percent": concurrency.get("sampled_worker_peak_cpu_percent") if isinstance(concurrency.get("sampled_worker_peak_cpu_percent"), (int, float)) else None,
+        "worker_resource_sample_count": concurrency.get("worker_resource_sample_count") if isinstance(concurrency.get("worker_resource_sample_count"), int) else 0,
+        "redis_before": {
+            key: concurrency.get("redis_before", {}).get(key)
+            for key in ("used_memory_bytes", "database_key_count")
+            if isinstance(concurrency.get("redis_before"), dict) and isinstance(concurrency["redis_before"].get(key), int)
+        },
+        "redis_after": {
+            key: concurrency.get("redis_after", {}).get(key)
+            for key in ("used_memory_bytes", "database_key_count")
+            if isinstance(concurrency.get("redis_after"), dict) and isinstance(concurrency["redis_after"].get(key), int)
+        },
+        "scan_membership_count": concurrency.get("scan_membership_count") if isinstance(concurrency.get("scan_membership_count"), int) else None,
+        "website_audit_persisted": concurrency.get("website_audit_persisted") if isinstance(concurrency.get("website_audit_persisted"), bool) else None,
+    } if concurrency else None
     available_website_counts = {
         str(key): count for key, count in (value.get("available_website_urls_by_category", {}) if isinstance(value.get("available_website_urls_by_category"), dict) else {}).items()
         if isinstance(key, str) and re.fullmatch(r"[A-Za-z0-9_:-]{1,100}", key) and isinstance(count, int)
@@ -355,7 +514,19 @@ def safe_website_pilot(value: dict | None) -> dict | None:
     ] if isinstance(value.get("missing_website_checks"), list) else []
     return {
         "provider": "Overture Maps Places; Places theme",
-        "requested_sample_per_group": 4,
+        "cohort": value.get("cohort") if value.get("cohort") == "phase2b_validation" else "unknown",
+        "selection_criteria": "Stable Overture ordering; fixed niche and location strata; original Phase 2 hosts excluded; eligibility determined only by safe DNS, robots, TLS, bounded HTML and distinct host before analyzers ran.",
+        "preflight_candidate_count": value.get("preflight_candidate_count") if isinstance(value.get("preflight_candidate_count"), int) else len(preflight_results),
+        "selected_eligible_count": value.get("selected_eligible_count") if isinstance(value.get("selected_eligible_count"), int) else None,
+        "fixture_queue_drain": {
+            "status": "drained" if isinstance(value.get("fixture_queue_drain"), dict) and value["fixture_queue_drain"].get("status") == "drained" else "unknown",
+            "wait_seconds": value.get("fixture_queue_drain", {}).get("wait_seconds") if isinstance(value.get("fixture_queue_drain"), dict) and isinstance(value["fixture_queue_drain"].get("wait_seconds"), (int, float)) else None,
+            "active_database_audits": 0 if isinstance(value.get("fixture_queue_drain"), dict) and value["fixture_queue_drain"].get("active_database_audits") == 0 else None,
+            "redis_reservations": 0 if isinstance(value.get("fixture_queue_drain"), dict) and value["fixture_queue_drain"].get("redis_reservations") == 0 else None,
+        },
+        "preflight_results": preflight_results,
+        "concurrency_check": concurrency_safe,
+        "requested_sample_per_group": value.get("requested_sample_per_group") if isinstance(value.get("requested_sample_per_group"), int) else 4,
         "audits": audits,
         "available_audit_count": len(audits),
         "missing_website_checks": missing_website_checks,
@@ -369,7 +540,8 @@ def safe_website_pilot(value: dict | None) -> dict | None:
         "resource_summary": {
             key: resources.get(key) for key in (
                 "web_audit_worker_concurrency", "browser_process_count", "sampled_peak_worker_rss_kib",
-                "sampled_peak_worker_cpu_percent", "worker_resource_sample_count", "html_response_bytes",
+                "sampled_peak_worker_cpu_percent", "sampled_peak_api_rss_kib", "sampled_peak_api_cpu_percent",
+                "worker_resource_sample_count", "html_response_bytes",
                 "application_response_bytes", "temporary_file_bytes", "browser_status",
             ) if isinstance(resources.get(key), (int, float, str))
         } | {"raw_network_bytes": "unmeasured; payload size excludes transport overhead"},
@@ -384,7 +556,7 @@ def safe_resource_benchmark(value: dict | None) -> dict | None:
         if not isinstance(row, dict):
             continue
         category, location_id = row.get("category"), row.get("location_id")
-        if category not in {"dentists", "restaurants", "cafes"} or location_id not in {"manchester_gb", "lahore_pk"}:
+        if category not in {"dentists", "restaurants", "cafes", "plumbers", "roofers"} or location_id not in {"manchester_gb", "lahore_pk"}:
             continue
         runs.append({
             "category": category,
@@ -396,7 +568,7 @@ def safe_resource_benchmark(value: dict | None) -> dict | None:
         })
     warm = value.get("warm_repeated_scan", {}) if isinstance(value.get("warm_repeated_scan"), dict) else {}
     warm_repeated = {
-        "category": warm.get("category") if warm.get("category") in {"dentists", "restaurants", "cafes"} else None,
+        "category": warm.get("category") if warm.get("category") in {"dentists", "restaurants", "cafes", "plumbers", "roofers"} else None,
         "location_id": warm.get("location_id") if warm.get("location_id") in {"manchester_gb", "lahore_pk"} else None,
         "query_seconds": warm.get("query_seconds") if isinstance(warm.get("query_seconds"), (int, float)) else None,
         "worker_rss_sampled_kib": warm.get("worker_rss_sampled_kib") if isinstance(warm.get("worker_rss_sampled_kib"), int) else None,
@@ -404,12 +576,48 @@ def safe_resource_benchmark(value: dict | None) -> dict | None:
         "returned": warm.get("returned") if isinstance(warm.get("returned"), int) else None,
         "context": "same category and location repeated in the same worker session",
     } if warm else None
+    concurrency = value.get("concurrent_overture_scan_test", {}) if isinstance(value.get("concurrent_overture_scan_test"), dict) else {}
+    concurrent_safe = {
+        "scan_status": concurrency.get("scan_status") if concurrency.get("scan_status") in {"completed", "partial", "failed", "cancelled"} else "unknown",
+        "website_audit_status": concurrency.get("website_audit_status") if concurrency.get("website_audit_status") in {"pending", "running", "completed", "partial", "failed", "cancelled", "not_queued", "poll_failed"} else "unknown",
+        "overlap_seconds": concurrency.get("overlap_seconds") if isinstance(concurrency.get("overlap_seconds"), (int, float)) else None,
+        "tasks_overlapped": concurrency.get("tasks_overlapped") if isinstance(concurrency.get("tasks_overlapped"), bool) else None,
+        "worker_concurrency_limit": concurrency.get("worker_concurrency_limit") if isinstance(concurrency.get("worker_concurrency_limit"), int) else None,
+        "sampled_worker_peak_rss_kib": concurrency.get("sampled_worker_peak_rss_kib") if isinstance(concurrency.get("sampled_worker_peak_rss_kib"), int) else None,
+        "sampled_worker_peak_cpu_percent": concurrency.get("sampled_worker_peak_cpu_percent") if isinstance(concurrency.get("sampled_worker_peak_cpu_percent"), (int, float)) else None,
+        "worker_resource_sample_count": concurrency.get("worker_resource_sample_count") if isinstance(concurrency.get("worker_resource_sample_count"), int) else 0,
+        "redis_before": {
+            key: concurrency.get("redis_before", {}).get(key)
+            for key in ("used_memory_bytes", "database_key_count")
+            if isinstance(concurrency.get("redis_before"), dict) and isinstance(concurrency["redis_before"].get(key), int)
+        },
+        "redis_after": {
+            key: concurrency.get("redis_after", {}).get(key)
+            for key in ("used_memory_bytes", "database_key_count")
+            if isinstance(concurrency.get("redis_after"), dict) and isinstance(concurrency["redis_after"].get(key), int)
+        },
+        "scan_membership_count": concurrency.get("scan_membership_count") if isinstance(concurrency.get("scan_membership_count"), int) else None,
+        "website_audit_persisted": concurrency.get("website_audit_persisted") if isinstance(concurrency.get("website_audit_persisted"), bool) else None,
+    } if concurrency else None
     return {
         "provider": "Overture Maps Places; Places theme; DuckDB remote GeoParquet",
         "release": value.get("release") if value.get("release") == "2026-11-18.0" else None,
         "duckdb_allocator_limit_mb": value.get("duckdb_allocator_limit_mb") if isinstance(value.get("duckdb_allocator_limit_mb"), int) else None,
         "duckdb_temp_limit_mb": value.get("duckdb_temp_limit_mb") if isinstance(value.get("duckdb_temp_limit_mb"), int) else None,
         "scan_runs": runs,
+        "provider_retry_events": [
+            {
+                "category": row.get("category") if row.get("category") in {"dentists", "restaurants", "cafes", "plumbers", "roofers"} else "unknown",
+                "location_id": row.get("location_id") if row.get("location_id") in {"manchester_gb", "lahore_pk"} else "unknown",
+                "failed_attempt_status": row.get("failed_attempt_status") if row.get("failed_attempt_status") in {"failed", "cancelled"} else "unknown",
+                "failed_attempt": 1,
+                "error_code": "provider_timeout",
+                "retry_attempt": 2,
+            }
+            for row in value.get("provider_retry_events", [])
+            if isinstance(row, dict) and row.get("error_code") == "provider_timeout"
+        ] if isinstance(value.get("provider_retry_events"), list) else [],
+        "failed_retry_attempts_persisted": value.get("failed_retry_attempts_persisted") if isinstance(value.get("failed_retry_attempts_persisted"), int) else None,
         "warm_repeated_scan": warm_repeated,
         "sampled_peak_worker_rss_kib": value.get("sampled_peak_worker_rss_kib") if isinstance(value.get("sampled_peak_worker_rss_kib"), int) else None,
         "sampled_peak_worker_cpu_percent": value.get("sampled_peak_worker_cpu_percent") if isinstance(value.get("sampled_peak_worker_cpu_percent"), (int, float)) else None,
@@ -417,7 +625,7 @@ def safe_resource_benchmark(value: dict | None) -> dict | None:
         "network_bytes": "unmeasured by DuckDB adapter",
         "temporary_directory_removed_after_query": value.get("temporary_directory_removed_after_query") is True,
         "website_audits": value.get("website_audits") if isinstance(value.get("website_audits"), dict) else {},
-        "concurrent_overture_scan_test": "not run in this pilot; scans were intentionally sequential pending a controlled memory envelope",
+        "concurrent_overture_scan_test": concurrent_safe,
     }
 
 
@@ -454,7 +662,7 @@ def test_summary(source: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, type=Path, help="private runner evidence directory")
-    parser.add_argument("--phase", choices=("phase1c", "phase2"), default="phase1c", help="sanitized output phase")
+    parser.add_argument("--phase", choices=("phase1c", "phase2", "phase2b"), default="phase1c", help="sanitized output phase")
     parser.add_argument("--output", type=Path, default=None, help="sanitized bundle directory")
     args = parser.parse_args()
     source = args.source.resolve()
@@ -475,6 +683,10 @@ def main() -> int:
     website_pilot = safe_website_pilot(read_json(source / "real-website-audit-pilot.json"))
     if website_pilot:
         write_json(output / "website-audit-pilot.json", website_pilot)
+    retained_website_pilot = read_json(output / "website-audit-pilot.json")
+    accuracy_sample = safe_accuracy_sample(read_json(output / "analyzer-accuracy-sample.json"))
+    if accuracy_sample:
+        write_json(output / "analyzer-accuracy-sample.json", accuracy_sample)
     resource_report = safe_resource_benchmark(read_json(source / "resource-benchmark.json"))
     if resource_report:
         write_json(output / "resource-benchmark.json", resource_report)
@@ -499,7 +711,7 @@ def main() -> int:
     exact_command = source / "exact-command.txt"
     if exact_command.is_file():
         raw_command = exact_command.read_text(encoding="utf-8").strip()
-        if re.fullmatch(r"LEADMAP_PGPORT=[0-9]+ LEADMAP_REDISPORT=[0-9]+ LEADMAP_APIPORT=[0-9]+ LEADMAP_FRONTEND_PORT=[0-9]+ LEADMAP_AUTHPORT=[0-9]+ (?:LEADMAP_EVIDENCE_PHASE=phase2 )?\./scripts/(?:verify_local|run_real_overture_pilot)\.sh", raw_command):
+        if re.fullmatch(r"(?:OVERTURE_QUERY_TIMEOUT_SECONDS=[0-9]+(?:\.[0-9]+)? )?LEADMAP_PGPORT=[0-9]+ LEADMAP_REDISPORT=[0-9]+ LEADMAP_APIPORT=[0-9]+ LEADMAP_FRONTEND_PORT=[0-9]+ LEADMAP_AUTHPORT=[0-9]+ (?:LEADMAP_EVIDENCE_PHASE=phase(?:2|2b) )?\./scripts/(?:verify_local|run_real_overture_pilot)\.sh", raw_command):
             (output / "exact-command.txt").write_text(raw_command + "\n", encoding="utf-8")
     runner_result = source / "runner-result.txt"
     if runner_result.is_file() and runner_result.read_text(encoding="utf-8").strip() == "result=PASS exit=0":
@@ -532,10 +744,12 @@ def main() -> int:
         f"Celery worker: received={received} completed={completed} provider_failures={provider_failures} worker_failures={worker_failures}",
         f"Google Places storage/export gate: {'enabled' if storage_gate else 'disabled'}",
         f"Browser screenshots: {len(copied)} local synthetic-fixture screenshots",
-        f"Real Overture discovery pilot: {'available' if pilot else 'not run by deterministic suite'}",
-        f"Real website audit pilot: audits={website_pilot.get('available_audit_count', 0)} statuses={website_status_summary}" if website_pilot else "Real website audit pilot: not run",
-        f"Missing website checks: {sum(row.get('status') == 'unknown_no_audit_created' for row in website_pilot.get('missing_website_checks', []))} unknown entries correctly rejected" if website_pilot else "Missing website checks: not run",
-        f"Resource benchmark: {'available; raw network bytes unmeasured' if resource_report else 'not available'}",
+        f"Real Overture discovery pilot: {'available in this run' if pilot else 'previous sanitized pilot retained; not run by this deterministic run' if (output / 'real-overture-pilot.json').is_file() else 'not run'}",
+        f"Real website audit pilot: audits={website_pilot.get('available_audit_count', 0)} statuses={website_status_summary}" if website_pilot else "Real website audit pilot: previous sanitized pilot retained; not run by this deterministic run" if (output / "website-audit-pilot.json").is_file() else "Real website audit pilot: not run",
+        f"Analyzer accuracy sample: {accuracy_sample.get('accuracy_summary', {}).get('manually_adjudicated', 0)} determinate decisions; ambiguous={accuracy_sample.get('accuracy_summary', {}).get('ambiguous_or_unverifiable', 0)}; separate direct replay, not run by this deterministic suite" if accuracy_sample else "Analyzer accuracy sample: not run",
+        "Live Overture timeout recheck is separately documented; prior successful sanitized live pilot files are retained." if (output / "live-overture-recheck.txt").is_file() else "No separate live Overture recheck summary is present.",
+        f"Missing website checks: {sum(row.get('status') == 'unknown_no_audit_created' for row in website_pilot.get('missing_website_checks', []))} unknown entries correctly rejected" if website_pilot else f"Missing website checks: {sum(row.get('status') == 'unknown_no_audit_created' for row in retained_website_pilot.get('missing_website_checks', []))} unknown entries in retained live pilot; not rerun by this deterministic suite" if retained_website_pilot else "Missing website checks: not run",
+        f"Resource benchmark: {'available; raw network bytes unmeasured' if resource_report else 'previous sanitized live benchmark retained; raw network bytes unmeasured; not rerun by this deterministic suite' if (output / 'resource-benchmark.json').is_file() else 'not available'}",
         "Only allowlisted scenario statuses, schema counts, network paths and local fixture screenshots are included.",
         "Credentials, auth headers, environment files, user identifiers, raw logs and browser profiles are excluded.",
     ]
@@ -546,9 +760,9 @@ def main() -> int:
     )
     (output / "test-summary.txt").write_text(test_summary(source), encoding="utf-8")
     write_json(output / "manifest.json", {
-        "synthetic_fixture_data_only": not bool(pilot or website_pilot),
+        "synthetic_fixture_data_only": not bool(pilot or website_pilot or (output / "real-overture-pilot.json").is_file() or (output / "website-audit-pilot.json").is_file()),
         "browser_screenshots_are_synthetic": True,
-        "real_pilot_data_included": bool(pilot or website_pilot),
+        "real_pilot_data_included": bool(pilot or website_pilot or (output / "real-overture-pilot.json").is_file() or (output / "website-audit-pilot.json").is_file()),
         "credentials_included": False,
         "environment_files_included": False,
         "raw_logs_included": False,

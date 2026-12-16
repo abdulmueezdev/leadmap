@@ -1,0 +1,140 @@
+{
+  "duckdb_memory_limit_mb": 512,
+  "duckdb_temp_limit_mb": 128,
+  "network_bytes": "unmeasured by DuckDB adapter",
+  "places_relation_bytes_after": 319488,
+  "places_relation_bytes_before": 81920,
+  "provider": "Overture Maps Places; Places theme; DuckDB remote GeoParquet",
+  "release": "2026-11-18.0",
+  "repeated_dentist_scan": {
+    "distinct_provider_ids_after": 62,
+    "distinct_provider_ids_before": 62,
+    "places_after": 62,
+    "places_before": 62,
+    "query_seconds": 41.932,
+    "returned": 20,
+    "temporary_files_bytes_at_query_end": 0,
+    "worker_rss_sampled_kib": 578112
+  },
+  "restart_membership_counts": [
+    20,
+    20,
+    2,
+    0,
+    20,
+    20
+  ],
+  "restart_persistence": "PASS",
+  "runs": [
+    {
+      "bbox": [
+        -2.46,
+        53.34,
+        -2.05,
+        53.6
+      ],
+      "category": "plumbers",
+      "duplicates_removed": 0,
+      "location_id": "manchester_gb",
+      "network_bytes": null,
+      "persisted_membership_count": 20,
+      "phone_count": 20,
+      "query_seconds": 39.476,
+      "release": "2026-11-18.0",
+      "relevant": 20,
+      "requested": 20,
+      "returned": 20,
+      "source_datasets": [
+        "BrightQuery",
+        "Microsoft",
+        "Overture",
+        "meta"
+      ],
+      "temporary_files_bytes_at_query_end": 0,
+      "unknown_website_count": 8,
+      "website_count": 12,
+      "worker_rss_sampled_kib": 493472
+    },
+    {
+      "bbox": [
+        -2.46,
+        53.34,
+        -2.05,
+        53.6
+      ],
+      "category": "roofers",
+      "duplicates_removed": 0,
+      "location_id": "manchester_gb",
+      "network_bytes": null,
+      "persisted_membership_count": 20,
+      "phone_count": 20,
+      "query_seconds": 58.428,
+      "release": "2026-11-18.0",
+      "relevant": 20,
+      "requested": 20,
+      "returned": 20,
+      "source_datasets": [
+        "BrightQuery",
+        "Microsoft",
+        "Overture",
+        "meta"
+      ],
+      "temporary_files_bytes_at_query_end": 0,
+      "unknown_website_count": 7,
+      "website_count": 13,
+      "worker_rss_sampled_kib": 617920
+    },
+    {
+      "bbox": [
+        74.05,
+        31.27,
+        74.58,
+        31.72
+      ],
+      "category": "plumbers",
+      "duplicates_removed": 0,
+      "location_id": "lahore_pk",
+      "network_bytes": null,
+      "persisted_membership_count": 2,
+      "phone_count": 2,
+      "query_seconds": 35.614,
+      "release": "2026-11-18.0",
+      "relevant": 2,
+      "requested": 20,
+      "returned": 2,
+      "source_datasets": [
+        "Overture",
+        "meta"
+      ],
+      "temporary_files_bytes_at_query_end": 0,
+      "unknown_website_count": 0,
+      "website_count": 2,
+      "worker_rss_sampled_kib": 646576
+    },
+    {
+      "bbox": [
+        74.05,
+        31.27,
+        74.58,
+        31.72
+      ],
+      "category": "roofers",
+      "duplicates_removed": 0,
+      "location_id": "lahore_pk",
+      "network_bytes": null,
+      "persisted_membership_count": 0,
+      "phone_count": 0,
+      "query_seconds": 61.136,
+      "release": "2026-11-18.0",
+      "relevant": 0,
+      "requested": 20,
+      "returned": 0,
+      "source_datasets": [],
+      "temporary_files_bytes_at_query_end": 0,
+      "unknown_website_count": 0,
+      "website_count": 0,
+      "worker_rss_sampled_kib": 782080
+    }
+  ],
+  "temporary_directory_removed_after_query": true
+}

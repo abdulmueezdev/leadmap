@@ -1,6 +1,6 @@
 # Website Analyzer Reference
 
-The analyzers are deterministic functions over bounded HTTP responses parsed into `PageObservations`. Analyzer version `1.0.0` is stored with audit evidence. No analyzer uses an LLM, simulated business result or external score.
+The analyzers are deterministic functions over bounded HTTP responses parsed into `PageObservations`. Analyzer version `1.0.0` is stored with audit evidence. No analyzer uses an LLM, simulated business result or external score. Audits support at most five pages and a one-megabyte HTML response per page; browser analysis remains disabled.
 
 | Analyzer | Observable evidence | Important limits |
 | --- | --- | --- |

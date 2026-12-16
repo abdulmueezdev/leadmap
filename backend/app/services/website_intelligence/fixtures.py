@@ -33,7 +33,7 @@ def fixture_transport() -> httpx.MockTransport:
             raise httpx.ReadTimeout("fixture timeout", request=request)
         if host.startswith("slow.") and path == "/":
             await asyncio.sleep(4)
-        if host.startswith("opportunity.") and path == "/":
+        if host.startswith(("opportunity.", "slow.")) and path == "/":
             body = f"""<html><head><title>Fixture Neighborhood Dental</title>
 <script type="application/ld+json">{{"@type":"Dentist","name":"Fixture Neighborhood Dental","address":{{"addressLocality":"Austin"}}}}</script>
 </head><body><h1>Fixture Neighborhood Dental</h1><p>Serving Austin, TX and Manchester. Public inquiries: {HELLO_EMAIL}</p>

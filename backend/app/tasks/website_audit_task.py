@@ -38,7 +38,7 @@ async def _cancelled(audit_id: UUID, user_id: UUID) -> bool:
         return not audit or audit.cancel_requested or audit.status in TERMINAL_STATUSES
 
 
-async def _progress(audit_id: UUID, user_id: UUID, current: int, total: int) -> None:
+async def _progress(audit_id: UUID, user_id: UUID, current: int, total: int, stage: str | None = None) -> None:
     async with AsyncSessionLocal() as db:
         db.info["rls_user_id"] = str(user_id)
         audit = await db.get(WebsiteAudit, audit_id, with_for_update=True)
@@ -46,6 +46,18 @@ async def _progress(audit_id: UUID, user_id: UUID, current: int, total: int) -> 
             return
         audit.progress_current = max(0, min(current, total))
         audit.progress_total = max(0, total)
+        if stage:
+            audit.analyzer_status = {**(audit.analyzer_status or {}), "pipeline_stage": stage}
+        await db.commit()
+
+
+async def _pipeline_stage(audit_id: UUID, user_id: UUID, stage: str) -> None:
+    async with AsyncSessionLocal() as db:
+        db.info["rls_user_id"] = str(user_id)
+        audit = await db.get(WebsiteAudit, audit_id, with_for_update=True)
+        if not audit or audit.status in TERMINAL_STATUSES:
+            return
+        audit.analyzer_status = {**(audit.analyzer_status or {}), "pipeline_stage": stage}
         await db.commit()
 
 
@@ -64,22 +76,24 @@ async def _finish_cancelled(audit_id: UUID, user_id: UUID) -> None:
         audit = await db.get(WebsiteAudit, audit_id, with_for_update=True)
         if audit and audit.status not in TERMINAL_STATUSES:
             audit.status = "cancelled"
+            audit.analyzer_status = {**(audit.analyzer_status or {}), "pipeline_stage": "cancelled"}
             audit.completed_at = datetime.utcnow()
             await db.commit()
 
 
-def _finding_key(finding: dict, audit_id: UUID) -> str:
+def _finding_key(finding: dict, duplicate_index: int = 0) -> str:
     url = str(finding.get("source_url") or "")
     # Stable across re-audits of the same analyzer signal on the same page;
-    # each audit stores its own immutable observation row.
+    # repeated signals on that page receive a deterministic occurrence suffix.
     suffix = hashlib.sha256(url.encode("utf-8", errors="replace")).hexdigest()[:24]
     code = str(finding.get("finding_code") or "observation")[:100]
-    return f"{code}:{suffix}"[:160]
+    return f"{code}:{suffix}:{max(0, duplicate_index):04d}"[:160]
 
 
 async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
     audit_id = UUID(audit_id_text)
     user_id = UUID(expected_user_id_text)
+    result = None
     try:
         async with AsyncSessionLocal() as db:
             db.info["rls_user_id"] = str(user_id)
@@ -127,6 +141,7 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
                 "website_intelligence": ANALYZER_VERSION,
                 "browser": "disabled_unisolated",
             }
+            audit.analyzer_status = {"browser": "disabled_unisolated", "pipeline_stage": "resolving"}
             await db.commit()
 
         try:
@@ -141,6 +156,7 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
                     audit.website_url,
                     cancelled=lambda: _cancelled(audit_id, user_id),
                     progress=lambda current, total: _progress(audit_id, user_id, current, total),
+                    stage_callback=lambda stage: _pipeline_stage(audit_id, user_id, stage),
                     **fixture_options,
                 ),
                 timeout=settings.WEBSITE_AUDIT_TIMEOUT_SECONDS,
@@ -180,7 +196,15 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
                 "contacts": [],
                 "recommendations": [],
                 "analyzer_status": {"website_resolution": "inspection_failed", "availability": "inspection_failed", "browser": "disabled_unisolated"},
-                "metrics": {"duration_ms": None, "raw_network_bytes": None},
+                "metrics": {
+                    "duration_ms": None,
+                    "raw_network_bytes": None,
+                    "failure": {
+                        "stage": "worker",
+                        "exception_type": type(exc).__name__,
+                        "sanitized_error_message": "An unexpected worker error stopped the audit; no unobserved findings were created.",
+                    },
+                },
             }
 
         async with AsyncSessionLocal() as db:
@@ -215,7 +239,10 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
             audit.identity_status = result.get("identity_status", "candidate_uncertain")
             audit.identity_confidence = result.get("identity_confidence", "low")
             audit.identity_evidence = result.get("identity_evidence", [])
-            audit.analyzer_status = result.get("analyzer_status", {})
+            audit.analyzer_status = {
+                **(result.get("analyzer_status", {}) or {}),
+                "pipeline_stage": "completed" if result.get("status") in {"completed", "partial"} else "failed",
+            }
             audit.metrics = result.get("metrics", {})
             audit.progress_current = audit.progress_total
             audit.completed_at = datetime.utcnow()
@@ -235,12 +262,16 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
 
             finding_rows = []
             ids_by_code: dict[str, list[str]] = {}
+            finding_key_occurrences: dict[tuple[str, str], int] = {}
             for finding in result.get("findings", []):
+                finding_identity = (str(finding.get("finding_code") or "observation")[:100], str(finding.get("source_url") or ""))
+                duplicate_index = finding_key_occurrences.get(finding_identity, 0)
+                finding_key_occurrences[finding_identity] = duplicate_index + 1
                 row = WebsiteFinding(
                     user_id=user_id,
                     audit_id=audit.id,
                     place_id=place.id,
-                    finding_key=_finding_key(finding, audit.id),
+                    finding_key=_finding_key(finding, duplicate_index),
                     finding_code=finding["finding_code"],
                     category=finding["category"],
                     title=finding["title"],
@@ -299,6 +330,48 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
                 ))
             await db.commit()
             return {"status": audit.status, "error_code": audit.error_code}
+    except Exception as exc:
+        failure_stage = "persistence" if result is not None else "worker"
+        failure_code = "audit_persistence_error" if result is not None else "audit_worker_error"
+        logger.error(
+            "website_audit_task_failed",
+            audit_id=str(audit_id),
+            failure_stage=failure_stage,
+            error_type=type(exc).__name__,
+        )
+        try:
+            async with AsyncSessionLocal() as recovery_db:
+                recovery_db.info["rls_user_id"] = str(user_id)
+                audit = await recovery_db.scalar(select(WebsiteAudit).where(
+                    WebsiteAudit.id == audit_id,
+                    WebsiteAudit.user_id == user_id,
+                ).with_for_update())
+                if audit and audit.status not in TERMINAL_STATUSES:
+                    audit.status = "failed"
+                    audit.error_code = failure_code
+                    audit.analyzer_status = {
+                        **(audit.analyzer_status or {}),
+                        "pipeline_stage": "failed",
+                        "failure_stage": failure_stage,
+                    }
+                    audit.metrics = {
+                        **(audit.metrics or {}),
+                        "failure": {
+                            "stage": failure_stage,
+                            "exception_type": type(exc).__name__,
+                            "sanitized_error_message": "The audit stopped before its result could be saved; no unsupported findings were created.",
+                        },
+                    }
+                    audit.completed_at = datetime.utcnow()
+                    await recovery_db.commit()
+        except Exception as recovery_exc:
+            logger.error(
+                "website_audit_failure_state_persist_failed",
+                audit_id=str(audit_id),
+                error_type=type(recovery_exc).__name__,
+            )
+            raise
+        return {"status": "failed", "error_code": failure_code}
     finally:
         await _release_queue_reservation(audit_id)
 

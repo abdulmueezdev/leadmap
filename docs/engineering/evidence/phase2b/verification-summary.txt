@@ -1,0 +1,13 @@
+LeadMap PHASE2B sanitized verification evidence
+Integration scenarios: passed=13 failed=0
+Celery worker: received=36 completed=33 provider_failures=5 worker_failures=0
+Google Places storage/export gate: disabled
+Browser screenshots: 13 local synthetic-fixture screenshots
+Real Overture discovery pilot: previous sanitized pilot retained; not run by this deterministic run
+Real website audit pilot: previous sanitized pilot retained; not run by this deterministic run
+Analyzer accuracy sample: 257 determinate decisions; ambiguous=40; separate direct replay, not run by this deterministic suite
+Live Overture timeout recheck is separately documented; prior successful sanitized live pilot files are retained.
+Missing website checks: 4 unknown entries in retained live pilot; not rerun by this deterministic suite
+Resource benchmark: previous sanitized live benchmark retained; raw network bytes unmeasured; not rerun by this deterministic suite
+Only allowlisted scenario statuses, schema counts, network paths and local fixture screenshots are included.
+Credentials, auth headers, environment files, user identifiers, raw logs and browser profiles are excluded.

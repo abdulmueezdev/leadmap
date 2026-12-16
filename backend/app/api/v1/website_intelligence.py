@@ -144,7 +144,11 @@ async def associate_website(
     db: AsyncSession = Depends(get_db),
     user_id: UUID = Depends(get_current_user),
 ):
-    place = await db.scalar(select(Place).where(Place.id == place_id, Place.user_id == user_id))
+    place = await db.scalar(
+        select(Place)
+        .where(Place.id == place_id, Place.user_id == user_id)
+        .with_for_update()
+    )
     if not place or not can_analyze(place.source_provider, place.license_id, place.source_provenance):
         raise HTTPException(status_code=404, detail="Lead not found")
     place.website = request.website_url
@@ -200,7 +204,14 @@ async def create_website_audit(
 ):
     if not settings.WEBSITE_AUDIT_ENABLED:
         raise HTTPException(status_code=503, detail="Website audits are disabled by server configuration")
-    place = await db.scalar(select(Place).where(Place.id == place_id, Place.user_id == user_id))
+    # This helper commits its stale-job cleanup. Run it before taking the lead
+    # row lock so its commit cannot release the lock used to serialize starts.
+    await _expire_stale_audits(db, user_id)
+    place = await db.scalar(
+        select(Place)
+        .where(Place.id == place_id, Place.user_id == user_id)
+        .with_for_update()
+    )
     if not place or not can_analyze(place.source_provider, place.license_id, place.source_provenance):
         raise HTTPException(status_code=404, detail="Lead not found")
     if not place.website:
@@ -209,7 +220,6 @@ async def create_website_audit(
         website_url = normalize_http_url(place.website)
     except WebsiteInspectionError as exc:
         raise HTTPException(status_code=422, detail="Stored website URL is not eligible for safe inspection") from exc
-    await _expire_stale_audits(db, user_id)
     active_for_place = await db.scalar(select(func.count(WebsiteAudit.id)).where(
         WebsiteAudit.user_id == user_id,
         WebsiteAudit.place_id == place_id,
@@ -249,6 +259,7 @@ async def create_website_audit(
         identity_status="candidate_uncertain",
         identity_confidence="low",
         analyzer_versions={"website_intelligence": "1.0.0", "browser": "disabled_unisolated"},
+        analyzer_status={"browser": "disabled_unisolated", "pipeline_stage": "queued"},
     )
     db.add(audit)
     try:

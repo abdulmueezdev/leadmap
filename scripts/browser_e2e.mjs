@@ -80,6 +80,24 @@ async function waitForText(page, text, timeout = 25000) {
   );
 }
 
+async function startWebsiteAudit(page, expectedUrl) {
+  await page.waitForFunction((url) => {
+    const input = document.querySelector('input[aria-label="Website URL"]');
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.includes('RE-AUDIT WEBSITE'));
+    return input?.value === url && button && !button.disabled;
+  }, { timeout: 10000 }, expectedUrl);
+  const responsePromise = page.waitForResponse((response) => {
+    const request = response.request();
+    return request.method() === 'POST' && new URL(response.url()).pathname.endsWith('/website-audits');
+  }, { timeout: 10000 });
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.includes('RE-AUDIT WEBSITE'));
+    if (!button || button.disabled) throw new Error('website_audit_button_not_enabled');
+    button.click();
+  });
+  return responsePromise;
+}
+
 function sanitizePath(url) {
   return new URL(url).pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, ':id');
 }
@@ -182,11 +200,7 @@ try {
   console.log('PASS | browser scan filter lead detail and refresh persistence');
 
   stage = 'website_candidate_association';
-  await page.click('input[aria-label="Website URL"]');
-  await page.keyboard.down('Control');
-  await page.keyboard.press('A');
-  await page.keyboard.up('Control');
-  await page.type('input[aria-label="Website URL"]', 'https://opportunity.example.test/');
+  await page.locator('input[aria-label="Website URL"]').fill('https://opportunity.example.test/');
   await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
   await waitForText(page, 'candidate until independent identity checks corroborate it', 10000);
   await page.waitForFunction(() => {
@@ -195,11 +209,33 @@ try {
   }, { timeout: 10000 });
   stage = 'start_website_audit';
   await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('START WEBSITE AUDIT'))?.click());
-  await waitForText(page, 'Partial audit', 30000);
+  await waitForText(page, 'Static website audit completed', 30000);
   await waitForText(page, 'Viewport metadata not detected on inspected page', 15000);
   await waitForText(page, `hello${String.fromCharCode(64)}fixture.example.test`, 15000);
   await screenshot(page, '05b-website-audit-complete');
-  console.log('PASS | browser candidate association audit progress evidence contacts and findings');
+  console.log('PASS | browser candidate association completed static audit evidence contacts and findings');
+
+  stage = 'robots_restriction_error_experience';
+  await page.locator('input[aria-label="Website URL"]').fill('https://robots-blocked.example.test/');
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
+  const restrictionStart = await startWebsiteAudit(page, 'https://robots-blocked.example.test/');
+  check(restrictionStart.status() === 202, `robots_restriction_audit_start_status_${restrictionStart.status()}`);
+  await waitForText(page, 'robots.txt explicitly disallows this inspection', 20000);
+  const restrictionRetryButtons = await page.$$eval('button', (buttons) => buttons.filter((item) => item.textContent.trim() === 'RETRY AUDIT').length);
+  check(restrictionRetryButtons === 0, 'robots_restriction_offered_retry_bypass');
+  await screenshot(page, '05c-robots-restriction');
+  console.log('PASS | browser explains explicit robots restriction without a retry action');
+
+  stage = 'transient_error_retry_experience';
+  await page.locator('input[aria-label="Website URL"]').fill('https://timeout.example.test/');
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
+  const timeoutStart = await startWebsiteAudit(page, 'https://timeout.example.test/');
+  check(timeoutStart.status() === 202, `transient_audit_start_status_${timeoutStart.status()}`);
+  await waitForText(page, 'RETRY AUDIT', 20000);
+  await screenshot(page, '05d-transient-error-retry');
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('RETRY AUDIT'))?.click());
+  await waitForText(page, 'RETRY AUDIT', 20000);
+  console.log('PASS | browser offers retry for a transient timeout and creates a new history record');
 
   await page.goto(`${frontend}/discover`, { waitUntil: 'networkidle2' });
   await waitForText(page, 'IMPORT YOUR BUSINESS CSV');
@@ -272,7 +308,8 @@ try {
   for (const name of [
     '00-empty-dashboard.png', '01-discover-ready.png',
     '03-fixture-scan-complete.png', '04-scan-filtered-leads.png', '05-lead-detail.png',
-    '05b-website-audit-complete.png', '06-detail-after-refresh.png', '06b-detail-after-frontend-restart.png',
+    '05b-website-audit-complete.png', '05c-robots-restriction.png', '05d-transient-error-retry.png',
+    '06-detail-after-refresh.png', '06b-detail-after-frontend-restart.png',
     '08-csv-import-preview.png', '09-csv-import-complete.png', '07-account-switch-to-user-b.png',
   ]) {
     console.log(`SCREENSHOT | ${path.join(screenshotDir, name)}`);

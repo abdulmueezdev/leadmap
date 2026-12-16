@@ -1,34 +1,31 @@
-# Phase 2 Resource Benchmarks
+# Phase 2B Resource Benchmarks
 
-## Method
+## Method and limits
 
-The live pilot used the pinned Overture Places release and three sequential 20-result scans, followed by one repeated Manchester dentist scan. The worker process RSS was sampled during tasks and checked after each scan. Website audits were queued in batches of three with worker concurrency two and the HTTP request semaphore capped at two. No browser process was launched. Overture queries were deliberately sequential because no safe concurrent scan memory envelope had been established.
+The measurements below come from the isolated Phase 2B local run on 2026-12-16. Four pinned Overture strata ran sequentially, followed by a repeated Manchester dentist scan. The website audit runner selected twelve eligible Manchester sites, used worker concurrency two, overlapped one audit with an Overture scan, then filled the remaining queue in awaited batches of at most three. The audit HTTP semaphore was two. Website HTML and robots bodies were bounded; no external browser process was launched.
 
-The measurements below are process-level samples on one isolated local host, not a hosting recommendation. See [the sanitized resource evidence](evidence/phase2/resource-benchmark.json) for the exact run values.
+These are process samples on one development host, not deployment sizing guidance. The full numbers and methodology fields are in [resource-benchmark.json](evidence/phase2b/resource-benchmark.json). Raw network transfer and aggregate host memory were not measured.
 
-## Overture scan measurements
+## Overture scans
 
-| Query context | Location/category | Duration | Worker RSS sample after task | Temporary files at query end |
-| --- | --- | ---: | ---: | ---: |
-| First bounded query in worker session | Manchester dentists | 24.613 s | 686,176 KiB | 0 bytes |
-| Subsequent query, different category | Manchester restaurants | 25.877 s | 689,584 KiB | 0 bytes |
-| Subsequent query, different location | Lahore dentists | 26.145 s | 693,136 KiB | 0 bytes |
-| Same category and location repeated in the same worker session | Manchester dentists | 32.426 s | 649,280 KiB | 0 bytes |
+| Query | Returned | Query time | Worker RSS sample | Temp bytes at query end |
+| --- | ---: | ---: | ---: | ---: |
+| Manchester plumbers | 20 | 39.476 s | 493,472 KiB | 0 |
+| Manchester roofers | 20 | 58.428 s | 617,920 KiB | 0 |
+| Lahore plumbers | 2 | 35.614 s | 646,576 KiB | 0 |
+| Lahore roofers | 0 | 61.136 s | 782,080 KiB | 0 |
+| Repeated Manchester dentists | 20 | 41.932 s | 578,112 KiB | 0 |
 
-The worker's sampled peak RSS over the combined live pilot was 699,632 KiB (about 683 MiB), with a sampled process CPU maximum of 143.3%. DuckDB was configured with a 512 MiB allocator limit, two threads and a 128 MiB temporary-directory cap. The operating-system worker RSS exceeds the DuckDB allocator setting because it covers the whole process and associated runtime/cache overhead; DuckDB allocator usage was not separately read from DuckDB.
+Overture used a 512 MiB DuckDB allocator cap, two query threads and a 128 MiB temporary-directory cap. The repeated query returned the same 20 identities; total/distinct membership stayed at 62 before and after. The worker's sampled peak RSS across the run was 783,888 KiB and sampled process CPU peak was 251.1%. RSS is whole-process memory and can exceed the DuckDB allocator cap. Query network bytes were unmeasured by the DuckDB adapter.
 
-The repeated scan returned the same 20 records, and total/distinct provider identities remained 60 before and after it. Overture memberships persisted across the API and worker restart. The configured temporary directory was removed after each query; the measured size at query end was zero. The repeat used the same category/location in the same worker process with DuckDB's object cache enabled, but each query opens a new in-memory connection, so this is a warm-ish repeat rather than a controlled cache benchmark.
+## Website audit and concurrent work
 
-## Website audit measurements
+- Twelve persisted audits produced 9 completed and 3 partial records. The website HTML response bodies totaled 8,421,391 bytes; application body accounting including robots data totaled 8,428,659 bytes.
+- Worker concurrency remained two. The website audit overlapped a completed Overture scan for 7.9 seconds, and the audit result was persisted. Redis usage grew from 1,813,328 to 1,911,104 bytes (35 to 38 keys) over that concurrency sample.
+- Peak sampled worker RSS was 783,888 KiB; sampled worker CPU peak was 251.1%. Peak API RSS was 123,088 KiB and API CPU peak was 30.0%.
+- Temporary application files were zero; browser process count was zero. Browser status was `disabled_unisolated`.
+- Raw network bytes were not measured. HTML body counts exclude headers, DNS, TLS and retransmissions. The sample does not report aggregate OS memory or per-page user-visible performance.
 
-The 12-site sample produced one fetched HTML homepage (9,344 bytes) and 9,426 bytes of total website response bodies counted by the auditor (HTML plus robots responses). The sampled peak worker RSS over the combined discovery/audit process was 699,632 KiB; the sampled process CPU maximum was 143.3%. Temporary application files were zero and browser process count was zero.
+## Interpretation
 
-These are local process and body-payload measurements. Raw network bytes are unmeasured: HTTP body counts omit headers, DNS, TLS, transport retransmission and any remote-provider transfer hidden inside DuckDB. Temporary disk usage is sampled at query end, not peak. Browser navigation timings, total resource transfer, LCP and layout shift were not measured.
-
-## Limits and follow-up
-
-- The first query and a same-query repeat provide a limited cold/warm comparison. Other queries differ by category/location and are not directly comparable benchmarks.
-- Concurrent Overture scans were not run. Current serial scans and bounded website concurrency do not prove a concurrent scan memory limit.
-- A 512 MiB DuckDB allocator limit did not cap whole-worker RSS at 512 MiB; plan worker memory against measured process RSS and repeat on the intended host.
-- No practical minimum production host size is recommended from this sample. Establish it with longer and concurrent runs under a production-like container/cgroup limit, with direct allocator and temporary-disk high-water measurements.
-- Do not download the global Overture dataset or infer network volume from the allocator/memory readings.
+Bounded concurrency and queue backpressure completed the concurrent task without an audit leak or 429 cascade. The observed worker peak is high for a development process; production sizing requires a repeat under the intended host/container memory limit and longer concurrency soak. The four scan times varied with query and remote storage, so the repeat is not a controlled benchmark. Do not infer memory/network use for other releases or populations from this run.

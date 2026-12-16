@@ -18,6 +18,7 @@ import time
 import zipfile
 from pathlib import Path
 from typing import Awaitable, Callable
+from urllib.parse import urlsplit
 from uuid import UUID
 
 import httpx
@@ -26,6 +27,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 from app.core.database import AsyncSessionLocal
 from app.models.all_models import Place
+from app.services.website_intelligence.safety import SafeWebsiteClient, WebsiteInspectionError
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -309,6 +311,19 @@ def _sample_worker_rss_kib(resource_samples: list[dict] | None = None) -> int | 
         sample: dict[str, float | int] = {"rss_kib": rss_kib}
         if cpu_percent is not None:
             sample["cpu_percent"] = cpu_percent
+        api = PROCESSES.get("api")
+        if api is not None and api.poll() is None:
+            api_sample = subprocess.run(
+                ["ps", "-o", "rss=", "-o", "pcpu=", "-p", str(api.pid)],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=3, check=False,
+            )
+            values = api_sample.stdout.strip().split()
+            if api_sample.returncode == 0 and values and values[0].isdigit():
+                sample["api_rss_kib"] = int(values[0])
+                try:
+                    sample["api_cpu_percent"] = float(values[1]) if len(values) > 1 else 0.0
+                except ValueError:
+                    pass
         WORKER_RESOURCE_SAMPLES.append(sample)
         if resource_samples is not None:
             resource_samples.append(sample)
@@ -764,7 +779,7 @@ async def _run_cases() -> None:
             _assert(wrong_tenant_edit.status_code == 404, "cross_tenant_website_candidate_edit_succeeded")
             associated = await client.patch(
                 f"{API_URL}/v1/leads/{neighborhood['id']}/website",
-                json={"website_url": "https://opportunity.example.test/"}, headers=_headers(USER_A),
+                json={"website_url": "https://slow.example.test/"}, headers=_headers(USER_A),
             )
             _assert(associated.status_code == 200, "manual_website_candidate_rejected")
             association = associated.json()["data"]
@@ -772,16 +787,23 @@ async def _run_cases() -> None:
             listed = await client.get(f"{API_URL}/v1/leads/{neighborhood['id']}/website-audits", headers=_headers(USER_A))
             _assert(listed.status_code == 200 and listed.json()["data"] == [], "new_audit_history_not_empty")
 
-            started = await client.post(f"{API_URL}/v1/leads/{neighborhood['id']}/website-audits", headers=_headers(USER_A))
-            _assert(started.status_code == 202, "website_audit_not_queued")
-            audit_id = started.json()["data"]["id"]
+            concurrent_starts = await asyncio.gather(*[
+                client.post(f"{API_URL}/v1/leads/{neighborhood['id']}/website-audits", headers=_headers(USER_A))
+                for _ in range(2)
+            ])
+            accepted_starts = [response for response in concurrent_starts if response.status_code == 202]
+            rejected_starts = [response for response in concurrent_starts if response.status_code == 409]
+            response_summary = [
+                {"status": response.status_code, "detail": response.json().get("detail"), "audit_status": response.json().get("data", {}).get("status")}
+                for response in concurrent_starts
+            ]
+            _assert(len(accepted_starts) == 1 and len(rejected_starts) == 1, f"concurrent_duplicate_active_website_audit_not_serialized:{response_summary}")
+            audit_id = accepted_starts[0].json()["data"]["id"]
             website_audit_ids["primary"] = audit_id
-            duplicate_active = await client.post(f"{API_URL}/v1/leads/{neighborhood['id']}/website-audits", headers=_headers(USER_A))
-            _assert(duplicate_active.status_code == 409, "duplicate_active_website_audit_accepted")
             hidden_audit = await client.get(f"{API_URL}/v1/website-audits/{audit_id}", headers=_headers(USER_B))
             _assert(hidden_audit.status_code == 404, "cross_tenant_website_audit_read_succeeded")
             audit = await _wait_website_audit(client, USER_A, audit_id)
-            _assert(audit["status"] == "partial" and audit["identity_status"] == "verified_official", f"fixture_audit_terminal_or_identity_state_wrong:{audit['status']}:{audit['identity_status']}:{audit.get('error_code')}")
+            _assert(audit["status"] == "completed" and audit["identity_status"] == "verified_official", f"fixture_audit_terminal_or_identity_state_wrong:{audit['status']}:{audit['identity_status']}:{audit.get('error_code')}")
             _assert(0 < len(audit["pages"]) <= 5, "website_page_limit_not_respected")
             codes = {row["finding_code"] for row in audit["findings"]}
             _assert({"mobile.viewport_meta.missing", "seo.meta_description.missing", "capability.booking_link.not_detected"}.issubset(codes), "evidence_findings_missing")
@@ -791,13 +813,13 @@ async def _run_cases() -> None:
             _assert(all(set(row["evidence_finding_ids"]).issubset(finding_ids) and row["evidence_finding_ids"] for row in audit["recommendations"]), "recommendation_evidence_ids_invalid")
             history = await client.get(f"{API_URL}/v1/leads/{neighborhood['id']}/website-audits", headers=_headers(USER_A))
             _assert(history.status_code == 200 and len(history.json()["data"]) == 1, "website_audit_history_missing")
-            filtered = await client.get(f"{API_URL}/v1/leads", params={"website_audit_status": "partial", "finding_category": "mobile"}, headers=_headers(USER_A))
+            filtered = await client.get(f"{API_URL}/v1/leads", params={"website_audit_status": "completed", "finding_category": "mobile"}, headers=_headers(USER_A))
             _assert(filtered.status_code == 200 and any(row["id"] == neighborhood["id"] for row in filtered.json()["data"]), "website_finding_lead_filter_failed")
 
             repeated = await client.post(f"{API_URL}/v1/leads/{neighborhood['id']}/website-audits", headers=_headers(USER_A))
             _assert(repeated.status_code == 202 and repeated.json()["data"]["id"] != audit_id, "repeat_audit_not_created_as_new_record")
             repeated_result = await _wait_website_audit(client, USER_A, repeated.json()["data"]["id"])
-            _assert(repeated_result["status"] == "partial", "repeat_audit_did_not_reach_partial_terminal_state")
+            _assert(repeated_result["status"] == "completed", "repeat_audit_did_not_reach_completed_terminal_state")
             repeated_history = await client.get(f"{API_URL}/v1/leads/{neighborhood['id']}/website-audits", headers=_headers(USER_A))
             _assert(len(repeated_history.json()["data"]) == 2, "repeat_audit_overwrote_history")
 
@@ -822,7 +844,7 @@ async def _run_cases() -> None:
             _start_worker()
             await _wait_worker()
             recovered = await _wait_website_audit(client, USER_A, interrupted_id, timeout=45)
-            _assert(recovered["status"] == "partial", "website_audit_worker_interruption_not_recovered")
+            _assert(recovered["status"] == "completed", "website_audit_worker_interruption_not_recovered")
 
             _stop("worker")
             queued = await client.post(f"{API_URL}/v1/leads/{neighborhood['id']}/website-audits", headers=_headers(USER_A))
@@ -968,21 +990,27 @@ async def _run_cases() -> None:
             audit_id = website_audit_ids.get("primary")
             if audit_id:
                 audit_after_restart = await client.get(f"{API_URL}/v1/website-audits/{audit_id}", headers=_headers(USER_A))
-                _assert(audit_after_restart.status_code == 200 and audit_after_restart.json()["data"]["status"] == "partial", "website_audit_not_persisted_after_api_worker_restart")
+                _assert(audit_after_restart.status_code == 200 and audit_after_restart.json()["data"]["status"] == "completed", "website_audit_not_persisted_after_api_worker_restart")
 
         await _case("Scenario C API and worker process restart preserves database state", restart_persistence_case)
 
         if os.environ.get("LEADMAP_REAL_OVERTURE_PILOT") == "1":
             async def real_overture_pilot_case() -> None:
                 targets = (
-                    ("dentists", "manchester_gb", "Manchester", "United Kingdom", "dental_clinic"),
-                    ("restaurants", "manchester_gb", "Manchester", "United Kingdom", "restaurant"),
-                    ("dentists", "lahore_pk", "Lahore", "Pakistan", "dental_clinic"),
+                    ("plumbers", "manchester_gb", "Manchester", "United Kingdom", "plumbing"),
+                    ("roofers", "manchester_gb", "Manchester", "United Kingdom", "roofing"),
+                    ("plumbers", "lahore_pk", "Lahore", "Pakistan", "plumbing"),
+                    ("roofers", "lahore_pk", "Lahore", "Pakistan", "roofing"),
                 )
                 pilot_runs: list[dict] = []
                 website_sample_rows: list[dict] = []
+                website_preflight_rows: list[dict] = []
+                selected_website_rows: list[dict] = []
+                concurrency_check: dict | None = None
                 missing_website_samples: list[dict] = []
                 scan_ids: list[str] = []
+                failed_provider_scan_ids: list[str] = []
+                provider_retry_events: list[dict[str, str | int]] = []
                 resource_report: dict | None = None
                 WORKER_RESOURCE_SAMPLES.clear()
                 WORKER_RSS_SAMPLES_KIB.clear()
@@ -1012,19 +1040,37 @@ async def _run_cases() -> None:
                     return total, distinct, size
 
                 async def create_live_scan(category: str, location_id: str, city: str) -> tuple[dict, str]:
-                    response = await client.post(f"{API_URL}/v1/scans", json={
-                        "query": category.replace("_", " "),
-                        "city": city,
-                        "provider": "overture_places",
-                        "category": category,
-                        "location_id": location_id,
-                        "max_results": 20,
-                        "mock_data_mode": False,
-                    }, headers=_headers(USER_A))
-                    _assert(response.status_code == 200, "overture_pilot_scan_submit_failed")
-                    scan = response.json()["data"]
-                    result = await _wait_scan(client, USER_A, scan["id"], timeout=360, sample_resources=True)
-                    _assert(result["status"] == "completed", f"overture_pilot_scan_failed:{result.get('error_code') or 'unknown'}")
+                    result = None
+                    scan = None
+                    for attempt in range(2):
+                        response = await client.post(f"{API_URL}/v1/scans", json={
+                            "query": category.replace("_", " "),
+                            "city": city,
+                            "provider": "overture_places",
+                            "category": category,
+                            "location_id": location_id,
+                            "max_results": 20,
+                            "mock_data_mode": False,
+                        }, headers=_headers(USER_A))
+                        _assert(response.status_code == 200, "overture_pilot_scan_submit_failed")
+                        scan = response.json()["data"]
+                        result = await _wait_scan(client, USER_A, scan["id"], timeout=360, sample_resources=True)
+                        if result["status"] == "completed":
+                            break
+                        if attempt == 0 and result.get("error_code") == "provider_timeout":
+                            failed_provider_scan_ids.append(scan["id"])
+                            provider_retry_events.append({
+                                "category": category,
+                                "location_id": location_id,
+                                "failed_attempt_status": result["status"],
+                                "failed_attempt": 1,
+                                "error_code": "provider_timeout",
+                                "retry_attempt": 2,
+                            })
+                            await asyncio.sleep(1)
+                            continue
+                        _assert(False, f"overture_pilot_scan_failed:{result.get('error_code') or 'unknown'}")
+                    _assert(result is not None and scan is not None and result["status"] == "completed", "overture_pilot_scan_retry_failed")
                     leads_response = await client.get(
                         f"{API_URL}/v1/scans/{scan['id']}/leads?limit=100", headers=_headers(USER_A),
                     )
@@ -1057,7 +1103,7 @@ async def _run_cases() -> None:
                     _assert(all(row.get("rating") is None and row.get("user_ratings_total") is None for row in items), "overture_pilot_metrics_fabricated")
                     website_rows = [row for row in items if isinstance(row.get("website"), str) and row["website"].startswith(("http://", "https://"))]
                     missing_website_count = sum(1 for row in items if not row.get("website") and row.get("website_status") == "unknown")
-                    for sample_index, row in enumerate(website_rows[:4], start=1):
+                    for sample_index, row in enumerate(website_rows, start=1):
                         website_sample_rows.append({
                             "sample_label": f"{city} {category} {sample_index}",
                             "category": category,
@@ -1125,14 +1171,253 @@ async def _run_cases() -> None:
                         "worker_rss_sampled_kib": worker_rss_kib,
                     })
 
+                original_cohort = json.loads((ROOT / "docs/engineering/evidence/phase2/website-audit-pilot.json").read_text(encoding="utf-8"))
+                original_hosts = {
+                    (urlsplit(row.get("provider_website_url", "")).hostname or "").casefold().removeprefix("www.").rstrip(".")
+                    for row in original_cohort.get("audits", []) if isinstance(row, dict)
+                }
+
+                def normalized_host(value: str) -> str:
+                    return (urlsplit(value).hostname or "").casefold().removeprefix("www.").rstrip(".")
+
+                eligible_by_group: dict[tuple[str, str], list[dict]] = {}
+                selected_hosts: set[str] = set(original_hosts)
+                # Preregistered selection: three eligible sites in each niche/location stratum.
+                # Preflight checks only safe public DNS, robots policy, bounded HTML and transport;
+                # it never considers analyzer findings or site quality.
+                for category, location_id, _city, _country, _taxonomy in (
+                    targets if os.environ.get("LEADMAP_REAL_WEBSITE_PILOT") == "1" else ()
+                ):
+                    group = (category, location_id)
+                    eligible: list[dict] = []
+                    candidates = [row for row in website_sample_rows if (row["category"], row["location_id"]) == group]
+                    for candidate in candidates:
+                        host = normalized_host(candidate["provider_website_url"])
+                        if not host or host in original_hosts:
+                            website_preflight_rows.append({
+                                **candidate, "preflight_status": "excluded_original_cohort", "error_code": None,
+                            })
+                            continue
+                        if host in selected_hosts:
+                            website_preflight_rows.append({
+                                **candidate, "preflight_status": "duplicate_host", "error_code": None,
+                            })
+                            continue
+                        try:
+                            async with SafeWebsiteClient() as inspector:
+                                fetched = await inspector.fetch(candidate["provider_website_url"])
+                            final_host = normalized_host(fetched.final_url)
+                            if final_host in selected_hosts:
+                                website_preflight_rows.append({
+                                    **candidate, "preflight_status": "duplicate_final_host", "error_code": None,
+                                    "http_status": fetched.status_code, "robots_status": fetched.robots_status,
+                                })
+                                continue
+                            candidate = {
+                                **candidate,
+                                "preflight_final_url": fetched.final_url,
+                                "preflight_status": "eligible",
+                                "preflight_http_status": fetched.status_code,
+                                "preflight_robots_status": fetched.robots_status,
+                                "preflight_robots_policy": fetched.robots_policy,
+                                "preflight_tls_verified": fetched.tls_verified,
+                                "preflight_response_bytes": len(fetched.body),
+                                "preflight_redirects": list(fetched.redirects),
+                                "preflight_robots_redirects": list(fetched.robots_redirects),
+                                "preflight_dns_resolutions": list(fetched.dns_resolutions),
+                                "preflight_error_code": None,
+                            }
+                            selected_hosts.add(final_host)
+                            eligible.append(candidate)
+                            website_preflight_rows.append(candidate)
+                        except WebsiteInspectionError as exc:
+                            website_preflight_rows.append({
+                                **candidate,
+                                "preflight_status": "ineligible",
+                                "preflight_error_code": exc.code,
+                                "preflight_stage": exc.details.get("stage"),
+                                "preflight_http_status": exc.details.get("http_status"),
+                                "preflight_robots_status": exc.details.get("robots_status"),
+                                "preflight_dns_resolutions": exc.details.get("dns_resolutions", []),
+                            })
+                        if len(eligible) >= 7:
+                            break
+                    eligible_by_group[group] = eligible
+
+                for category, location_id, _city, _country, _taxonomy in targets:
+                    selected_website_rows.extend(eligible_by_group.get((category, location_id), [])[:3])
+                if len(selected_website_rows) < 12:
+                    reserve = [row for category, location_id, _city, _country, _taxonomy in targets
+                               for row in eligible_by_group.get((category, location_id), [])[3:]]
+                    selected_website_rows.extend(reserve[:12 - len(selected_website_rows)])
+
                 real_website_audits: list[dict] = []
                 real_website_resources: list[dict[str, float | int]] = []
                 if os.environ.get("LEADMAP_REAL_WEBSITE_PILOT") == "1":
+                    # Never switch the shared queue from fixture mode to real
+                    # HTTP while a fixture task is still pending or running.
+                    drain_started = time.monotonic()
+                    drain_deadline = drain_started + 180
+                    last_drain_state = (None, None)
+                    while time.monotonic() < drain_deadline:
+                        async with AsyncSessionLocal() as db:
+                            db.info["rls_user_id"] = str(USER_A)
+                            active_fixture_audits = int(await db.scalar(text(
+                                "SELECT count(*) FROM website_audits "
+                                "WHERE user_id = ANY(:user_ids) AND status IN ('pending', 'running')"
+                            ), {"user_ids": [USER_A, USER_B, USER_C, USER_D]}) or 0)
+                        reservation_probe = subprocess.run(
+                            [REDIS_CLI, "-h", "127.0.0.1", "-p", REDISPORT, "--raw", "ZCARD", "leadmap:website_audit:reservations"],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5, check=False,
+                        )
+                        _assert(reservation_probe.returncode == 0 and reservation_probe.stdout.strip().isdigit(), "fixture_queue_reservation_probe_failed")
+                        reservations = int(reservation_probe.stdout.strip())
+                        last_drain_state = (active_fixture_audits, reservations)
+                        if active_fixture_audits == 0 and reservations == 0:
+                            break
+                        await asyncio.sleep(0.5)
+                    else:
+                        raise AssertionError(
+                            f"fixture_audit_queue_did_not_drain:db={last_drain_state[0]}:redis={last_drain_state[1]}"
+                        )
+                    fixture_drain = {
+                        "status": "drained",
+                        "wait_seconds": round(time.monotonic() - drain_started, 3),
+                        "active_database_audits": 0,
+                        "redis_reservations": 0,
+                    }
                     _stop("worker")
                     _start_worker(website_audit_fixture=False, visibility_timeout=1800)
                     await _wait_worker()
-                    for batch_start in range(0, len(website_sample_rows), 3):
-                        batch = website_sample_rows[batch_start:batch_start + 3]
+                    async def finish_real_audit(sample: dict, audit_id: str, samples_for_audit: list[dict]) -> dict:
+                        try:
+                            audit = await _wait_website_audit(
+                                client, USER_A, audit_id, timeout=150,
+                                sample_resources=True, resource_samples=samples_for_audit,
+                            )
+                        except Exception as exc:
+                            return {**sample, "audit_id": audit_id, "audit_status": "poll_failed", "error_code": type(exc).__name__}
+                        findings = audit.get("findings", [])
+                        code_by_id = {row["id"]: row["finding_code"] for row in findings}
+                        return {
+                            **sample,
+                            "audit_id": audit["id"],
+                            "audit_status": audit["status"],
+                            "error_code": audit.get("error_code"),
+                            "website_source": audit.get("website_source"),
+                            "identity_status": audit.get("identity_status"),
+                            "identity_confidence": audit.get("identity_confidence"),
+                            "identity_evidence_types": [item.get("type") for item in audit.get("identity_evidence", [])],
+                            "pages": audit.get("pages", []),
+                            "analyzer_status": audit.get("analyzer_status", {}),
+                            "finding_count": len(findings),
+                            "findings": [{key: row.get(key) for key in ("finding_code", "category", "title", "observation_status", "severity", "evidence_confidence", "source_url", "observation")} for row in findings],
+                            "contacts": [{"contact_type": row.get("contact_type"), "value": row.get("value"), "source_url": row.get("source_url")} for row in audit.get("contacts", [])],
+                            "technology_observations": [{"finding_code": row.get("finding_code"), "title": row.get("title"), "evidence_confidence": row.get("evidence_confidence")} for row in findings if row.get("category") == "technology"],
+                            "recommendations": [{
+                                "service_category": row.get("service_category"),
+                                "rationale": row.get("rationale"),
+                                "evidence_finding_codes": sorted({code_by_id[value] for value in row.get("evidence_finding_ids", []) if value in code_by_id}),
+                                "evidence_confidence": row.get("evidence_confidence"),
+                                "inspection_limitations": row.get("inspection_limitations", []),
+                            } for row in audit.get("recommendations", [])],
+                            "duration_ms": (audit.get("metrics") or {}).get("duration_ms"),
+                            "html_response_bytes": (audit.get("metrics") or {}).get("html_response_bytes"),
+                            "application_response_bytes": (audit.get("metrics") or {}).get("application_response_bytes"),
+                            "static_markup_incomplete": (audit.get("metrics") or {}).get("static_markup_incomplete"),
+                            "sampled_worker_peak_rss_kib": max((row.get("rss_kib", 0) for row in samples_for_audit), default=None),
+                            "sampled_worker_peak_cpu_percent": max((row.get("cpu_percent", 0) for row in samples_for_audit if "cpu_percent" in row), default=None),
+                            "worker_resource_sample_count": len(samples_for_audit),
+                        }
+
+                    def redis_resource_sample() -> dict[str, int | None]:
+                        memory = subprocess.run(
+                            [REDIS_CLI, "-h", "127.0.0.1", "-p", REDISPORT, "--raw", "INFO", "memory"],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5, check=False,
+                        )
+                        keys = subprocess.run(
+                            [REDIS_CLI, "-h", "127.0.0.1", "-p", REDISPORT, "--raw", "DBSIZE"],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5, check=False,
+                        )
+                        used_memory = next((
+                            int(line.split(":", 1)[1]) for line in memory.stdout.splitlines()
+                            if line.startswith("used_memory:") and line.split(":", 1)[1].isdigit()
+                        ), None)
+                        key_count = int(keys.stdout.strip()) if keys.returncode == 0 and keys.stdout.strip().isdigit() else None
+                        return {"used_memory_bytes": used_memory, "database_key_count": key_count}
+
+                    selected_eligible_count = len(selected_website_rows)
+                    if selected_website_rows:
+                        # Run one selected audit concurrently with a live Overture
+                        # query, before consuming the per-user audit capacity.
+                        concurrent_sample = selected_website_rows[0]
+                        redis_before = redis_resource_sample()
+
+                        async def tracked_overture_scan():
+                            started_at = time.monotonic()
+                            scan_result, scan_id = await create_live_scan("dentists", "manchester_gb", "Manchester")
+                            ended_at = time.monotonic()
+                            return scan_result, scan_id, started_at, ended_at
+
+                        scan_task = asyncio.create_task(tracked_overture_scan())
+                        await asyncio.sleep(0.35)
+                        audit_started_at = time.monotonic()
+                        audit_response = await client.post(
+                            f"{API_URL}/v1/leads/{concurrent_sample['place_id']}/website-audits",
+                            headers=_headers(USER_A),
+                        )
+                        if audit_response.status_code == 202:
+                            audit_id = audit_response.json()["data"]["id"]
+                            audit_samples: list[dict] = []
+
+                            async def tracked_static_audit():
+                                audit_result = await finish_real_audit(concurrent_sample, audit_id, audit_samples)
+                                return audit_result, audit_started_at, time.monotonic()
+
+                            (scan_result, concurrent_scan_id, scan_started_at, scan_ended_at), (
+                                concurrent_audit_result, _audit_started_at, audit_ended_at,
+                            ) = await asyncio.gather(scan_task, tracked_static_audit())
+                            scan_ids.append(concurrent_scan_id)
+                            real_website_audits.append(concurrent_audit_result)
+                            selected_website_rows = selected_website_rows[1:]
+                            overlap_seconds = max(0.0, min(scan_ended_at, audit_ended_at) - max(scan_started_at, audit_started_at))
+                            concurrency_check = {
+                                "overture_scan_category": "dentists",
+                                "overture_scan_location_id": "manchester_gb",
+                                "scan_status": scan_result.get("status"),
+                                "website_audit_category": concurrent_sample["category"],
+                                "website_audit_location_id": concurrent_sample["location_id"],
+                                "website_audit_status": concurrent_audit_result.get("audit_status"),
+                                "overlap_seconds": round(overlap_seconds, 3),
+                                "tasks_overlapped": overlap_seconds > 0,
+                                "worker_concurrency_limit": 2,
+                                "sampled_worker_peak_rss_kib": max(WORKER_RSS_SAMPLES_KIB, default=None),
+                                "sampled_worker_peak_cpu_percent": max((row.get("cpu_percent", 0) for row in WORKER_RESOURCE_SAMPLES if "cpu_percent" in row), default=None),
+                                "worker_resource_sample_count": len(WORKER_RESOURCE_SAMPLES),
+                                "redis_before": redis_before,
+                                "redis_after": redis_resource_sample(),
+                                "scan_membership_count": scan_result.get("total_places"),
+                                "website_audit_persisted": bool(concurrent_audit_result.get("audit_id")),
+                            }
+                        else:
+                            scan_result, concurrent_scan_id, _started_at, _ended_at = await scan_task
+                            scan_ids.append(concurrent_scan_id)
+                            real_website_audits.append({
+                                **concurrent_sample,
+                                "audit_status": "not_queued",
+                                "queue_http_status": audit_response.status_code,
+                                "error_code": "audit_not_queued",
+                            })
+                            concurrency_check = {
+                                "scan_status": scan_result.get("status"),
+                                "website_audit_queue_status": audit_response.status_code,
+                                "tasks_overlapped": False,
+                            }
+
+                    # Submit at most the bounded three-user-audit limit at once.
+                    # Wait for each batch and reservation release before continuing.
+                    for batch_start in range(0, len(selected_website_rows), 3):
+                        batch = selected_website_rows[batch_start:batch_start + 3]
                         pending_audits: list[tuple[dict, str, list[dict]]] = []
                         for sample in batch:
                             response = await client.post(
@@ -1147,54 +1432,25 @@ async def _run_cases() -> None:
                                     "error_code": "audit_not_queued",
                                 })
                                 continue
-                            audit_id = response.json()["data"]["id"]
-                            samples_for_audit: list[dict] = []
-                            pending_audits.append((sample, audit_id, samples_for_audit))
-
-                        async def finish_real_audit(sample: dict, audit_id: str, samples_for_audit: list[dict]) -> dict:
-                            try:
-                                audit = await _wait_website_audit(
-                                    client, USER_A, audit_id, timeout=150,
-                                    sample_resources=True, resource_samples=samples_for_audit,
+                            pending_audits.append((sample, response.json()["data"]["id"], []))
+                        if pending_audits:
+                            real_website_audits.extend(await asyncio.gather(*[
+                                finish_real_audit(sample, audit_id, samples_for_audit)
+                                for sample, audit_id, samples_for_audit in pending_audits
+                            ]))
+                            reservation_deadline = time.monotonic() + 5
+                            reservations = None
+                            while time.monotonic() < reservation_deadline:
+                                reservation_probe = subprocess.run(
+                                    [REDIS_CLI, "-h", "127.0.0.1", "-p", REDISPORT, "--raw", "ZCARD", "leadmap:website_audit:reservations"],
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5, check=False,
                                 )
-                            except Exception as exc:
-                                return {**sample, "audit_status": "poll_failed", "error_code": type(exc).__name__}
-                            findings = audit.get("findings", [])
-                            code_by_id = {row["id"]: row["finding_code"] for row in findings}
-                            return {
-                                **sample,
-                                "audit_id": audit["id"],
-                                "audit_status": audit["status"],
-                                "website_source": audit.get("website_source"),
-                                "identity_status": audit.get("identity_status"),
-                                "identity_confidence": audit.get("identity_confidence"),
-                                "identity_evidence_types": [item.get("type") for item in audit.get("identity_evidence", [])],
-                                "pages": audit.get("pages", []),
-                                "analyzer_status": audit.get("analyzer_status", {}),
-                                "finding_count": len(findings),
-                                "findings": [{key: row.get(key) for key in ("finding_code", "category", "title", "observation_status", "severity", "evidence_confidence", "source_url", "observation")} for row in findings],
-                                "contacts": [{"contact_type": row.get("contact_type"), "value": row.get("value"), "source_url": row.get("source_url")} for row in audit.get("contacts", [])],
-                                "technology_observations": [{"finding_code": row.get("finding_code"), "title": row.get("title"), "evidence_confidence": row.get("evidence_confidence")} for row in findings if row.get("category") == "technology"],
-                                "recommendations": [{
-                                    "service_category": row.get("service_category"),
-                                    "rationale": row.get("rationale"),
-                                    "evidence_finding_codes": sorted({code_by_id[value] for value in row.get("evidence_finding_ids", []) if value in code_by_id}),
-                                    "evidence_confidence": row.get("evidence_confidence"),
-                                    "inspection_limitations": row.get("inspection_limitations", []),
-                                } for row in audit.get("recommendations", [])],
-                                "duration_ms": (audit.get("metrics") or {}).get("duration_ms"),
-                                "html_response_bytes": (audit.get("metrics") or {}).get("html_response_bytes"),
-                                "application_response_bytes": (audit.get("metrics") or {}).get("application_response_bytes"),
-                                "static_markup_incomplete": (audit.get("metrics") or {}).get("static_markup_incomplete"),
-                                "sampled_worker_peak_rss_kib": max((row.get("rss_kib", 0) for row in samples_for_audit), default=None),
-                                "sampled_worker_peak_cpu_percent": max((row.get("cpu_percent", 0) for row in samples_for_audit if "cpu_percent" in row), default=None),
-                                "worker_resource_sample_count": len(samples_for_audit),
-                            }
-
-                        real_website_audits.extend(await asyncio.gather(*[
-                            finish_real_audit(sample, audit_id, samples_for_audit)
-                            for sample, audit_id, samples_for_audit in pending_audits
-                        ]))
+                                _assert(reservation_probe.returncode == 0 and reservation_probe.stdout.strip().isdigit(), "website_audit_reservation_probe_failed")
+                                reservations = int(reservation_probe.stdout.strip())
+                                if reservations == 0:
+                                    break
+                                await asyncio.sleep(0.1)
+                            _assert(reservations == 0, "website_audit_reservations_did_not_drain")
 
                     missing_website_checks: list[dict] = []
                     for sample in missing_website_samples:
@@ -1216,7 +1472,29 @@ async def _run_cases() -> None:
                     missing_counts = {f"{row['location_id']}:{row['category']}": row["unknown_website_count"] for row in pilot_runs}
                     raw_website_pilot = {
                         "provider": "Overture Maps Places; Places theme",
-                        "requested_by_category": {"dentists_manchester": 4, "restaurants_manchester": 4, "dentists_lahore": 4},
+                        "cohort": "phase2b_validation",
+                        "selection_criteria": "Pinned Overture release; plumbers and roofers in Manchester and Lahore; stable provider ordering; exclude all original Phase 2 hostnames; preflight public DNS, robots, TLS and bounded HTML only; audit all selected eligible sites without examining analyzer output during selection.",
+                        "requested_sample_per_group": 3,
+                        "selected_eligible_count": selected_eligible_count,
+                        "fixture_queue_drain": fixture_drain,
+                        "preflight_candidate_count": len(website_preflight_rows),
+                        "preflight_results": [{
+                            "category": row["category"], "location_id": row["location_id"],
+                            "provider_website_url": row.get("provider_website_url"),
+                            "preflight_final_url": row.get("preflight_final_url"),
+                            "preflight_status": row.get("preflight_status"),
+                            "preflight_error_code": row.get("preflight_error_code"),
+                            "preflight_stage": row.get("preflight_stage"),
+                            "preflight_http_status": row.get("preflight_http_status"),
+                            "preflight_robots_status": row.get("preflight_robots_status"),
+                            "preflight_robots_policy": row.get("preflight_robots_policy"),
+                            "preflight_tls_verified": row.get("preflight_tls_verified"),
+                            "preflight_response_bytes": row.get("preflight_response_bytes"),
+                            "preflight_redirects": row.get("preflight_redirects", []),
+                            "preflight_robots_redirects": row.get("preflight_robots_redirects", []),
+                            "preflight_dns_resolutions": row.get("preflight_dns_resolutions", []),
+                        } for row in website_preflight_rows],
+                        "concurrency_check": concurrency_check,
                         "available_website_urls_by_category": {f"{row['location_id']}:{row['category']}": row["website_count"] for row in pilot_runs},
                         "unknown_website_count_by_category": missing_counts,
                         "missing_website_checks": missing_website_checks,
@@ -1226,6 +1504,8 @@ async def _run_cases() -> None:
                             "browser_process_count": 0,
                             "sampled_peak_worker_rss_kib": max(WORKER_RSS_SAMPLES_KIB, default=None),
                             "sampled_peak_worker_cpu_percent": max((row.get("cpu_percent", 0) for row in WORKER_RESOURCE_SAMPLES if "cpu_percent" in row), default=None),
+                            "sampled_peak_api_rss_kib": max((row.get("api_rss_kib", 0) for row in WORKER_RESOURCE_SAMPLES if "api_rss_kib" in row), default=None),
+                            "sampled_peak_api_cpu_percent": max((row.get("api_cpu_percent", 0) for row in WORKER_RESOURCE_SAMPLES if "api_cpu_percent" in row), default=None),
                             "worker_resource_sample_count": len(WORKER_RESOURCE_SAMPLES),
                             "html_response_bytes": sum(row.get("html_response_bytes") or 0 for row in real_website_audits),
                             "application_response_bytes": sum(row.get("application_response_bytes") or 0 for row in real_website_audits),
@@ -1250,11 +1530,13 @@ async def _run_cases() -> None:
                         } for row in pilot_runs],
                         "sampled_peak_worker_rss_kib": max(WORKER_RSS_SAMPLES_KIB, default=None),
                         "sampled_peak_worker_cpu_percent": max((row.get("cpu_percent", 0) for row in WORKER_RESOURCE_SAMPLES if "cpu_percent" in row), default=None),
+                        "sampled_peak_api_rss_kib": max((row.get("api_rss_kib", 0) for row in WORKER_RESOURCE_SAMPLES if "api_rss_kib" in row), default=None),
+                        "sampled_peak_api_cpu_percent": max((row.get("api_cpu_percent", 0) for row in WORKER_RESOURCE_SAMPLES if "api_cpu_percent" in row), default=None),
                         "resource_sample_count": len(WORKER_RESOURCE_SAMPLES),
                         "network_bytes": "unmeasured by DuckDB adapter",
                         "temporary_directory_removed_after_query": True,
                         "website_audits": raw_website_pilot["resource_summary"],
-                        "concurrent_overture_scan_test": "not run in this pilot; scans were intentionally sequential pending a controlled memory envelope",
+                        "concurrent_overture_scan_test": concurrency_check or {"tasks_overlapped": False, "status": "not_run"},
                     }
                     _stop("worker")
                     _start_worker(website_audit_fixture=True, visibility_timeout=1800)
@@ -1310,6 +1592,15 @@ async def _run_cases() -> None:
                     rows_after = await client.get(f"{API_URL}/v1/scans/{scan_id}/leads?limit=100", headers=_headers(USER_A))
                     _assert(rows_after.status_code == 200, "overture_membership_unavailable_after_restart")
                     after_restart.append(len(rows_after.json()["data"]))
+                failed_retry_persistence = 0
+                for scan_id in failed_provider_scan_ids:
+                    restored = await client.get(f"{API_URL}/v1/scans/{scan_id}", headers=_headers(USER_A))
+                    scan = restored.json().get("data", {}) if restored.status_code == 200 else {}
+                    _assert(
+                        scan.get("status") == "failed" and scan.get("error_code") == "provider_timeout",
+                        "overture_timeout_attempt_not_persisted_after_restart",
+                    )
+                    failed_retry_persistence += 1
                 async with AsyncSessionLocal() as db:
                     db.info["rls_user_id"] = str(USER_A)
                     total_after_restart = int(await db.scalar(text(
@@ -1321,6 +1612,8 @@ async def _run_cases() -> None:
                     "release": "2026-11-18.0",
                     "provider": "Overture Maps Places; Places theme; DuckDB remote GeoParquet",
                     "runs": pilot_runs,
+                    "provider_retry_events": provider_retry_events,
+                    "failed_retry_attempts_persisted": failed_retry_persistence,
                     "repeated_dentist_scan": {
                         "returned": repeated["total_places"],
                         "places_before": total_before_repeat,
