@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from collections import Counter
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from uuid import UUID
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -14,14 +15,54 @@ from sqlalchemy.orm import selectinload
 from app.core.auth import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
-from app.models.all_models import AuditLog, LeadScore, Place, RuleSet, SearchSession, search_session_places
+from app.models.all_models import (AuditLog, LeadScore, Place, QualificationProfile, QualificationResult,
+                                   RuleSet, SearchSession, WebsiteAudit, WebsiteInvestigation,
+                                   search_session_places)
 from app.tasks.scan_task import enqueue_scan
 from app.services.discovery_locations import get_location
 from app.services.overture_places import CATEGORY_LABELS, CATEGORY_MAP
 from app.services.data_policy import can_analyze
+from app.services.qualification import CHANNELS, SERVICES
+from app.services.discovery_locations import public_location_catalog
 
 logger = structlog.get_logger("api.scans")
 router = APIRouter()
+
+OPPORTUNITY_INDICATORS = {
+    "website_missing", "website_identity_uncertain", "mobile_rendering_check", "performance_recheck",
+    "technical_metadata_review", "booking_workflow_check", "contact_path_check", "ordering_path_check",
+    "secure_transport_check",
+}
+
+
+class OpportunityIntentRequest(BaseModel):
+    service: str = Field(min_length=2, max_length=80)
+    categories: list[str] = Field(min_length=1, max_length=3)
+    indicators: list[str] = Field(default_factory=list, max_length=9)
+    preferred_channels: list[str] = Field(default_factory=list, max_length=6)
+
+    @field_validator("service")
+    @classmethod
+    def validate_service(cls, value):
+        value = value.strip()
+        if value not in SERVICES:
+            raise ValueError("Choose a supported offered service")
+        return value
+
+    @field_validator("categories", "indicators", "preferred_channels")
+    @classmethod
+    def unique_terms(cls, values):
+        return list(dict.fromkeys(value.strip() for value in values if value.strip()))
+
+    @model_validator(mode="after")
+    def validate_filters(self):
+        if not self.categories or any(value not in CATEGORY_MAP for value in self.categories):
+            raise ValueError("Choose one to three supported business categories")
+        if not set(self.indicators) <= OPPORTUNITY_INDICATORS:
+            raise ValueError("Choose supported investigation indicators")
+        if not set(self.preferred_channels) <= set(CHANNELS):
+            raise ValueError("Choose supported published contact channels")
+        return self
 
 
 class ScanCreateRequest(BaseModel):
@@ -34,6 +75,7 @@ class ScanCreateRequest(BaseModel):
     category: Optional[str] = None
     location_id: Optional[str] = None
     max_results: int = Field(default=20, ge=1, le=60)
+    opportunity: OpportunityIntentRequest | None = None
 
     @field_validator("query", "city")
     @classmethod
@@ -64,6 +106,8 @@ def _scan_payload(session: SearchSession) -> dict:
         "category": session.category,
         "location_id": session.location_id,
         "provider_metadata": session.provider_metadata,
+        "opportunity_intent": session.opportunity_intent,
+        "opportunity_profile_id": str(session.opportunity_profile_id) if session.opportunity_profile_id else None,
     }
 
 
@@ -112,6 +156,15 @@ async def create_scan(
         raise HTTPException(status_code=422, detail="Requested result limit exceeds the server limit")
     if request.provider not in {"google_places", "overture_places"}:
         raise HTTPException(status_code=422, detail="Unsupported discovery provider")
+    opportunity_profile = None
+    opportunity_intent = None
+    if request.opportunity:
+        if request.provider != "overture_places" and not request.mock_data_mode:
+            raise HTTPException(status_code=422, detail="Opportunity discovery requires Overture Places or an explicitly enabled local fixture")
+        request.category = request.opportunity.categories[0]
+        request.max_results = min(request.max_results, 20)
+        if request.max_results < 1:
+            raise HTTPException(status_code=422, detail="Choose at least one candidate")
     if request.provider == "overture_places":
         if not settings.OVERTURE_ENABLED:
             raise HTTPException(status_code=503, detail="Overture Places discovery is disabled")
@@ -122,6 +175,29 @@ async def create_scan(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail="Choose a supported city and country") from exc
         request.city = location.city
+    if request.opportunity:
+        location = get_location(request.location_id or "")
+        target_categories = sorted({
+            taxonomy for category in request.opportunity.categories for taxonomy in CATEGORY_MAP[category]
+        })
+        config = {
+            "name": f"{request.opportunity.service.replace('_', ' ').title()} · {location.city}",
+            "countries": [location.country], "cities": [location.city], "categories": target_categories,
+            "services": [request.opportunity.service], "preferred_opportunities": [request.opportunity.service],
+            "preferred_channels": request.opportunity.preferred_channels,
+            "min_evidence": 70, "excluded_categories": [], "excluded_businesses": [],
+            "require_complete_audit": False, "weights": {"opportunity":65,"contactability":15,"fit":20},
+        }
+        opportunity_profile = QualificationProfile(user_id=user_id, name=config["name"], config=config)
+        db.add(opportunity_profile)
+        await db.flush()
+        opportunity_intent = {
+            "service": request.opportunity.service, "categories": request.opportunity.categories,
+            "location_id": request.location_id, "indicators": request.opportunity.indicators,
+            "preferred_channels": request.opportunity.preferred_channels,
+            "max_candidates": request.max_results, "requested_at": datetime.now(timezone.utc).isoformat(),
+        }
+        request.query = ", ".join(CATEGORY_LABELS[value] for value in request.opportunity.categories)
 
     rule_set = None
     if request.rule_set_id:
@@ -172,6 +248,8 @@ async def create_scan(
         provider=request.provider,
         category=request.category,
         location_id=request.location_id,
+        opportunity_intent=opportunity_intent,
+        opportunity_profile_id=opportunity_profile.id if opportunity_profile else None,
         rule_set_id=rule_set.id if rule_set else None,
         rule_snapshot=rule_snapshot,
         status="pending",
@@ -224,6 +302,124 @@ async def cancel_scan(
     await db.commit()
     await db.refresh(session)
     return {"data": _scan_payload(session), "meta": None, "errors": None}
+
+
+@router.get("/{session_id}/opportunity-results")
+async def opportunity_results(
+    session_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    user_id: UUID = Depends(get_current_user),
+):
+    session = await db.scalar(select(SearchSession).where(
+        SearchSession.id == session_id, SearchSession.user_id == user_id,
+    ))
+    if not session:
+        raise HTTPException(status_code=404, detail="Scan not found")
+    if not session.opportunity_intent or not session.opportunity_profile_id:
+        raise HTTPException(status_code=409, detail="This scan has no opportunity-first search intent")
+    place_rows = (await db.execute(
+        select(Place).join(search_session_places, search_session_places.c.place_id == Place.id).where(
+            search_session_places.c.session_id == session.id, Place.user_id == user_id,
+            Place.analysis_allowed.is_(True), Place.retention_allowed.is_(True),
+        ).order_by(Place.name, Place.id)
+    )).scalars().all()
+    place_rows = [place for place in place_rows if can_analyze(place.source_provider, place.license_id, place.source_provenance)]
+    place_ids = [row.id for row in place_rows]
+    audits = (await db.scalars(select(WebsiteAudit).where(
+        WebsiteAudit.user_id == user_id, WebsiteAudit.place_id.in_(place_ids),
+        WebsiteAudit.status.in_(("completed", "partial", "failed", "cancelled")),
+    ).order_by(WebsiteAudit.created_at.desc(), WebsiteAudit.id.desc()))).all() if place_ids else []
+    audit_by_place = {}
+    for audit in audits:
+        audit_by_place.setdefault(audit.place_id, audit)
+    results = (await db.scalars(select(QualificationResult).where(
+        QualificationResult.user_id == user_id, QualificationResult.profile_id == session.opportunity_profile_id,
+        QualificationResult.place_id.in_(place_ids),
+    ).order_by(QualificationResult.calculated_at.desc(), QualificationResult.id.desc()))).all() if place_ids else []
+    result_by_place = {}
+    for result in results:
+        result_by_place.setdefault(result.place_id, result)
+    investigations = (await db.scalars(select(WebsiteInvestigation).where(
+        WebsiteInvestigation.user_id == user_id,
+        WebsiteInvestigation.place_id.in_(place_ids),
+    ).order_by(WebsiteInvestigation.checked_at.desc(), WebsiteInvestigation.id.desc()))).all() if place_ids else []
+    investigation_by_place = {}
+    for row in investigations:
+        investigation_by_place.setdefault(row.place_id, row)
+
+    from urllib.parse import urlsplit
+    def business_key(place):
+        name = " ".join((place.name or "").casefold().split())
+        city = " ".join((place.city or "").casefold().split())
+        country = " ".join((place.country or "").casefold().split())
+        website = (place.website or "").casefold().rstrip("/")
+        return (name, city, country, website) if website else (name, city, country, str(place.external_provider_id or place.id))
+
+    groups = {}
+    for place in place_rows:
+        groups.setdefault(business_key(place), []).append(place.id)
+    intent = session.opportunity_intent
+    service = intent["service"]
+    candidates = []
+    statuses = Counter()
+    audit_statuses = Counter()
+    for place in place_rows:
+        result = result_by_place.get(place.id)
+        audit = audit_by_place.get(place.id)
+        decision = next((item for item in (result.result.get("services", []) if result else [])
+                         if item.get("service") == service), None)
+        status = decision.get("status") if decision else "research_needed"
+        statuses[status] += 1
+        audit_status = audit.status if audit else "not_audited"
+        audit_statuses[audit_status] += 1
+        host = (urlsplit(place.website).hostname or "").casefold() if place.website else ""
+        social = any(host == value or host.endswith("." + value) for value in (
+            "facebook.com", "instagram.com", "threads.net", "twitter.com", "x.com", "linkedin.com",
+            "tiktok.com", "linktr.ee", "wa.me", "youtube.com", "youtu.be",
+        ))
+        investigation = investigation_by_place.get(place.id)
+        investigation_ref = str(investigation.id) if investigation else (place.website_identity_evidence or {}).get("investigation_id")
+        website_status = ("social_profile_only" if social else
+                          "unverified_candidate" if place.website else
+                          investigation.status if investigation and investigation.status in {
+                              "absence_confirmed", "not_found_within_scope", "unknown", "social_profile_only"
+                          } else "unknown")
+        candidates.append({
+            "place_id": str(place.id), "name": place.name, "city": place.city, "country": place.country,
+            "category": place.primary_category, "service": service, "status": status,
+            "selected_why": f"Matched {', '.join(intent['categories'])} in {place.city or intent.get('location_id')}; service intent is {service.replace('_', ' ')}.",
+            "known_evidence": decision.get("evidence_ids", []) if decision else [],
+            "evidence_reason": decision.get("reason") if decision else "Qualification result is not available yet.",
+            "missing_evidence": decision.get("next_investigation") if decision else "Review the website association and available evidence.",
+            "contact_channels": [item.get("channel") for item in (result.result.get("contactability", {}).get("evidence", []) if result else [])],
+            "website": {"status": website_status, "candidate_url": place.website,
+                        "investigation_id": investigation_ref, "association_status": place.website_association_status},
+            "audit": {"status": audit_status, "error_code": audit.error_code if audit else None,
+                      "identity_status": audit.identity_status if audit else None,
+                      "id": str(audit.id) if audit else None},
+            "provenance": {"provider": place.source_provider, "release": place.source_data_version,
+                           "license_id": place.license_id, "collected_at": place.collected_at.isoformat()+"Z" if place.collected_at else None},
+            "qualification_id": str(result.id) if result else None,
+            "possible_duplicate": len(groups[business_key(place)]) > 1,
+        })
+    unique_keys = set(groups)
+    summary = {
+        "discovered_records": len(place_rows), "estimated_distinct_businesses": len(unique_keys),
+        "possible_duplicate_records": len(place_rows) - len(unique_keys),
+        "website_urls_available": sum(bool(place.website) and not any(
+            (urlsplit(place.website).hostname or "").casefold().endswith(host)
+            for host in ("facebook.com", "instagram.com", "threads.net", "twitter.com", "x.com", "linkedin.com", "tiktok.com", "linktr.ee", "wa.me", "youtube.com", "youtu.be")
+        ) for place in place_rows),
+        "audited_records": sum(value for key, value in audit_statuses.items() if key != "not_audited"),
+        "audit_statuses": dict(audit_statuses), "qualification_statuses": dict(statuses),
+        "qualified_prospects": statuses["qualified"], "promising_candidates": statuses["promising"],
+        "research_needed": statuses["research_needed"], "low_opportunity": statuses["low_opportunity"],
+        "outside_target": statuses["outside_target"], "excluded": statuses["excluded"],
+        "failed_or_restricted_audits": audit_statuses["failed"],
+    }
+    return {"data": {"scan_id": str(session.id), "profile_id": str(session.opportunity_profile_id),
+                     "intent": intent, "summary": summary, "candidates": candidates},
+            "meta": {"total": len(candidates)}, "errors": None}
 
 
 @router.get("/{session_id}/leads")

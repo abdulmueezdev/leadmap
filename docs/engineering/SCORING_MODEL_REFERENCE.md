@@ -39,3 +39,7 @@ A partial audit retains a corroborated, directly observed missing title, with no
 A displayed inquiry form can make a duplicate inquiry integration unsuitable in the inspected scope. Slow HTML or missing viewport metadata alone remains a research or verification question. A blank provider website value cannot establish a development opportunity. A failed or stale audit yields research needed unless the business already falls outside target or is excluded.
 
 A full additive rule sum and renormalization over available inputs were considered. The former can count duplicate symptoms. The latter makes incomplete dimensions appear complete. The chosen model applies each service rule once, leaves missing dimensions explicit and adjusts the eligible score for evidence quality once.
+
+## Phase 3B evidence handling
+
+Phase 3B does not lower evidence thresholds. Opportunity-first scans create a profile for the selected offered service. Explicit direct business confirmation of no website may yield `promising` for new website development, linked to the append-only investigation record; it does not imply buying intent. User-supplied URLs remain unverified until corroborated and audited. Missing provider URL, social-only status and not-found-within-scope remain unknown for automatic website qualification. Existing scoring and eligibility precedence stay unchanged.

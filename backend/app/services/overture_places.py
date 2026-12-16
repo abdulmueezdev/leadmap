@@ -196,16 +196,17 @@ class OverturePlacesProvider:
             raise OvertureProviderError("provider_release_invalid")
 
     def _query(
-        self, category: str, location: SearchLocation, limit: int,
+        self, categories: list[str] | str, location: SearchLocation, limit: int,
         temp_dir: Path,
     ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         try:
             import duckdb
         except ImportError as exc:
             raise OvertureProviderError("provider_not_configured") from exc
-        allowed = CATEGORY_MAP.get(category)
-        if allowed is None:
+        selected = [categories] if isinstance(categories, str) else list(dict.fromkeys(categories))
+        if not selected or any(category not in CATEGORY_MAP for category in selected):
             raise OvertureProviderError("provider_unsupported_category")
+        allowed = sorted({value for category in selected for value in CATEGORY_MAP[category]})
         import certifi
         stage = temp_dir / "stage"
         stage.write_text("initializing")
@@ -336,7 +337,8 @@ class OverturePlacesProvider:
                 "duplicates_removed": duplicate_count,
                 "location_id": location.id,
                 "bbox": list(location.bbox),
-                "category": category,
+                "category": selected[0] if len(selected) == 1 else None,
+                "categories": selected,
                 "network_bytes": None,
                 "temporary_files_bytes_at_query_end": temporary_files_bytes_at_query_end,
             }
@@ -365,7 +367,7 @@ class OverturePlacesProvider:
             if connection is not None:
                 connection.close()
 
-    async def _attempt(self, category, location, limit, cancelled, timeout):
+    async def _attempt(self, categories, location, limit, cancelled, timeout):
         """Run native I/O in one owned process so even a stalled TCP read can be stopped."""
         started = time.monotonic()
         metadata = {"stage": "startup", "deadline_seconds": timeout}
@@ -380,7 +382,7 @@ class OverturePlacesProvider:
             }
             process = await asyncio.create_subprocess_exec(
                 sys.executable, "-m", "app.services.overture_places",
-                self.release, category, location.id, str(limit), str(os.getpid()), str(timeout),
+                self.release, json.dumps(categories), location.id, str(limit), str(os.getpid()), str(timeout),
                 cwd=directory, env=env, stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
             )
@@ -448,22 +450,33 @@ class OverturePlacesProvider:
         max_results: int,
         cancelled: Callable[[], Awaitable[bool]] | None = None,
     ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        return await self.search_many([category], location_id, max_results, cancelled)
+
+    async def search_many(
+        self,
+        categories: list[str],
+        location_id: str,
+        max_results: int,
+        cancelled: Callable[[], Awaitable[bool]] | None = None,
+    ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         try:
             location = get_location(location_id)
         except ValueError as exc:
             raise OvertureProviderError(str(exc)) from exc
-        if category not in CATEGORY_MAP:
+        categories = list(dict.fromkeys(categories))
+        if not categories or any(category not in CATEGORY_MAP for category in categories):
             raise OvertureProviderError("provider_unsupported_category")
         limit = max(1, min(int(max_results), settings.MAX_SCAN_RESULTS))
         deadline = time.monotonic() + settings.SCAN_TIMEOUT_SECONDS - 32
         attempts = []
-        meta = {"release":self.release, "category":category, "location_id":location_id, "attempts":attempts}
+        meta = {"release":self.release, "category":categories[0] if len(categories) == 1 else None,
+                "categories":categories, "location_id":location_id, "attempts":attempts}
         for attempt in (1, 2):
             if cancelled and await cancelled():
                 raise OvertureProviderError("scan_cancelled", meta)
             try:
                 rows, stats, details = await self._attempt(
-                    category, location, limit, cancelled, min(self.timeout_seconds, max(0.1, deadline-time.monotonic()))
+                    categories, location, limit, cancelled, min(self.timeout_seconds, max(0.1, deadline-time.monotonic()))
                 )
                 attempts.append({**details, "outcome":"completed", "attempt":attempt})
                 return rows, {**stats, **meta}
@@ -488,7 +501,13 @@ def _query_worker() -> None:
     """Child protocol carries only normalized results, metrics or an allowlisted error code."""
     import threading
 
-    release, category, location_id, limit, parent_pid, seconds = sys.argv[1:]
+    release, categories_arg, location_id, limit, parent_pid, seconds = sys.argv[1:]
+    try:
+        categories = json.loads(categories_arg)
+    except ValueError:
+        categories = [categories_arg]
+    if isinstance(categories, str):
+        categories = [categories]
     original = int(parent_pid)
     expires = time.monotonic() + float(seconds) + 5
 
@@ -500,7 +519,7 @@ def _query_worker() -> None:
 
     threading.Thread(target=watchdog, daemon=True).start()
     try:
-        result = OverturePlacesProvider(release)._query(category, get_location(location_id),
+        result = OverturePlacesProvider(release)._query(categories, get_location(location_id),
                                                        max(1, min(60, int(limit))), Path.cwd())
         response = {"result": result}
     except OvertureProviderError as exc:

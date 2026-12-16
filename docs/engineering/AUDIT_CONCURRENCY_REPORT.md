@@ -21,3 +21,7 @@ The reported resource peaks are sampled process totals. They do not establish a 
 The overlap reproduction, redacted thread sample and database wait classifications are in the [diagnostic receipt](evidence/phase3/overlap-diagnostic.json). The failed live run remains attached separately. The controls also bound worker database connection and statement times, and the worker uses a private uvloop event loop where supported. These changes reduce exposure to pre-start stalls. They do not establish the cause of the historical event-loop wait.
 
 The isolated worker sets `LEADMAP_ASYNC_DB_NULL_POOL=true`. Celery task threads each use a private event loop and need event-loop-local connections. The API uses its own connection pool. The controlled harness configuration is recorded with the exact local runner commands.
+
+## Phase 3B status
+
+The recovered policy remains one claimed website audit at a time, with bounded admission, persisted lifecycle timestamps, stale-task recovery and cancellation. The 5-queued-audit directive test is not complete in this phase; the prior recorded integration replay covered three competing submissions. Therefore safe serial containment remains in place and concurrent execution is not certified. The exact historical broker-receipt/no-start cause is still unconfirmed.

@@ -33,12 +33,14 @@ def fixture_transport() -> httpx.MockTransport:
             raise httpx.ReadTimeout("fixture timeout", request=request)
         if host.startswith("slow.") and path == "/":
             await asyncio.sleep(4)
+        if host.startswith("overlap.") and path == "/":
+            await asyncio.sleep(5)
         if host.startswith("review.") and path == "/":
             body = """<html><head><meta name="description" content="Fixture dental care"></head>
 <body><h1>Fixture Dental Office</h1><p>Local practice in Austin, TX.</p><p>Serving families in Manchester.</p>
 <a href="/contact">Contact the practice</a></body></html>"""
             return httpx.Response(200, text=body, headers={"content-type": "text/html"}, request=request)
-        if host.startswith(("opportunity.", "slow.")) and path == "/":
+        if host.startswith(("opportunity.", "slow.", "overlap.")) and path == "/":
             body = f"""<html><head><title>Fixture Neighborhood Dental</title>
 <script type="application/ld+json">{{"@type":"Dentist","name":"Fixture Neighborhood Dental","address":{{"addressLocality":"Austin","addressRegion":"TX"}}}}</script>
 </head><body><h1>Fixture Neighborhood Dental</h1><p>Serving Austin, TX and Manchester. Public inquiries: {HELLO_EMAIL}</p>

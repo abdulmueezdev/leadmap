@@ -81,8 +81,8 @@ function ProfilePicker({ profiles, selected, select, edit, setEdit }) {
   </div>;
 }
 
-function useProfiles() {
-  const [selected, select] = useState(null);
+function useProfiles(initialProfileId) {
+  const [selected, select] = useState(initialProfileId || null);
   const [edit, setEdit] = useState(null);
   const profiles = useQuery({ queryKey: ['qualification', 'profiles'], queryFn: () => get('/profiles'), retry: false });
   const profileList = profiles.data?.data ?? [];
@@ -113,8 +113,8 @@ function ServiceReview({ outcome, result, onChange }) {
   </form>;
 }
 
-export function LeadQualification({ lead }) {
-  const context = useProfiles();
+export function LeadQualification({ lead, profileId }) {
+  const context = useProfiles(profileId);
   const { selectedId } = context;
   const queryClient = useQueryClient();
   const path = '/profiles/' + selectedId + '/leads/' + lead.id;

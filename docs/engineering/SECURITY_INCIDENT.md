@@ -68,3 +68,7 @@ The [redacted classification inventory](evidence/phase2c/security-inventory.json
 ## Phase 3
 
 The historical credential incident remains an owner-controlled production gate. Qualification profiles, calculation history, assessments and batches receive forced PostgreSQL row-level security. The isolated runners use disposable accounts and restricted database roles. Restricted Google storage policy and public website transport safeguards continue to apply.
+
+## Phase 3B recheck
+
+On 2026-12-17, the full deterministic runner scanned reachable history and reported 1,197 redacted path/line/category findings (exit 1); it printed no candidate values. This is a broader current scanner count than the previously documented 30-candidate inventory and has not been reconciled item-by-item with the owner classification. The Phase 3B current-worktree scans passed before and after sanitized evidence packaging. The failed historical scan is a legacy-history gate, not evidence that the Phase 3B outgoing delta contains a new secret; the outgoing delta is separately reviewed before publication. No credential was tested, rotated, revoked or rewritten. The owner must privately reconcile the full redacted inventory and complete credential remediation; production remains blocked.

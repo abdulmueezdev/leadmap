@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, MapPin, Search } from 'lucide-react';
 import Button from '../components/ui/Button';
 import CSVImportPanel from '../components/CSVImportPanel';
-import { useDiscoveryOptions, useStartScan, useScanProgress, useCancelScan, useScanHistory } from '../hooks/useScan';
+import { useDiscoveryOptions, useStartScan, useScanProgress, useCancelScan, useScanHistory, useOpportunityResults } from '../hooks/useScan';
 
 const ERROR_MESSAGES = {
   provider_storage_not_approved: 'Google Places is disabled because its storage and export terms are not approved.',
@@ -24,13 +24,13 @@ const fieldStyle = {
 };
 
 function Field({ label, icon: Icon, children, note }) {
-  return <label style={{ display: 'grid', gap: '8px', minWidth: 0 }}>
+  return <div style={{ display: 'grid', gap: '8px', minWidth: 0 }}>
     <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold', textTransform: 'uppercase' }}>
       {Icon && <Icon size={15} />} {label}
     </span>
     {children}
     {note && <small style={{ color: 'var(--gray-mid)', lineHeight: 1.4 }}>{note}</small>}
-  </label>;
+  </div>;
 }
 
 function ProgressBar({ label, value }) {
@@ -48,12 +48,18 @@ export default function DiscoverPage() {
   const [category, setCategory] = useState('');
   const [locationId, setLocationId] = useState('');
   const [maxResults, setMaxResults] = useState(20);
+  const [opportunityMode, setOpportunityMode] = useState(false);
+  const [service, setService] = useState('');
+  const [targetCategories, setTargetCategories] = useState([]);
+  const [indicators, setIndicators] = useState([]);
+  const [channels, setChannels] = useState([]);
   const optionsQuery = useDiscoveryOptions();
   const options = optionsQuery.data;
   const scansQuery = useScanHistory();
   const startScan = useStartScan();
   const cancelScan = useCancelScan();
   const { data: scan, error: scanError, isError: isScanError } = useScanProgress(scanId);
+  const opportunityQuery = useOpportunityResults(scanId, scan?.status === 'completed' && Boolean(scan?.opportunity_intent));
   const categories = options?.categories || [];
   const locations = options?.locations || [];
   const selectedLocation = locations.find((item) => item.id === locationId);
@@ -74,18 +80,21 @@ export default function DiscoverPage() {
   const scoreProgress = scan?.status === 'completed' ? 100 : total ? Math.min(100, (scan?.scored_count || 0) / total * 100) : 0;
 
   const handleStart = async (useMockData = false) => {
-    if (!category || !selectedLocation) return;
+    if ((!category && !(opportunityMode && targetCategories.length)) || !selectedLocation || (opportunityMode && !service)) return;
     setScanId(null);
     startScan.reset();
     try {
       const result = await startScan.mutateAsync({
-        niche: categories.find((item) => item.id === category)?.label || category,
+        niche: opportunityMode
+          ? targetCategories.map((id) => categories.find((item) => item.id === id)?.label || id).join(', ')
+          : categories.find((item) => item.id === category)?.label || category,
         city: selectedLocation.city,
         maxResults: Number(maxResults),
         provider,
         category,
         locationId,
         useMockData,
+        opportunity: opportunityMode ? { service, categories: targetCategories, indicators, preferred_channels: channels } : null,
       });
       setScanId(result.id);
       setSearchParams({ scan_id: result.id }, { replace: true });
@@ -107,6 +116,13 @@ export default function DiscoverPage() {
     {!scanId && <>
       <section style={{ display: 'grid', gap: '20px', background: 'var(--white)', border: 'var(--border)', padding: '24px' }}>
         {optionsQuery.isError && <p role="alert" style={{ color: 'var(--red)' }}>Discovery options could not be loaded. Retry the page.</p>}
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}><input type="checkbox" checked={opportunityMode} onChange={(event) => setOpportunityMode(event.target.checked)} /> Find research candidates for a service I offer</label>
+        {opportunityMode && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+          <Field label="SERVICE YOU OFFER"><select aria-label="Service you offer" value={service} onChange={(event) => setService(event.target.value)} style={fieldStyle}><option value="">Select a service…</option>{(options?.services || []).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></Field>
+          <Field label="TARGET CATEGORIES (UP TO 3)"><select aria-label="Add target category" value="" onChange={(event) => { const value = event.target.value; if (value && targetCategories.length < 3 && !targetCategories.includes(value)) setTargetCategories([...targetCategories, value]); }} style={fieldStyle}><option value="">Add a category…</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select><small>{targetCategories.map((id) => categories.find((item) => item.id === id)?.label || id).join(', ') || 'Select at least one category'}</small><button type="button" onClick={() => setTargetCategories([])}>Clear categories</button></Field>
+          <Field label="OPPORTUNITY INDICATORS"><div style={{ display: 'grid', gap: 5 }}>{(options?.opportunity_indicators || []).map((item) => <label key={item.id}><input type="checkbox" checked={indicators.includes(item.id)} onChange={(event) => setIndicators(event.target.checked ? [...indicators, item.id] : indicators.filter((value) => value !== item.id))} /> {item.label}</label>)}</div></Field>
+          <Field label="PREFERRED CONTACT CHANNELS"><div style={{ display: 'grid', gap: 5 }}>{(options?.contact_channels || []).map((item) => <label key={item.id}><input type="checkbox" checked={channels.includes(item.id)} onChange={(event) => setChannels(event.target.checked ? [...channels, item.id] : channels.filter((value) => value !== item.id))} /> {item.label}</label>)}</div></Field>
+        </div>}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
           <Field label="DATA SOURCE">
             <select aria-label="Data source" value={provider} onChange={(event) => setProvider(event.target.value)} style={fieldStyle}>
@@ -134,10 +150,10 @@ export default function DiscoverPage() {
         </div>
         {options && <p style={{ margin: 0, color: 'var(--gray-mid)', fontSize: '12px' }}>Pinned release: {options.release}. Overture confidence is source confidence, not sales-opportunity confidence.</p>}
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-          <Button variant="primary" onClick={() => handleStart(false)} disabled={!category || !locationId || !options?.providers?.find((item) => item.id === provider)?.enabled || startScan.isPending} style={{ flex: 1, minWidth: '220px', height: '52px' }}>
+          <Button variant="primary" onClick={() => handleStart(false)} disabled={(!category && !(opportunityMode && targetCategories.length)) || !locationId || (opportunityMode && !service) || !options?.providers?.find((item) => item.id === provider)?.enabled || startScan.isPending} style={{ flex: 1, minWidth: '220px', height: '52px' }}>
             {startScan.isPending ? 'STARTING SCAN…' : 'START OVERTURE SCAN →'}
           </Button>
-          {options?.fixture_enabled && <Button variant="outline" onClick={() => handleStart(true)} disabled={!category || !locationId || startScan.isPending} style={{ height: '52px' }}>RUN LOCAL FIXTURE</Button>}
+          {options?.fixture_enabled && <Button variant="outline" onClick={() => handleStart(true)} disabled={(!category && !(opportunityMode && targetCategories.length)) || !locationId || (opportunityMode && !service) || startScan.isPending} style={{ height: '52px' }}>RUN LOCAL FIXTURE</Button>}
         </div>
       </section>
       <CSVImportPanel />
@@ -167,6 +183,11 @@ export default function DiscoverPage() {
           <CheckCircle2 color="var(--green)" /><strong>SCAN COMPLETE · {total} businesses</strong>
           <Button onClick={() => navigate(`/leads?scan_id=${scanId}`)}>VIEW LEADS →</Button>
         </div>}
+        {scan?.opportunity_intent && scan?.status === 'completed' && <section aria-label="Opportunity candidate results" style={{ borderTop: '1px solid var(--gray-light)', paddingTop: 18 }}>
+          <h2>Service research results</h2>{opportunityQuery.isLoading && <p>Loading qualification evidence…</p>}{opportunityQuery.isError && <p role="alert">Results could not be loaded. Previously saved leads remain available.</p>}
+          {opportunityQuery.data && <><p>{Object.entries(opportunityQuery.data.summary).filter(([key]) => ['discovered_records','qualified_prospects','promising_candidates','research_needed','low_opportunity','failed_or_restricted_audits'].includes(key)).map(([key,value]) => `${key.replaceAll('_',' ')}: ${value}`).join(' · ')}</p>
+            {opportunityQuery.data.candidates.map((candidate) => <article key={candidate.place_id} style={{ borderTop: '1px solid var(--gray-light)', padding: '12px 0' }}><strong>{candidate.name}</strong> · {candidate.city} · {candidate.status.replaceAll('_',' ')}<p>{candidate.selected_why}</p><small>Evidence: {(candidate.known_evidence || []).join(', ') || 'none yet'} · Next: {candidate.missing_evidence || 'Review supporting evidence'} · Website: {candidate.website.status} · Audit: {candidate.audit.status}</small><div><Button variant="ghost" onClick={() => navigate(`/leads/${candidate.place_id}?profile_id=${opportunityQuery.data.profile_id}&scan_id=${scanId}`)}>REVIEW CANDIDATE</Button></div></article>)}</>}
+        </section>}
         {active && <Button variant="ghost" onClick={() => cancelScan.mutate(scanId)} disabled={cancelScan.isPending || scan?.cancel_requested}>{scan?.cancel_requested ? 'CANCELLATION REQUESTED…' : 'CANCEL SCAN'}</Button>}
       </>}
       {(status === 'failed' || status === 'cancelled' || status === 'completed') && <div style={{ display: 'flex', justifyContent: 'center', gap: '12px' }}>

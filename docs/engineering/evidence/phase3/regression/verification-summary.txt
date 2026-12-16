@@ -1,6 +1,6 @@
 LeadMap PHASE3 sanitized verification evidence
-Integration scenarios: passed=16 failed=0
-Celery worker: received=50 completed=44 provider_failures=5 worker_failures=0
+Integration scenarios: passed=17 failed=0
+Celery worker: received=59 completed=49 provider_failures=5 worker_failures=0
 Google Places storage/export gate: disabled
 Browser screenshots: 21 local synthetic-fixture screenshots
 Real Overture discovery pilot: not run

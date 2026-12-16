@@ -22,6 +22,7 @@
     "test_empty_dns_result_is_a_resolver_failure",
     "test_empty_provider_response_is_a_valid_empty_result",
     "test_existing_booking_defeats_suggestion",
+    "test_explicit_absence_requires_direct_business_confirmation",
     "test_external_stylesheet_url_is_not_scanned_as_css",
     "test_extracts_seo_mobile_links_structured_business_and_safe_contact",
     "test_facebook_link_is_not_mistaken_for_booking_and_duplicate_contacts_dedupe",
@@ -68,6 +69,8 @@
     "test_robots_group_precedence_longest_match_and_encoding",
     "test_robots_redirect_is_followed_and_recorded",
     "test_robots_sixth_redirect_stops_without_fetching_destination",
+    "test_service_specific_intent_validates_and_deduplicates_categories",
+    "test_single_category_provider_query_compatibility",
     "test_sparse_javascript_shell_keeps_unseen_capabilities_and_seo_unknown",
     "test_specific_robots_group_replaces_wildcard_and_allow_wins_tie",
     "test_stalled_native_child_is_reaped",
@@ -88,7 +91,8 @@
     "test_valid_asymmetric_token_uses_published_jwks",
     "test_valid_token_returns_verified_subject",
     "test_verified_identity_requires_name_and_local_evidence",
-    "test_website_absence_is_distinct_from_unknown_and_present"
+    "test_website_absence_is_distinct_from_unknown_and_present",
+    "test_website_corroboration_requires_sources_and_public_url"
   ],
   "provider_pilot": false,
   "required_scenarios": [
@@ -100,6 +104,7 @@
     "Phase 2C persisted recommendations manual assessment and policy isolation",
     "Phase 3 qualification history profile isolation and durable batches",
     "Phase 3 simultaneous audit intake serial claims and stale queue recovery",
+    "Phase 3B service-specific discovery and tenant-scoped website research",
     "Scenario A fresh accounts have genuinely empty dashboard and leads",
     "Scenario C API and worker process restart preserves database state",
     "Scenario E isolated Redis/database outages and bounded recovery",

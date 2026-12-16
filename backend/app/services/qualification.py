@@ -130,10 +130,14 @@ def evaluate(profile: ProfileInput, lead, audit, findings, recommendations, chan
     contact_reason = ("Published inquiry channels are untested and do not establish marketing consent."
                       if channel_types else "No fresh, permitted inquiry channel has been established.")
 
+    manual_absence = lead.get("website_investigation") or {}
+    confirmed_absence_id = (str(manual_absence.get("id")) if manual_absence.get("status") == "absence_confirmed"
+                            and lead.get("website_status") == "absent" else None)
+    scoped_findings = [row for row in findings if corroborated or row.get("code") == "website.business_absence_confirmed"]
     by_code = {}
-    for row in findings if corroborated else []:
+    for row in scoped_findings:
         by_code.setdefault(row["code"], []).append(row)
-    known_ids = {str(row["id"]) for row in findings} if corroborated else set()
+    known_ids = {str(row["id"]) for row in scoped_findings}
 
     def observed(code, state="observed_present", *, homepage=False, high=False, value=None):
         return next((str(row["id"]) for row in by_code.get(code, [])
@@ -149,6 +153,10 @@ def evaluate(profile: ProfileInput, lead, audit, findings, recommendations, chan
         human = reviews.get(service) if corroborated else None
         if blocked:
             status, reason = fit_status, fit_reason
+        elif service == "new_website_development" and confirmed_absence_id:
+            status, strength, confidence, refs = "promising", 65, 80, [confirmed_absence_id]
+            reason = "The business explicitly confirmed it has no website during a recorded verification. This supports discussing a website, not assuming purchase intent."
+            next_step = "Ask whether a website is useful for the business and what outcomes it needs."
         elif not corroborated:
             reason = "A fresh, corroborated website audit is required for this automated assessment."
         else:

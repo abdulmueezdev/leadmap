@@ -14,12 +14,13 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
-from app.models.all_models import EnrichmentResult, Place, SearchSession, Settings, search_session_places
+from app.models.all_models import EnrichmentResult, Place, QualificationProfile, SearchSession, Settings, search_session_places
 from app.services.enrichment import EnrichmentService, FixtureEnrichmentService
 from app.services.data_policy import DataPolicyError, can_analyze, can_retain
 from app.services.overture_places import OvertureProviderError
 from app.services.places_api import PlacesProviderError, build_business_provider
 from app.services.scoring import score_places_for_session
+from app.services.qualification_store import allowed, qualify
 from app.tasks.celery_app import celery_app
 from app.tasks.worker_loop import run_worker
 
@@ -206,12 +207,17 @@ async def async_run_scan(session_id: str, expected_user_id: str) -> None:
             api_key = None if session.mock_data_mode else None
             provider = build_business_provider(api_key=api_key, fixture_mode=session.mock_data_mode, provider=session.provider)
             if session.provider == "overture_places" and not session.mock_data_mode:
-                places_data, provider_metadata = await provider.search(
-                    session.category or "",
-                    session.location_id or "",
-                    session.max_results,
-                    cancelled=lambda: _cancelled(db, scan_uuid),
-                )
+                if session.opportunity_intent:
+                    places_data, provider_metadata = await provider.search_many(
+                        session.opportunity_intent.get("categories") or [session.category or ""],
+                        session.location_id or "", session.max_results,
+                        cancelled=lambda: _cancelled(db, scan_uuid),
+                    )
+                else:
+                    places_data, provider_metadata = await provider.search(
+                        session.category or "", session.location_id or "", session.max_results,
+                        cancelled=lambda: _cancelled(db, scan_uuid),
+                    )
                 session.provider_metadata = provider_metadata
                 await db.commit()
             else:
@@ -263,6 +269,19 @@ async def async_run_scan(session_id: str, expected_user_id: str) -> None:
             session.status = "scoring"
             await db.commit()
             scored_count = await score_places_for_session(db, str(scan_uuid))
+
+            session = await db.get(SearchSession, scan_uuid)
+            if session and session.opportunity_profile_id:
+                profile = await db.scalar(select(QualificationProfile).where(
+                    QualificationProfile.id == session.opportunity_profile_id,
+                    QualificationProfile.user_id == user_uuid,
+                ))
+                if not profile:
+                    raise RuntimeError("opportunity_profile_unavailable")
+                for place_id in place_ids:
+                    place = await db.scalar(select(Place).where(Place.id == place_id, Place.user_id == user_uuid))
+                    if place and allowed(place):
+                        await qualify(db, user_uuid, place, profile, persist=True)
 
             session = await db.get(SearchSession, scan_uuid, with_for_update=True)
             if not session or session.status in TERMINAL_STATUSES:

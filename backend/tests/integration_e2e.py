@@ -388,8 +388,8 @@ async def _database_catalog_check() -> None:
             policies = await connection.scalar(text(
                 "SELECT count(*) FROM pg_policies WHERE schemaname='public'"
             ))
-            _assert(len(rows) == 25 and all(row[1] and row[2] for row in rows), "rls_catalog_mismatch")
-            _assert(int(policies or 0) == 25, "rls_policy_count_mismatch")
+            _assert(len(rows) == 26 and all(row[1] and row[2] for row in rows), "rls_catalog_mismatch")
+            _assert(int(policies or 0) == 26, "rls_policy_count_mismatch")
             roles = (await connection.execute(text(
                 "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user"
             ))).one()
@@ -401,7 +401,7 @@ async def _database_catalog_check() -> None:
     try:
         async with migration_engine.connect() as connection:
             revision = await connection.scalar(text("SELECT version_num FROM alembic_version"))
-        _assert(revision == "64e052a19c3b", "database_revision_mismatch")
+        _assert(revision == "8b73e0a4c1d9", "database_revision_mismatch")
         (EVIDENCE / "database-catalog.txt").write_text(
             f"revision={revision}\napp_role_superuser={str(roles[0]).lower()}\n"
             f"app_role_bypassrls={str(roles[1]).lower()}\nrls_forced_tables={len(rows)}\n"
@@ -733,6 +733,46 @@ async def _run_cases() -> None:
 
         await _case("Phase 1C discovery options and tenant-scoped CSV import validation persistence and deduplication", discovery_options_and_import_case)
 
+        async def opportunity_and_website_research_case() -> None:
+            request = await client.post(f"{API_URL}/v1/scans", headers=_headers(USER_A), json={
+                "query": "Dentists", "city": "Manchester", "mock_data_mode": True,
+                "provider": "overture_places", "category": "dentists", "location_id": "manchester_gb",
+                "max_results": 20, "opportunity": {
+                    "service": "technical_seo", "categories": ["dentists"],
+                    "indicators": ["technical_metadata_review"], "preferred_channels": ["business_phone"],
+                },
+            })
+            _assert(request.status_code == 200, f"opportunity_scan_rejected:{request.status_code}")
+            scan = request.json()["data"]
+            _assert(scan["opportunity_intent"]["service"] == "technical_seo" and scan["max_results"] <= 20,
+                    "opportunity_intent_not_persisted")
+            finished = await _wait_scan(client, USER_A, scan["id"], timeout=60)
+            _assert(finished["status"] == "completed", "opportunity_fixture_scan_failed")
+            result = await client.get(f"{API_URL}/v1/scans/{scan['id']}/opportunity-results", headers=_headers(USER_A))
+            _assert(result.status_code == 200 and result.json()["data"]["summary"]["discovered_records"] > 0,
+                    "opportunity_results_missing")
+            cross_tenant = await client.get(f"{API_URL}/v1/scans/{scan['id']}/opportunity-results", headers=_headers(USER_B))
+            _assert(cross_tenant.status_code == 404, "opportunity_results_cross_tenant")
+
+            place_id = leads_by_user["b"][0]["id"]
+            evidence = {
+                "status": "not_found_within_scope", "search_scope": "Business name and city checked in two public listings.",
+                "sources_checked": ["https://directory.example.test/business"], "verification_method": "manual_web_search",
+                "rationale": "No official website candidate was found in the documented search scope.",
+                "remaining_uncertainty": "Search was not exhaustive and website absence is unknown.",
+            }
+            recorded = await client.post(f"{API_URL}/v1/leads/{place_id}/website-investigations",
+                                         headers=_headers(USER_B), json=evidence)
+            _assert(recorded.status_code == 201, f"website_investigation_write_failed:{recorded.status_code}")
+            current = await client.get(f"{API_URL}/v1/leads/{place_id}/website-investigations", headers=_headers(USER_B))
+            _assert(current.status_code == 200 and current.json()["data"]["website_status"] == "unknown"
+                    and current.json()["data"]["association_status"] == "unavailable",
+                    "website_missing_claimed_absent_or_invalid_association")
+            cross_tenant = await client.get(f"{API_URL}/v1/leads/{place_id}/website-investigations", headers=_headers(USER_A))
+            _assert(cross_tenant.status_code == 404, "website_investigations_cross_tenant")
+
+        await _case("Phase 3B service-specific discovery and tenant-scoped website research", opportunity_and_website_research_case)
+
         async def provider_failure_case() -> None:
             for query, expected in (
                 ("fixture timeout", "provider_timeout"),
@@ -889,7 +929,7 @@ async def _run_cases() -> None:
             leads = leads_by_user["a"][:3]
             for row in leads:
                 changed = await client.patch(f"{API_URL}/v1/leads/{row['id']}/website",
-                    json={"website_url":"https://slow.example.test/"}, headers=_headers(USER_A))
+                    json={"website_url":"https://overlap.example.test/"}, headers=_headers(USER_A))
                 _assert(changed.status_code == 200, "audit_candidate_rejected")
             starts = await asyncio.gather(*(client.post(
                 f"{API_URL}/v1/leads/{row['id']}/website-audits", headers=_headers(USER_A)) for row in leads))
@@ -897,16 +937,26 @@ async def _run_cases() -> None:
                     "serial_admission_did_not_apply_backpressure")
             first_index = next(index for index,response in enumerate(starts) if response.status_code == 202)
             audit_id = starts[first_index].json()["data"]["id"]
+            deadline = time.monotonic() + 10
+            audit_state = None
+            while time.monotonic() < deadline:
+                state_response = await client.get(f"{API_URL}/v1/website-audits/{audit_id}", headers=_headers(USER_A))
+                audit_state = state_response.json().get("data") if state_response.status_code == 200 else None
+                if audit_state and audit_state["status"] == "running":
+                    break
+                await asyncio.sleep(0.05)
+            _assert(audit_state and audit_state["status"] == "running", "serial_audit_never_started_before_discovery")
             scan = await _create_scan(client, USER_A, "dentists")
             scan_result, first = await asyncio.gather(_wait_scan(client, USER_A, scan["id"], timeout=60),
                                                       _wait_website_audit(client, USER_A, audit_id, timeout=90))
             _assert(scan_result["status"] == "completed" and first["status"] == "completed",
                     "discovery_stalled_during_audit")
             _assert(scan_result["started_at"] < first["completed_at"] and
-                    first["started_at"] < scan_result["completed_at"], "discovery_did_not_overlap_audit")
+                    first["started_at"] < scan_result["completed_at"],
+                    f"discovery_did_not_overlap_audit:{first['started_at']}:{scan_result['completed_at']}")
             for row in leads:
                 retained = await client.get(f"{API_URL}/v1/leads/{row['id']}", headers=_headers(USER_A))
-                _assert(retained.json()["data"]["website"] == "https://slow.example.test/",
+                _assert(retained.json()["data"]["website"] == "https://overlap.example.test/",
                         "rediscovery_overwrote_user_website")
             results = [first]
             for index,row in enumerate(leads):

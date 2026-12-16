@@ -106,3 +106,7 @@ Install DuckDB's matching `httpfs` extension before running the provider check. 
 Open the qualification queue from Leads and create an ideal customer profile. Lead Detail shows the current service-specific qualification, associated findings, human review and immutable calculation history. Save selected qualifications from existing evidence in a bounded serial batch.
 
 Run `./scripts/verify_local.sh` for deterministic database, worker, API and browser verification. Run `./scripts/run_provider_smoke.sh` and `./scripts/run_commercial_validation.sh` independently for a provider smoke and pinned licensed commercial study. The [Phase 3 report](docs/engineering/PHASE_3_REPORT.md) records evaluated gates; the [scoring reference](docs/engineering/SCORING_MODEL_REFERENCE.md) documents the formula.
+
+### Phase 3B opportunity research
+
+Discovery can be scoped to a service, up to three business categories, indicators, location, contact channel preferences and a bounded candidate count. Candidate status is separate from qualification. Lead detail includes an append-only website investigation form; missing provider websites remain unknown until the documented evidence supports another state. See [opportunity-first discovery](docs/engineering/OPPORTUNITY_FIRST_DISCOVERY.md), [research candidate workflow](docs/engineering/RESEARCH_CANDIDATE_WORKFLOW.md), and the [Phase 3B report](docs/engineering/PHASE_3B_REPORT.md).

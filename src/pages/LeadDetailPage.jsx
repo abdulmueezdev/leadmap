@@ -8,6 +8,7 @@ import SignalChip from '../components/ui/SignalChip';
 import Button from '../components/ui/Button';
 import WebsiteAuditPanel from '../components/WebsiteAuditPanel';
 import { LeadQualification } from '../components/QualificationPanel';
+import WebsiteInvestigationPanel from '../components/WebsiteInvestigationPanel';
 
 const SectionLabel = ({ children }) => (
   <h3 style={{
@@ -279,7 +280,8 @@ const LeadDetailPage = () => {
 
       </div>
 
-      <LeadQualification lead={data} />
+      <LeadQualification lead={data} profileId={searchParams.get('profile_id')} />
+      <WebsiteInvestigationPanel leadId={data.id} />
       <WebsiteAuditPanel lead={data} />
 
       <Card style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>

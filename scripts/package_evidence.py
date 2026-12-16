@@ -789,7 +789,8 @@ def main() -> int:
         expected.add("Phase 2C persisted recommendations manual assessment and policy isolation")
         if args.phase == "phase3":
             expected.update({"Phase 3 simultaneous audit intake serial claims and stale queue recovery",
-                             "Phase 3 qualification history profile isolation and durable batches"})
+                             "Phase 3 qualification history profile isolation and durable batches",
+                             "Phase 3B service-specific discovery and tenant-scoped website research"})
         if output.name == "extended":
             expected.add("Phase 1C live Overture pilot queries persists deduplicates and survives API worker restart")
         executed = [row["scenario"] for row in results["scenarios"]]

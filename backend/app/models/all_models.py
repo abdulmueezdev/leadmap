@@ -67,6 +67,11 @@ class RuleSet(Base):
 
 class SearchSession(Base):
     __tablename__ = "search_sessions"
+    __table_args__ = (
+        ForeignKeyConstraint(["opportunity_profile_id", "user_id"],
+                             ["qualification_profiles.id", "qualification_profiles.user_id"],
+                             ondelete="RESTRICT", name="fk_search_sessions_opportunity_profile"),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
@@ -79,6 +84,8 @@ class SearchSession(Base):
     provider = Column(String, default="google_places", nullable=False)
     category = Column(String, nullable=True)
     location_id = Column(String, nullable=True)
+    opportunity_intent = Column(JSONB, nullable=True)
+    opportunity_profile_id = Column(UUID(as_uuid=True), nullable=True)
     provider_metadata = Column(JSONB, nullable=True)
     cancel_requested = Column(Boolean, default=False, nullable=False)
     error_code = Column(String, nullable=True)
@@ -117,6 +124,7 @@ class Place(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "source_provider", "google_place_id", name="uq_places_user_provider_record"),
         Index("uq_places_user_provider_external", "user_id", "source_provider", "external_provider_id", unique=True, postgresql_where=text("external_provider_id IS NOT NULL")),
+        UniqueConstraint("id", "user_id", name="uq_places_id_user"),
         CheckConstraint("website_status IN ('absent', 'present', 'unknown')", name="ck_places_website_status"),
     )
 
@@ -168,6 +176,34 @@ class Place(Base):
     campaign_leads = relationship("CampaignLead", back_populates="place")
     search_sessions = relationship("SearchSession", secondary=search_session_places, back_populates="places")
     website_audits = relationship("WebsiteAudit", back_populates="place", cascade="all, delete-orphan")
+
+
+class WebsiteInvestigation(Base):
+    __tablename__ = "website_investigations"
+    __table_args__ = (
+        ForeignKeyConstraint(["place_id", "user_id"], ["places.id", "places.user_id"],
+                             ondelete="CASCADE", name="fk_website_investigation_tenant_place"),
+        CheckConstraint(
+            "status IN ('source_provided', 'independently_corroborated', 'user_supplied', "
+            "'awaiting_verification', 'not_found_within_scope', 'unknown', "
+            "'absence_confirmed', 'social_profile_only')",
+            name="ck_website_investigation_status",
+        ),
+        UniqueConstraint("id", "user_id", name="uq_website_investigations_tenant"),
+        Index("ix_website_investigation_place_time", "user_id", "place_id", "created_at"),
+    )
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    place_id = Column(UUID(as_uuid=True), nullable=False)
+    status = Column(String(40), nullable=False)
+    candidate_website_url = Column(Text, nullable=True)
+    search_scope = Column(Text, nullable=False)
+    sources_checked = Column(JSONB, nullable=False, default=list, server_default="[]")
+    verification_method = Column(String(40), nullable=False)
+    rationale = Column(Text, nullable=False)
+    remaining_uncertainty = Column(Text, nullable=False)
+    checked_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
 
 class WebsiteAudit(Base):

@@ -27,7 +27,7 @@ let page;
 let stage = 'startup';
 
 function check(condition, reason) {
-  if (!condition) throw new Error(reason);
+  if (!condition) { const error = new Error(reason); error.leadmapReason = reason; throw error; }
 }
 
 async function startPreview() {
@@ -312,6 +312,21 @@ try {
 
   await page.goto(`${frontend}/discover`, { waitUntil: 'networkidle2' });
   await waitForText(page, 'IMPORT YOUR BUSINESS CSV');
+  stage = 'opportunity_first_discovery_workflow';
+  await page.evaluate(() => [...document.querySelectorAll('label')].find((item) => item.textContent.includes('Find research candidates for a service I offer'))?.querySelector('input')?.click());
+  await waitForText(page, 'SERVICE YOU OFFER');
+  await page.select('select[aria-label="Service you offer"]', 'technical_seo');
+  await page.select('select[aria-label="Add target category"]', 'dentists');
+  await page.select('select[aria-label="Supported location"]', 'manchester_gb');
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === 'RUN LOCAL FIXTURE')?.click());
+  await waitForText(page, 'SCAN COMPLETE', 25000);
+  await waitForText(page, 'research results', 15000);
+  await waitForText(page, 'REVIEW CANDIDATE', 20000);
+  check((await page.$$('article')).length > 0, 'opportunity_research_candidates_missing');
+  console.log('PASS | browser service-specific discovery and research candidate results');
+  await page.goto(`${frontend}/discover`, { waitUntil: 'networkidle2' });
+  await waitForText(page, 'IMPORT YOUR BUSINESS CSV');
+  stage = 'csv_import_workflow';
   const importPath = path.join(evidence, 'browser-import.csv');
   await fs.writeFile(importPath, 'Business Name,Website,Phone,Address,City,Country,Category,Source Information\nBrowser Import Sample,,,,Manchester,United Kingdom,Dentists,User-provided sample with permission\n');
   await page.waitForSelector('input[aria-label="Upload CSV file"]');
@@ -324,7 +339,7 @@ try {
   await waitForText(page, '1 valid rows', 15000);
   await waitForText(page, 'Browser Import Sample', 8000);
   await screenshot(page, '08-csv-import-preview');
-  await page.click('input[type="checkbox"]');
+  await page.locator('section[aria-label="CSV import"] input[type="checkbox"]').click();
   await page.evaluate(() => {
     const button = [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === 'CONFIRM AND IMPORT');
     button?.click();
@@ -367,6 +382,7 @@ try {
     console_errors: consoleErrors,
     page_error_count: pageErrors.length,
   }, null, 2) + '\n');
+  stage = 'final_network_assertions';
   check(pageErrors.length === 0, 'browser_uncaught_page_error');
   check(network.some((item) => item.method === 'POST' && item.path === '/v1/scans' && item.status < 400), 'browser_scan_request_missing');
   check(network.some((item) => item.method === 'POST' && item.path === '/v1/imports/preview' && item.status < 400), 'browser_import_preview_request_missing');
@@ -389,7 +405,7 @@ try {
     console.log(`SCREENSHOT | ${path.join(screenshotDir, name)}`);
   }
 } catch (error) {
-  const safe = `${stage}_${error?.name || 'browser_error'}`.slice(0, 100);
+  const safe = `${stage}_${error?.name || 'browser_error'}_${error?.leadmapReason || ''}`.replace(/[^a-zA-Z0-9_:-]/g, '_').slice(0, 160);
   const bodyExcerpt = page ? await page.evaluate(() => document.body.innerText.slice(0, 1000)).catch(() => '') : '';
   await page?.screenshot({ path: path.join(evidence, 'browser-failure.png'), fullPage: true }).catch(() => {});
   await fs.writeFile(path.join(evidence, 'browser-error.json'), JSON.stringify({
