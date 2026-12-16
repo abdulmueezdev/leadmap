@@ -10,7 +10,7 @@ Only /health, /ready and CORS preflight are public. Application calls use /v1. L
 
 The backend accepts legacy HS256 when configured and asymmetric RS256 or ES256 using the Supabase JWKS endpoint. It verifies issuer, audience, expiry, role and a UUID subject. JWKS is cached for ten minutes; an unknown key ID forces a refresh. The integration validates local test signatures and the claims matrix. It does not contact a real Supabase project. EdDSA is not implemented.
 
-After authentication, API queries include the verified user ID. The SQLAlchemy transaction hook sets app.user_id with PostgreSQL set_config(..., true), which is transaction-local. Worker sessions explicitly set the expected tenant before database access. RLS policies are enabled and forced on 15 application tables. The application database role is not a superuser and lacks BYPASSRLS. The integration tested allowed and prohibited operations with that restricted role and verified identity reset on a reused connection.
+After authentication, API queries include the verified user ID. The SQLAlchemy transaction hook sets app.user_id with PostgreSQL set_config(..., true), which is transaction-local. Worker sessions explicitly set the expected tenant before database access. RLS policies are enabled and forced on 16 application tables, including import_jobs. The application database role is not a superuser and lacks BYPASSRLS. The integration tested allowed and prohibited operations with that restricted role and verified identity reset on a reused connection.
 
 A service-role value is not used by the application API or frontend. The separate user-provisioning helper needs a service-role environment value for its administrative task; keep it in a server-side secret manager and never in browser configuration.
 
@@ -23,6 +23,7 @@ Migration chain:
 - c9e7a4f18d23: forced tenant RLS.
 - e7ac1b60d29f: provider provenance and durable state.
 - f2571c8d0a31: tri-state website evidence status.
+- c84a1df33b21: provider-qualified identities, source/license provenance, policy booleans, field states and tenant-scoped CSV import jobs.
 
 The integration runner applied the chain to a fresh database and upgraded a separate database containing representative legacy rows. Both reached head without Alembic drift. A duplicate-row fixture stopped at the intended guard and preserved both rows and the prior revision.
 
@@ -36,11 +37,13 @@ Celery uses late acknowledgement, worker-loss redelivery, bounded task timeouts 
 
 ## Provider and data flow
 
-The current provider is Google Places API (New), plus a deterministic fixture adapter behind a BusinessDiscoveryProvider protocol. A false-by-default GOOGLE_PLACES_STORAGE_APPROVED gate blocks live requests and exports. The runner kept it false and verified the safe error. No live provider request or vendor billing occurred.
+The active live discovery source is Overture Maps Places through DuckDB's remote GeoParquet reader. The release is pinned by OVERTURE_RELEASE (default 2026-11-18.0). Queries only read the Places theme, use projection, a city-specific bounding box, country/locality match, a supported taxonomy mapping, an approved-source allowlist, a 512 MB DuckDB memory limit, 128 MB temp-space cap, two threads, a 45-second query timeout and a server result cap. Network bytes are not exposed by the current DuckDB adapter and are reported as unmeasured.
 
-The current Google client asks for place ID, name, address/address components, phone, website, rating/review count, types, coordinates, business status and pagination token. Stored fields and data rights are detailed in DATA_PROVIDER_STRATEGY.md. Redis carries task identifiers/status rather than business records. PostgreSQL retains records and exports. Browser query results are in-memory and are cleared on sign-out or account replacement.
+The pilot catalog contains Manchester, UK and Lahore, Pakistan. These are approximate bounded search windows, not official city polygons; exact address locality filtering narrows results but does not prove municipal membership. No other live cities are advertised. Categories are matched against v2 taxonomy primary/hierarchy values. Overture source records are preserved by dataset name; unknown datasets and Foursquare records are rejected. CDLA and CC0 license identifiers, attribution, release, collection time and field availability are persisted.
 
-Do not enable the Google gate merely because an environment variable exists. The application has no field-specific expiry/purge. Google policy currently permits a limited 30-day cache for Places coordinates under specified terms, while this implementation has no coordinate expiry. Provider-derived scoring, durable CRM fields, CSV output and visible attribution also require rights review.
+The provider-independent record uses (user, source provider, external provider ID) for identity. Scan memberships remain separate, so repeat scans reuse each lead and retain each scan's membership without merging similar names across providers. PostgreSQL retains allowed business rows, provenance, scoring and enrichment. CSV export is a ZIP with businesses.csv, notices and the full CDLA agreement text when required.
+
+Google Places remains blocked for persistence, analysis and export independently of the legacy approval flag. The provider abstraction still has a Google adapter for regression checks, but API requests fail closed before a live call and policy checks reject Google rows in normal storage paths. Redis carries task identifiers/status rather than provider rows. Browser query results are in-memory and are cleared on sign-out or account replacement.
 
 ## Enrichment and scoring
 
@@ -50,7 +53,7 @@ Scoring uses enabled rule fields/operators, skips disabled rules, preserves unkn
 
 ## Frontend
 
-Hooks call /v1 and retain API error/empty states. Scan identity is in the URL. Login, fixture scan, status progress, scan-filtered leads, details, refresh, logout and account switching passed in Chrome. The test uses local auth fixtures, not a real Supabase account.
+Hooks call /v1 and retain API error/empty states. Scan identity is in the URL. Discover requests the server's category and supported-location catalogs, displays Google as disabled, starts Overture scans, shows persisted progress/cancellation and scan history, and offers the explicit local fixture only when MOCK_DATA_MODE is enabled. CSV imports support template, mapping, preview, row errors, permission confirmation, progress and cancellation. Leads and detail views identify source and missing-data state.
 
 Account changes and logout clear React Query cache. First login preserves the pending first protected request to avoid an auth-event/cache race found during integration. Unsupported outreach drafting, account-wide deletion and untracked conversion history are shown as unavailable.
 
@@ -58,4 +61,6 @@ Account changes and logout clear React Query cache. First login preserves the pe
 
 scripts/verify_local.sh provisions its own local data directories and processes. On the tested host Docker was unavailable, so native local binaries from the ignored .toolchains directory were used. See README and INTEGRATION_TEST_REPORT for prerequisites and evidence.
 
-Local test results do not prove production connection pooling, live Supabase keys, live provider permissions, deployment configuration or third-party data quality. Credential rotation remains a separate human-controlled incident gate. No production database or remote service was modified.
+Local test results do not prove production connection pooling, live Supabase keys, deployment configuration or uniform Overture coverage. The public-data pilot proves actual queries and local persistence only. Credential rotation remains a separate human-controlled incident gate. No production database was modified.
+
+See [Phase 1C provider details](OVERTURE_PROVIDER.md), [policy matrix](DATA_POLICY_MATRIX.md), [CSV workflow](CSV_IMPORT.md), [pilot evidence](REAL_DATA_PILOT.md) and the [Phase 1C report](PHASE_1C_REPORT.md).

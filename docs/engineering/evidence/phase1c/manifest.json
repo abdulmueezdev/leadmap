@@ -1,0 +1,32 @@
+{
+  "browser_profiles_included": false,
+  "credentials_included": false,
+  "environment_files_included": false,
+  "files": [
+    "browser-network.json",
+    "browser-screenshots/00-empty-dashboard.png",
+    "browser-screenshots/01-discover-ready.png",
+    "browser-screenshots/03-fixture-scan-complete.png",
+    "browser-screenshots/04-scan-filtered-leads.png",
+    "browser-screenshots/05-lead-detail.png",
+    "browser-screenshots/06-detail-after-refresh.png",
+    "browser-screenshots/06b-detail-after-frontend-restart.png",
+    "browser-screenshots/07-account-switch-to-user-b.png",
+    "browser-screenshots/08-csv-import-preview.png",
+    "browser-screenshots/09-csv-import-complete.png",
+    "database-catalog.txt",
+    "database-schema.txt",
+    "exact-command.txt",
+    "integration-results.json",
+    "real-overture-pilot.json",
+    "runner-result.txt",
+    "runtime-versions.txt",
+    "schema-catalog.txt",
+    "secret-audit-summary.txt",
+    "test-summary.txt",
+    "upgrade-inspection.txt",
+    "verification-summary.txt"
+  ],
+  "raw_logs_included": false,
+  "synthetic_fixture_data_only": true
+}

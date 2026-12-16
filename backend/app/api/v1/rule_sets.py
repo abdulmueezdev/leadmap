@@ -11,6 +11,7 @@ from app.core.database import get_db
 from app.core.auth import get_current_user
 from app.models.all_models import LeadScore, RuleSet, Rule, Place
 from app.services.scoring import score_place
+from app.services.data_policy import can_analyze
 import structlog
 
 logger = structlog.get_logger("api")
@@ -153,8 +154,15 @@ async def preview_rule_set(id: UUID, req: Optional[RuleBatchUpdate] = None, db: 
         raise HTTPException(status_code=404, detail="RuleSet not found")
         
     # Get 5 sample leads
-    res = await db.execute(select(Place).where(Place.user_id == user_id).limit(5))
-    places = res.scalars().all()
+    res = await db.execute(select(Place).where(
+        Place.user_id == user_id,
+        Place.retention_allowed.is_(True),
+        Place.analysis_allowed.is_(True),
+    ).limit(5))
+    places = [
+        place for place in res.scalars().all()
+        if can_analyze(place.source_provider, place.license_id, place.source_provenance)
+    ]
     
     rules = [
         {"id": str(rule.id), "name": rule.name, "type": rule.type, "field": rule.field,

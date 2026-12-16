@@ -76,6 +76,10 @@ class SearchSession(Base):
     city = Column(String, nullable=False)
     max_results = Column(Integer, default=20, nullable=False)
     mock_data_mode = Column(Boolean, default=False, nullable=False)
+    provider = Column(String, default="google_places", nullable=False)
+    category = Column(String, nullable=True)
+    location_id = Column(String, nullable=True)
+    provider_metadata = Column(JSONB, nullable=True)
     cancel_requested = Column(Boolean, default=False, nullable=False)
     error_code = Column(String, nullable=True)
     rule_snapshot = Column(JSONB, nullable=True)
@@ -112,24 +116,44 @@ class Place(Base):
     __tablename__ = "places"
     __table_args__ = (
         UniqueConstraint("user_id", "source_provider", "google_place_id", name="uq_places_user_provider_record"),
+        Index("uq_places_user_provider_external", "user_id", "source_provider", "external_provider_id", unique=True, postgresql_where=text("external_provider_id IS NOT NULL")),
         CheckConstraint("website_status IN ('absent', 'present', 'unknown')", name="ck_places_website_status"),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    google_place_id = Column(String, nullable=False, index=True)
+    # Kept as a nullable compatibility field for legacy clients. New identities
+    # use provider-qualified external_provider_id.
+    google_place_id = Column(String, nullable=True, index=True)
     source_provider = Column(String, nullable=False, default="google_places")
+    external_provider_id = Column(String, nullable=True)
     name = Column(String, nullable=False)
     formatted_address = Column(String, nullable=True)
     city = Column(String, nullable=True)
+    country = Column(String, nullable=True)
     phone = Column(String, nullable=True)
     website = Column(String, nullable=True)
     website_status = Column(String, nullable=False, default="unknown", server_default="unknown")
     rating = Column(Float, nullable=True)
     user_ratings_total = Column(Integer, nullable=True)
     place_types = Column(JSONB, nullable=True)
+    primary_category = Column(String, nullable=True)
+    secondary_categories = Column(JSONB, nullable=True)
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
+    provider_confidence = Column(Float, nullable=True)
+    operating_status = Column(String, nullable=False, default="unknown", server_default="unknown")
+    source_data_version = Column(String, nullable=True)
+    source_provenance = Column(JSONB, nullable=True)
+    applicable_licenses = Column(JSONB, nullable=True)
+    license_id = Column(String, nullable=True)
+    attribution = Column(Text, nullable=True)
+    retention_allowed = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    analysis_allowed = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    export_allowed = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    field_states = Column(JSONB, nullable=True)
+    collected_at = Column(DateTime, nullable=True)
+    website_inspected_at = Column(DateTime, nullable=True)
     status = Column(String, default="new", nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
@@ -224,11 +248,16 @@ class CampaignLead(Base):
 
 class SuppressionEntry(Base):
     __tablename__ = "suppression_entries"
-    __table_args__ = (UniqueConstraint("user_id", "google_place_id", name="uq_suppression_user_place"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", "google_place_id", name="uq_suppression_user_place"),
+        Index("uq_suppression_user_provider_external", "user_id", "source_provider", "external_provider_id", unique=True, postgresql_where=text("external_provider_id IS NOT NULL")),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     google_place_id = Column(String, nullable=True)  # Can suppress by ID
+    source_provider = Column(String, nullable=True)
+    external_provider_id = Column(String, nullable=True)
     business_name = Column(String, nullable=True)    # Or by name
     reason = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -245,6 +274,29 @@ class ExportJob(Base):
     record_count = Column(Integer, nullable=True)
     filter_criteria = Column(JSONB, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+    completed_at = Column(DateTime, nullable=True)
+
+
+class ImportJob(Base):
+    __tablename__ = "import_jobs"
+    __table_args__ = (
+        CheckConstraint("status IN ('preview', 'pending', 'running', 'completed', 'failed', 'cancelled', 'expired')", name="ck_import_jobs_status"),
+        Index("ix_import_jobs_user_created", "user_id", "created_at"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    session_id = Column(UUID(as_uuid=True), ForeignKey("search_sessions.id", ondelete="SET NULL"), nullable=True)
+    status = Column(String, nullable=False, default="preview")
+    rows_json = Column(JSONB, nullable=False, default=list)
+    invalid_rows = Column(JSONB, nullable=False, default=list)
+    total_rows = Column(Integer, nullable=False, default=0)
+    processed_rows = Column(Integer, nullable=False, default=0)
+    duplicate_rows = Column(Integer, nullable=False, default=0)
+    error_code = Column(String, nullable=True)
+    permission_confirmed = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    expires_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
 
 

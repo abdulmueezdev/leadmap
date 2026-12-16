@@ -42,7 +42,7 @@ export default function ExportsPage() {
   return (
     <div className="exports-page" style={{ display: 'flex', flexDirection: 'column', gap: '24px', paddingBottom: '100px' }}>
       <section className="export-form-card" style={{ backgroundColor: 'var(--white)', border: 'var(--border)', padding: '24px', display: 'grid', gap: '16px' }}>
-        <h1 className="page-title" style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', fontWeight: '800', textTransform: 'uppercase', margin: 0 }}>EXPORT LEADS TO CSV</h1>
+        <h1 className="page-title" style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', fontWeight: '800', textTransform: 'uppercase', margin: 0 }}>EXPORT LEADS WITH NOTICES</h1>
         <label className="form-group" style={{ display: 'grid', gap: '8px' }}>
           <span className="form-label">SCORE FILTER</span>
           <select className="form-select" value={scoreFilter} onChange={(event) => setScoreFilter(event.target.value)}>
@@ -59,7 +59,7 @@ export default function ExportsPage() {
             {scans.map((scan) => <option key={scan.id} value={scan.id}>{scan.query} · {scan.city}</option>)}
           </select>
         </label>
-        <p style={{ color: 'var(--gray-mid)', margin: 0 }}>Outreach drafts are not available for export.</p>
+        <p style={{ color: 'var(--gray-mid)', margin: 0 }}>Downloads are ZIP files containing businesses.csv and any required provider license text. Outreach drafts are not included.</p>
         {errorMessage && <p role="alert" style={{ color: 'var(--red)', margin: 0 }}>{errorMessage}</p>}
         <Button variant="primary" onClick={handleRequestExport} disabled={requestExport.isPending || scansQuery.isError}>
           {requestExport.isPending ? 'REQUESTING…' : 'REQUEST EXPORT'}
@@ -82,7 +82,7 @@ export default function ExportsPage() {
                   <td style={{ padding: '12px' }}><StatusBadge status={item.status} /></td>
                   <td style={{ padding: '12px' }}>{item.record_count ?? '—'}</td>
                   <td style={{ padding: '12px' }}>
-                    {item.status === 'completed' && <Button variant="outline" size="sm" onClick={() => downloadExport.mutate(item.id)}>DOWNLOAD CSV</Button>}
+                    {item.status === 'completed' && <Button variant="outline" size="sm" onClick={() => downloadExport.mutate(item.id)}>DOWNLOAD ZIP</Button>}
                     {item.status === 'failed' && <span style={{ color: 'var(--red)' }}>Not generated</span>}
                   </td>
                 </tr>

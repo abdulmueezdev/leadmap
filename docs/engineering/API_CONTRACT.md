@@ -21,7 +21,9 @@ Responses generally use { "data": ..., "meta": ..., "errors": null }. Auth, vali
 
 ## Scans
 
-POST /v1/scans accepts a bounded query, city, optional owned rule_set_id, max_results and mock_data_mode. Extra fields are rejected. Fixture mode requires both explicit request selection and server-side MOCK_DATA_MODE=true. Live Google calls require GOOGLE_PLACES_STORAGE_APPROVED=true; the production default is false.
+POST /v1/scans accepts query, city, provider, category, location_id, optional owned rule_set_id, max_results and mock_data_mode. Extra fields are rejected. For Overture, category and location_id must match the server's supported options. Fixture mode requires both explicit request selection and server-side MOCK_DATA_MODE=true. Google live calls and Google-derived persistence remain disabled.
+
+GET /v1/discovery/options returns enabled providers, supported category IDs/labels, the bounded city catalog, server result cap, fixture availability and pinned Overture release. Bounding boxes are approximate search windows, not legal city boundaries.
 
 A successful submission persists and queues the scan, returning the session ID, status, query, city, result limit, progress counts, cancellation state, safe error code, timestamps and mode. Queue failure becomes a persisted terminal failure. The actual integration uses Redis and a non-eager Celery worker.
 
@@ -32,6 +34,20 @@ A successful submission persists and queues the scan, returning the session ID, 
 | GET | /v1/scans/{scan_id} | Owner-scoped status; overdue active work becomes failed or cancelled. |
 | POST | /v1/scans/{scan_id}/cancel | Sets cancellation request; pending work is cancelled immediately. |
 | GET | /v1/scans/{scan_id}/leads?offset=0&limit=50 | Lists only places attached to that scan and uses its saved rule snapshot. |
+
+Scan lead rows include provider-qualified identity, country and formatted address, category hierarchy, coordinates, source version, license/attribution, field availability and scoring observations. Overture's missing ratings/review counts remain `null`.
+
+## CSV imports
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET | /v1/imports/template.csv | Downloads the eight-column import template. |
+| POST | /v1/imports/preview | Accepts multipart CSV (2 MB, 500 rows, 32 columns max), column_mapping JSON, and returns a tenant-scoped preview and invalid rows. |
+| POST | /v1/imports/{import_id}/confirm | Requires permission_confirmed=true, persists a provider-independent import scan and queues the shared enrichment/scoring path. |
+| GET | /v1/imports and /v1/imports/{import_id} | Lists or polls the caller's import jobs and expires stale previews when the import API is used. |
+| POST | /v1/imports/{import_id}/cancel | Cancels a preview or requests cancellation of active processing. |
+
+Uploads must be UTF-8 CSV with a business name and explicit source-information column. Google, Yelp and HERE-sourced records are rejected. Each row is keyed by a stable hash of normalized name/address/city/country/category; repeat imports preserve provider-qualified identity and create a new scan membership. Preview payloads expire after one hour and are erased when expired/cancelled/imported or on the next import API cleanup pass.
 
 Statuses are pending, gathering, enriching, scoring, completed, failed and cancelled. A genuine empty provider result completes with zero counts. Provider timeout, invalid response, credentials, rate limit and disabled-policy cases fail with safe codes. The application never substitutes fixture data after a live-provider error.
 
@@ -62,11 +78,11 @@ Statuses are pending, gathering, enriching, scoring, completed, failed and cance
 | POST | /v1/campaigns/{campaign_id}/leads | Adds up to 500 owned leads idempotently. |
 | GET | /v1/campaigns/{campaign_id}/leads | Lists leads for an owned campaign. |
 | GET | /v1/exports | Lists the caller's persisted export jobs. |
-| POST | /v1/exports | Creates a scoped CSV export. Google-sourced rows are rejected while approval is false. |
-| GET | /v1/exports/{export_id}/download | Downloads a completed export owned by the caller. |
+| POST | /v1/exports | Creates a scoped export. Restricted or unknown-license rows are rejected or omitted by policy. |
+| GET | /v1/exports/{export_id}/download | Downloads a completed ZIP with businesses.csv and required notice files owned by the caller. |
 
-The export route is owner-scoped and CSV-formula-safe. It stores file bytes in PostgreSQL; there is no automated expiry/deletion policy yet. Do not enable Google export until the exact data license, field retention, attribution and derivative-data use are confirmed.
+The export route is owner-scoped and CSV-formula-safe, including leading whitespace before formula characters. It stores ZIP bytes in PostgreSQL; there is no automated export expiry/deletion policy yet. Overture rows include source/license/attribution columns and the full CDLA-Permissive-2.0 text when applicable. Foursquare rows remain excluded because its full Apache notice has not been packaged.
 
 ## Tenant enforcement
 
-The application sends the verified subject UUID through owner-scoped queries. A database transaction hook sets app.user_id with transaction-local PostgreSQL configuration; forced RLS policies apply to 15 application tables. The restricted integration role is not superuser and does not bypass RLS. API isolation and direct database RLS operations passed with local fixture users. This does not replace verification against the production database role, pool, identity provider or deployment.
+The application sends the verified subject UUID through owner-scoped queries; forced RLS policies apply to 16 application tables. The restricted integration role is not superuser and does not bypass RLS. API isolation and direct database RLS operations passed with local fixture users. This does not replace verification against the production database role, pool, identity provider or deployment.

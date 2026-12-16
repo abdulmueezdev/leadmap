@@ -104,9 +104,13 @@ class FixtureBusinessProvider:
 def build_business_provider(
     api_key: str | None = None,
     fixture_mode: bool = False,
+    provider: str = "google_places",
 ) -> BusinessDiscoveryProvider:
     if fixture_mode:
         return FixtureBusinessProvider()
+    if provider == "overture_places":
+        from app.services.overture_places import OverturePlacesProvider
+        return OverturePlacesProvider()
     return GooglePlacesClient(api_key=api_key)
 
 

@@ -21,7 +21,7 @@ class SuppressionCreate(BaseModel):
 async def get_suppressions(db: AsyncSession = Depends(get_db), user_id: UUID = Depends(get_current_user)):
     res = await db.execute(select(SuppressionEntry).where(SuppressionEntry.user_id == user_id))
     entries = res.scalars().all()
-    return {"data": [{"id": str(e.id), "place_id": e.google_place_id, "business_name": e.business_name, "reason": e.reason} for e in entries], "meta": None, "errors": None}
+    return {"data": [{"id": str(e.id), "place_id": e.external_provider_id or e.google_place_id, "source_provider": e.source_provider, "business_name": e.business_name, "reason": e.reason} for e in entries], "meta": None, "errors": None}
 
 @router.post("")
 async def create_suppression(req: SuppressionCreate, db: AsyncSession = Depends(get_db), user_id: UUID = Depends(get_current_user)):
@@ -32,24 +32,27 @@ async def create_suppression(req: SuppressionCreate, db: AsyncSession = Depends(
 
     existing = await db.scalar(select(SuppressionEntry).where(
         SuppressionEntry.user_id == user_id,
-        SuppressionEntry.google_place_id == place.google_place_id,
+        SuppressionEntry.source_provider == place.source_provider,
+        SuppressionEntry.external_provider_id == place.external_provider_id,
     ))
     if existing:
-        return {"data": {"id": str(existing.id), "google_place_id": existing.google_place_id}, "meta": None, "errors": None}
+        return {"data": {"id": str(existing.id), "external_provider_id": existing.external_provider_id}, "meta": None, "errors": None}
         
     entry = SuppressionEntry(
         user_id=user_id,
         google_place_id=place.google_place_id,
+        source_provider=place.source_provider,
+        external_provider_id=place.external_provider_id,
         business_name=place.name,
         reason=req.reason
     )
     db.add(entry)
     
-    audit = AuditLog(user_id=user_id, action="suppression_created", details={"google_place_id": place.google_place_id, "reason": req.reason})
+    audit = AuditLog(user_id=user_id, action="suppression_created", details={"source_provider": place.source_provider, "external_provider_id": place.external_provider_id, "reason": req.reason})
     db.add(audit)
     
     await db.commit()
-    return {"data": {"id": str(entry.id), "google_place_id": entry.google_place_id}, "meta": None, "errors": None}
+    return {"data": {"id": str(entry.id), "external_provider_id": entry.external_provider_id}, "meta": None, "errors": None}
 
 @router.delete("/{id}")
 async def delete_suppression(id: UUID, db: AsyncSession = Depends(get_db), user_id: UUID = Depends(get_current_user)):

@@ -16,6 +16,8 @@ from app.core.config import settings
 from app.core.database import AsyncSessionLocal
 from app.models.all_models import EnrichmentResult, Place, SearchSession, Settings, search_session_places
 from app.services.enrichment import EnrichmentService, FixtureEnrichmentService
+from app.services.data_policy import DataPolicyError, can_analyze, can_retain
+from app.services.overture_places import OvertureProviderError
 from app.services.places_api import PlacesProviderError, build_business_provider
 from app.services.scoring import score_places_for_session
 from app.tasks.celery_app import celery_app
@@ -66,34 +68,61 @@ async def _set_terminal(
 
 async def _store_places(db, session: SearchSession, places_data: list[dict]) -> list[UUID]:
     place_ids: list[UUID] = []
-    seen_ids: set[str] = set()
+    seen_ids: set[tuple[str, str]] = set()
     for item in places_data:
-        provider_id = item.get("google_place_id")
+        provider = item.get("source_provider") or session.provider or "google_places"
+        provider_id = item.get("external_provider_id") or item.get("google_place_id")
         name = item.get("name")
-        if not provider_id or not name or provider_id in seen_ids:
+        if not provider_id or not name or (provider, provider_id) in seen_ids:
             continue
-        seen_ids.add(provider_id)
+        provenance = item.get("source_provenance")
+        license_id = item.get("license_id")
+        if not can_retain(provider, license_id, provenance) or not can_analyze(provider, license_id, provenance):
+            raise PlacesProviderError("data_policy_denied")
+        seen_ids.add((provider, provider_id))
         values = {
             "user_id": session.user_id,
-            "source_provider": item.get("source_provider") or "google_places",
-            "google_place_id": provider_id,
+            "source_provider": provider,
+            "google_place_id": item.get("google_place_id") if provider in {"google_places", "fixture"} else None,
+            "external_provider_id": provider_id,
             "name": name,
             "formatted_address": item.get("formatted_address"),
             "city": item.get("city"),
+            "country": item.get("country"),
             "phone": item.get("phone"),
             "website": item.get("website"),
             "website_status": item.get("website_status") or ("present" if item.get("website") else "unknown"),
             "rating": item.get("rating"),
             "user_ratings_total": item.get("user_ratings_total"),
             "place_types": item.get("place_types"),
+            "primary_category": item.get("primary_category"),
+            "secondary_categories": item.get("secondary_categories"),
             "latitude": item.get("latitude"),
             "longitude": item.get("longitude"),
+            "provider_confidence": item.get("provider_confidence"),
+            "operating_status": item.get("operating_status") or "unknown",
+            "source_data_version": item.get("source_data_version"),
+            "source_provenance": provenance or {"provider": provider, "external_provider_id": provider_id},
+            "applicable_licenses": item.get("applicable_licenses"),
+            "license_id": license_id or ("fixture-internal" if provider == "fixture" else "unknown"),
+            "attribution": item.get("attribution"),
+            "retention_allowed": bool(item.get("retention_allowed", provider == "fixture")),
+            "analysis_allowed": bool(item.get("analysis_allowed", provider == "fixture")),
+            "export_allowed": bool(item.get("export_allowed", provider == "fixture")),
+            "field_states": item.get("field_states") or {
+                "rating": "unknown" if item.get("rating") is None else "present",
+                "review_count": "unknown" if item.get("user_ratings_total") is None else "present",
+                "website": item.get("website_status") or ("present" if item.get("website") else "unknown"),
+                "phone": "present" if item.get("phone") else "unknown",
+            },
+            "collected_at": datetime.utcnow(),
         }
         stmt = insert(Place).values(**values).on_conflict_do_update(
-            index_elements=[Place.user_id, Place.source_provider, Place.google_place_id],
+            index_elements=[Place.user_id, Place.source_provider, Place.external_provider_id],
+            index_where=Place.external_provider_id.is_not(None),
             set_={
                 key: value for key, value in values.items()
-                if key not in {"user_id", "source_provider", "google_place_id"}
+                if key not in {"user_id", "source_provider", "google_place_id", "external_provider_id"}
             },
         ).returning(Place.id)
         place_id = (await db.execute(stmt)).scalar_one()
@@ -150,11 +179,23 @@ async def async_run_scan(session_id: str, expected_user_id: str) -> None:
             session.error_code = None
             await db.commit()
 
-            if not session.mock_data_mode and not settings.GOOGLE_PLACES_STORAGE_APPROVED:
+            if not session.mock_data_mode and session.provider == "google_places":
                 raise PlacesProviderError("provider_storage_not_approved")
-            api_key = None if session.mock_data_mode else await _user_places_key(db, session.user_id)
-            provider = build_business_provider(api_key=api_key, fixture_mode=session.mock_data_mode)
-            places_data = await provider.text_search(session.query, session.city, session.max_results)
+            if session.provider == "overture_places" and not settings.OVERTURE_ENABLED:
+                raise OvertureProviderError("provider_not_configured")
+            api_key = None if session.mock_data_mode else None
+            provider = build_business_provider(api_key=api_key, fixture_mode=session.mock_data_mode, provider=session.provider)
+            if session.provider == "overture_places" and not session.mock_data_mode:
+                places_data, provider_metadata = await provider.search(
+                    session.category or "",
+                    session.location_id or "",
+                    session.max_results,
+                    cancelled=lambda: _cancelled(db, scan_uuid),
+                )
+                session.provider_metadata = provider_metadata
+                await db.commit()
+            else:
+                places_data = await provider.text_search(session.query, session.city, session.max_results)
             if await _cancelled(db, scan_uuid):
                 await _set_terminal(scan_uuid, user_uuid, "cancelled")
                 return
@@ -177,6 +218,16 @@ async def async_run_scan(session_id: str, expected_user_id: str) -> None:
                 place = await db.get(Place, place_id)
                 result = await enricher.enrich_url(place.website if place else None)
                 await _save_enrichment(db, place_id, result)
+                if place and place.website:
+                    place.website_inspected_at = datetime.utcnow()
+                    if result.get("success"):
+                        states = dict(place.field_states or {})
+                        states["website_inspection"] = "observed_present"
+                        place.field_states = states
+                    else:
+                        states = dict(place.field_states or {})
+                        states["website_inspection"] = "inspection_failed"
+                        place.field_states = states
                 session = await db.get(SearchSession, scan_uuid)
                 if not session:
                     return
@@ -205,6 +256,18 @@ async def async_run_scan(session_id: str, expected_user_id: str) -> None:
             await db.commit()
     except PlacesProviderError as exc:
         logger.info("scan_provider_failed", scan_id=session_id, error_code=exc.code)
+        if exc.code == "scan_cancelled":
+            await _set_terminal(scan_uuid, user_uuid, "cancelled")
+        else:
+            await _set_terminal(scan_uuid, user_uuid, "failed", exc.code)
+    except OvertureProviderError as exc:
+        logger.info("scan_provider_failed", scan_id=session_id, error_code=exc.code)
+        if exc.code == "scan_cancelled":
+            await _set_terminal(scan_uuid, user_uuid, "cancelled")
+        else:
+            await _set_terminal(scan_uuid, user_uuid, "failed", exc.code)
+    except DataPolicyError as exc:
+        logger.info("scan_data_policy_denied", scan_id=session_id, error_code=exc.code)
         await _set_terminal(scan_uuid, user_uuid, "failed", exc.code)
     except Exception:
         logger.exception("scan_worker_failed", scan_id=session_id)

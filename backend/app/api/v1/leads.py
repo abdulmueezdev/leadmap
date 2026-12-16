@@ -10,9 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.auth import get_current_user
-from app.core.config import settings
 from app.core.database import get_db
 from app.models.all_models import EnrichmentResult, LeadScore, Place, RuleSet, SearchSession, SuppressionEntry, search_session_places
+from app.services.data_policy import can_analyze
 
 router = APIRouter()
 LEAD_STATUSES = {"new", "contacted", "responded", "qualified", "closed_won", "closed_lost"}
@@ -56,9 +56,7 @@ async def get_leads(
     query = select(Place)
     if score_value is not None:
         query = select(Place, score_value.label("score"), fired_value.label("fired_rules"))
-    query = query.where(Place.user_id == user_id)
-    if not settings.GOOGLE_PLACES_STORAGE_APPROVED:
-        query = query.where(Place.source_provider != "google_places")
+    query = query.where(Place.user_id == user_id, Place.retention_allowed.is_(True), Place.analysis_allowed.is_(True))
     if scan_id:
         query = query.join(search_session_places, search_session_places.c.place_id == Place.id).where(
             search_session_places.c.session_id == scan_id
@@ -78,16 +76,19 @@ async def get_leads(
             query = query.where(fired_value.contains([{"name": signal}]))
         else:
             query = query.where(False)
-    suppressed_ids = select(SuppressionEntry.google_place_id).where(
+    suppressed_ids = select(SuppressionEntry.external_provider_id).where(
         SuppressionEntry.user_id == user_id,
-        SuppressionEntry.google_place_id.is_not(None),
+        SuppressionEntry.external_provider_id.is_not(None),
+        SuppressionEntry.source_provider == Place.source_provider,
     )
-    query = query.where(Place.google_place_id.not_in(suppressed_ids))
+    query = query.where(Place.external_provider_id.not_in(suppressed_ids))
     count = await db.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0
     rows = (await db.execute(query.order_by(Place.created_at.desc()).offset(offset).limit(limit))).all()
     results = []
     for row in rows:
         place = row[0]
+        if not can_analyze(place.source_provider, place.license_id, place.source_provenance):
+            continue
         score = row[1] if len(row) > 1 else None
         fired_rules = row[2] if len(row) > 2 else []
         results.append({
@@ -95,6 +96,12 @@ async def get_leads(
             "website": place.website, "website_status": place.website_status, "phone": place.phone, "status": place.status,
             "rating": place.rating, "review_count": place.user_ratings_total,
             "score": score, "fired_rules": fired_rules or [], "formatted_address": place.formatted_address,
+            "source_provider": place.source_provider, "external_provider_id": place.external_provider_id,
+            "country": place.country, "primary_category": place.primary_category,
+            "secondary_categories": place.secondary_categories or [],
+            "provider_confidence": place.provider_confidence, "operating_status": place.operating_status,
+            "source_data_version": place.source_data_version, "license_id": place.license_id,
+            "attribution": place.attribution, "field_states": place.field_states or {},
         })
     return {"data": results, "meta": {"total": count, "offset": offset, "limit": limit}, "errors": None}
 
@@ -121,11 +128,14 @@ async def get_lead_details(
     else:
         rule_set_id = await db.scalar(select(RuleSet.id).where(RuleSet.user_id == user_id, RuleSet.is_default.is_(True)))
 
-    place_query = select(Place).where(Place.id == place_id, Place.user_id == user_id)
-    if not settings.GOOGLE_PLACES_STORAGE_APPROVED:
-        place_query = place_query.where(Place.source_provider != "google_places")
+    place_query = select(Place).where(
+        Place.id == place_id, Place.user_id == user_id,
+        Place.retention_allowed.is_(True), Place.analysis_allowed.is_(True),
+    )
     place = await db.scalar(place_query.options(selectinload(Place.enrichment)))
     if not place:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    if not can_analyze(place.source_provider, place.license_id, place.source_provenance):
         raise HTTPException(status_code=404, detail="Lead not found")
     score = await db.scalar(select(LeadScore).where(
         LeadScore.place_id == place.id,
@@ -151,6 +161,14 @@ async def get_lead_details(
             "social_links": enrichment.social_links if enrichment else None,
             "tech_stack": enrichment.tech_stack if enrichment else None,
         },
+        "source_provider": place.source_provider, "external_provider_id": place.external_provider_id,
+        "country": place.country, "primary_category": place.primary_category,
+        "secondary_categories": place.secondary_categories or [],
+        "provider_confidence": place.provider_confidence, "operating_status": place.operating_status,
+        "source_data_version": place.source_data_version, "license_id": place.license_id,
+        "attribution": place.attribution, "field_states": place.field_states or {},
+        "collected_at": place.collected_at.isoformat() if place.collected_at else None,
+        "website_inspected_at": place.website_inspected_at.isoformat() if place.website_inspected_at else None,
     }, "meta": None, "errors": None}
 
 

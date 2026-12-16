@@ -6,12 +6,15 @@ const TERMINAL = new Set(['completed', 'failed', 'cancelled']);
 export const useStartScan = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ niche, city, useMockData = false, maxResults = 20 }) => {
+    mutationFn: async ({ niche, city, useMockData = false, maxResults = 20, provider = 'google_places', category = null, locationId = null }) => {
       const response = await api.post('/v1/scans', {
         query: niche,
         city,
         max_results: maxResults,
         mock_data_mode: useMockData,
+        provider,
+        category,
+        location_id: locationId,
       });
       return response.data.data;
     },
@@ -21,6 +24,20 @@ export const useStartScan = () => {
     },
   });
 };
+
+export const useDiscoveryOptions = () => useQuery({
+  queryKey: ['discovery', 'options'],
+  queryFn: async () => (await api.get('/v1/discovery/options')).data.data,
+  staleTime: 5 * 60 * 1000,
+  retry: 0,
+});
+
+export const useScanHistory = () => useQuery({
+  queryKey: ['scans'],
+  queryFn: async () => (await api.get('/v1/scans?limit=10')).data.data || [],
+  staleTime: 15 * 1000,
+  retry: 0,
+});
 
 export const useScanProgress = (scanId) => {
   return useQuery({

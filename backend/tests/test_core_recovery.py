@@ -18,6 +18,9 @@ from app.main import app
 from app.models.all_models import LeadScore
 from app.services.places_api import GooglePlacesClient, PlacesProviderError
 from app.services.scoring import score_place
+from app.services.data_policy import DataPolicyError, can_analyze, can_export, can_retain, evaluate_overture_sources, evaluate_user_import
+from app.services.discovery_locations import get_location
+from app.services.overture_places import CATEGORY_MAP, OvertureProviderError, normalize_feature
 
 
 class TokenValidationTests(unittest.IsolatedAsyncioTestCase):
@@ -71,19 +74,6 @@ class TokenValidationTests(unittest.IsolatedAsyncioTestCase):
                     await verify_supabase_token(token)
 
 
-class ConfigurationTests(unittest.TestCase):
-    def test_http_auth_url_is_limited_to_loopback_integration(self):
-        base = {"DATABASE_URL": "postgresql://localhost/db"}
-        local = Settings.model_validate({**base, "ENVIRONMENT": "integration", "SUPABASE_URL": "http://127.0.0.1:4176"})
-        self.assertEqual(local.SUPABASE_URL, "http://127.0.0.1:4176")
-        for environment, url in (
-            ("production", "http://127.0.0.1:4176"),
-            ("integration", "http://auth.example.test"),
-        ):
-            with self.subTest(environment=environment, url=url):
-                with self.assertRaises(ValueError):
-                    Settings.model_validate({**base, "ENVIRONMENT": environment, "SUPABASE_URL": url})
-
     async def test_valid_asymmetric_token_uses_published_jwks(self):
         private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(private_key.public_key()))
@@ -99,6 +89,19 @@ class ConfigurationTests(unittest.TestCase):
         with patch("app.core.auth._get_jwks", new=AsyncMock(return_value={"unit-kid": jwk})):
             self.assertEqual(await verify_supabase_token(token), self.user_id)
 
+
+class ConfigurationTests(unittest.TestCase):
+    def test_http_auth_url_is_limited_to_loopback_integration(self):
+        base = {"DATABASE_URL": "postgresql://localhost/db"}
+        local = Settings.model_validate({**base, "ENVIRONMENT": "integration", "SUPABASE_URL": "http://127.0.0.1:4176"})
+        self.assertEqual(local.SUPABASE_URL, "http://127.0.0.1:4176")
+        for environment, url in (
+            ("production", "http://127.0.0.1:4176"),
+            ("integration", "http://auth.example.test"),
+        ):
+            with self.subTest(environment=environment, url=url):
+                with self.assertRaises(ValueError):
+                    Settings.model_validate({**base, "ENVIRONMENT": environment, "SUPABASE_URL": url})
 
 class MiddlewareTests(unittest.TestCase):
     def test_health_is_public_and_application_routes_require_auth(self):
@@ -181,6 +184,80 @@ class ScoringTests(unittest.IsolatedAsyncioTestCase):
 
         successful_enrichment = SimpleNamespace(success=True, has_contact_form=True)
         self.assertFalse(_matches(rules[2], place, successful_enrichment)[0])
+
+
+class ProviderPolicyTests(unittest.TestCase):
+    def test_initial_niche_catalog_maps_to_release_taxonomy_values(self):
+        self.assertEqual(len(CATEGORY_MAP), 10)
+        self.assertIn("plumbing", CATEGORY_MAP["plumbers"])
+        self.assertIn("roofing", CATEGORY_MAP["roofers"])
+
+    def test_overture_policy_requires_known_sources_and_preserves_license(self):
+        sources = [{"dataset": "Meta"}, {"dataset": "Overture"}]
+        policy = evaluate_overture_sources(sources)
+        self.assertTrue(policy["retention_allowed"] and policy["analysis_allowed"] and policy["export_allowed"])
+        self.assertEqual(policy["license_id"], "CDLA-Permissive-2.0")
+        self.assertIn("Overture Maps Foundation", policy["attribution"])
+        record_provenance = {"provider": "overture_places", "sources": sources}
+        self.assertTrue(can_retain("overture_places", policy["license_id"], record_provenance))
+        self.assertTrue(can_analyze("overture_places", policy["license_id"], record_provenance))
+        self.assertTrue(can_export("overture_places", policy["license_id"], record_provenance))
+        self.assertFalse(can_export("overture_places", "Apache-2.0", record_provenance))
+        with self.assertRaises(DataPolicyError):
+            evaluate_overture_sources([{"dataset": "Meta", "license": "Apache-2.0"}])
+        with self.assertRaises(DataPolicyError):
+            evaluate_overture_sources([{"dataset": "UnreviewedSource"}])
+        with self.assertRaises(DataPolicyError):
+            evaluate_overture_sources([{"dataset": "Foursquare"}])
+
+    def test_google_never_becomes_persistable_when_legacy_flag_is_true(self):
+        original = settings.GOOGLE_PLACES_STORAGE_APPROVED
+        settings.GOOGLE_PLACES_STORAGE_APPROVED = True
+        try:
+            self.assertFalse(can_retain("google_places", "unknown", {"provider": "google_places"}))
+            self.assertFalse(can_analyze("google_places", "unknown", {"provider": "google_places"}))
+            self.assertFalse(can_export("google_places", "unknown", {"provider": "google_places"}))
+        finally:
+            settings.GOOGLE_PLACES_STORAGE_APPROVED = original
+
+    def test_user_import_requires_permission_and_rejects_restricted_origins(self):
+        with self.assertRaises(DataPolicyError):
+            evaluate_user_import("user supplied", False)
+        for source in ("Google Maps export", "Yelp places file", "HERE maps listing"):
+            with self.subTest(source=source), self.assertRaises(DataPolicyError):
+                evaluate_user_import(source, True)
+        self.assertTrue(evaluate_user_import("business-owned directory", True)["export_allowed"])
+
+    def test_v2_overture_normalization_preserves_hierarchy_and_unknown_metrics(self):
+        item = normalize_feature({
+            "id": "overture-123", "name": "Sample Dental Clinic", "sources": [{"dataset": "Meta"}, {"dataset": "Overture"}],
+            "primary_category": "general_dentistry",
+            "categories": {"alternates": ["cosmetic_dentistry"], "hierarchy": ["health_care", "dental_clinic", "general_dentistry"]},
+            "websites": [], "phones": [], "socials": [],
+            "address": {"freeform": "1 Main Street", "locality": "Manchester", "country": "United Kingdom"},
+            "latitude": 53.48, "longitude": -2.24, "confidence": 0.92, "operating_status": None,
+        }, "2026-11-18.0")
+        self.assertEqual(item["source_provider"], "overture_places")
+        self.assertEqual(item["external_provider_id"], "overture-123")
+        self.assertEqual(item["secondary_categories"], ["cosmetic_dentistry", "health_care", "dental_clinic"])
+        self.assertEqual(item["rating"], None)
+        self.assertEqual(item["field_states"]["rating"], "unknown")
+        self.assertEqual(item["field_states"]["website"], "unknown")
+        self.assertEqual(item["operating_status"], "unknown")
+        self.assertEqual(item["source_data_version"], "2026-11-18.0")
+
+    def test_closed_overture_business_is_not_normalized(self):
+        with self.assertRaises(OvertureProviderError) as raised:
+            normalize_feature({
+                "id": "closed", "name": "Closed Dentist", "sources": [{"dataset": "Meta"}, {"dataset": "Overture"}],
+                "primary_category": "dental_clinic", "categories": {}, "operating_status": "permanently_closed",
+            }, "2026-11-18.0")
+        self.assertEqual(raised.exception.code, "provider_record_closed")
+
+    def test_location_catalog_is_bounded_and_unambiguous(self):
+        self.assertEqual(get_location("manchester_gb").country_code, "GB")
+        with self.assertRaises(ValueError):
+            get_location("manchester")
 
 
 class PlacesClientTests(unittest.IsolatedAsyncioTestCase):

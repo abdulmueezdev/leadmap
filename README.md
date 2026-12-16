@@ -6,9 +6,9 @@ LeadMap is a React and FastAPI application for discovering and managing business
 
 ## Current status
 
-- Local Phase 1B verification passed on isolated PostgreSQL, Redis, API, worker, auth fixture and Chrome. See [Phase 1B results](docs/engineering/PHASE_1B_REPORT.md) and [integration evidence](docs/engineering/INTEGRATION_TEST_REPORT.md).
+- Phase 1C adds bounded Overture Maps Places discovery for Manchester, UK and Lahore, Pakistan, plus permission-confirmed CSV imports. See [Phase 1C results](docs/engineering/PHASE_1C_REPORT.md), [provider details](docs/engineering/OVERTURE_PROVIDER.md) and [real-data pilot](docs/engineering/REAL_DATA_PILOT.md).
 - Current-tree credential scan passes. Historical candidate findings remain, and human rotation/revocation has not been confirmed. See [incident checklist](docs/engineering/SECURITY_INCIDENT.md).
-- Live Google Places scanning and Google-sourced exports remain disabled. Provider use, retention and exports need an explicit rights review. See [provider strategy](docs/engineering/DATA_PROVIDER_STRATEGY.md).
+- Google Places remains disabled for persistence, analysis and export. Overture source rows with unknown or separately restricted licenses are rejected. Overture exports include provider/source metadata and the CDLA-Permissive-2.0 agreement text when required. See [data policy](docs/engineering/DATA_POLICY_MATRIX.md).
 - Outreach generation and account-wide deletion are unavailable and are shown as such in the UI.
 
 ## Requirements
@@ -29,7 +29,7 @@ From the repository root:
     python3.11 -m venv backend/.venv
     backend/.venv/bin/pip install -r backend/requirements.txt
 
-Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in the root .env; configure SUPABASE_URL in backend/.env. If the project still signs tokens with HS256, configure SUPABASE_JWT_SECRET in the backend only. Generate a random 32-byte ENCRYPTION_KEY for encrypted provider credentials. Do not put secret/service-role keys in the browser environment. Keep GOOGLE_PLACES_STORAGE_APPROVED=false. Set MOCK_DATA_MODE=true only to enable explicit fixture scans.
+Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in the root .env; configure SUPABASE_URL in backend/.env. If the project still signs tokens with HS256, configure SUPABASE_JWT_SECRET in the backend only. Generate a random 32-byte ENCRYPTION_KEY for encrypted provider credentials. Do not put secret/service-role keys in the browser environment. Keep GOOGLE_PLACES_STORAGE_APPROVED=false. Overture discovery uses the pinned public release configured by OVERTURE_RELEASE; queries are limited to the supported city catalog and the server's MAX_SCAN_RESULTS. Set MOCK_DATA_MODE=true only in a local/test server to expose the explicit fixture button; fixture results are synthetic and visibly labeled.
 
 Run the migration and start the processes in separate terminals:
 
@@ -64,7 +64,13 @@ If tool binaries are not in the ignored .toolchains directory, set these paths f
 
 If default ports are occupied, override them with LEADMAP_PGPORT, LEADMAP_REDISPORT, LEADMAP_APIPORT, LEADMAP_FRONTEND_PORT and LEADMAP_AUTHPORT. The runner checks before use and exits without stopping existing services if a port is busy.
 
-Each run writes full private diagnostics under a mode-700 temporary EVIDENCE_DIR and refreshes the allowlisted shareable artifacts at docs/engineering/evidence/phase1b. The evidence pack excludes raw logs, auth material, environment files, generated user identifiers and browser profiles.
+Each run writes full private diagnostics under a mode-700 temporary EVIDENCE_DIR and refreshes the allowlisted shareable artifacts at docs/engineering/evidence/phase1c. The Phase 1B evidence directory is left unchanged. The package excludes raw logs, auth material, environment files, generated user identifiers and browser profiles.
+
+The deterministic runner does not depend on Overture's network availability. Run the separate real-data pilot with:
+
+    ./scripts/run_real_overture_pilot.sh
+
+This invokes the same isolated PostgreSQL/Redis/API/worker runner with three Overture requests capped at 20 results. It requires public internet access and may take several minutes because website inspection is performed for provider URLs. It never uses Google Places, Supabase production or a paid provider.
 
 ## Frontend checks
 

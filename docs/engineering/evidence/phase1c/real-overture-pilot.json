@@ -1,0 +1,104 @@
+{
+  "duckdb_memory_limit_mb": 512,
+  "network_bytes": "unmeasured by DuckDB adapter",
+  "places_relation_bytes_after": 344064,
+  "places_relation_bytes_before": 81920,
+  "provider": "Overture Maps Places; Places theme; DuckDB remote GeoParquet",
+  "release": "2026-11-18.0",
+  "repeated_dentist_scan": {
+    "distinct_provider_ids_after": 60,
+    "distinct_provider_ids_before": 60,
+    "places_after": 60,
+    "places_before": 60,
+    "returned": 20
+  },
+  "restart_membership_counts": [
+    20,
+    20,
+    20,
+    20
+  ],
+  "restart_persistence": "PASS",
+  "runs": [
+    {
+      "bbox": [
+        -2.46,
+        53.34,
+        -2.05,
+        53.6
+      ],
+      "category": "dentists",
+      "duplicates_removed": 0,
+      "location_id": "manchester_gb",
+      "network_bytes": null,
+      "persisted_membership_count": 20,
+      "phone_count": 19,
+      "query_seconds": 40.628,
+      "release": "2026-11-18.0",
+      "relevant": 20,
+      "requested": 20,
+      "returned": 20,
+      "source_datasets": [
+        "BrightQuery",
+        "Microsoft",
+        "Overture",
+        "Uberall",
+        "meta"
+      ],
+      "website_count": 14,
+      "worker_rss_sampled_kib": 965376
+    },
+    {
+      "bbox": [
+        -2.46,
+        53.34,
+        -2.05,
+        53.6
+      ],
+      "category": "restaurants",
+      "duplicates_removed": 0,
+      "location_id": "manchester_gb",
+      "network_bytes": null,
+      "persisted_membership_count": 20,
+      "phone_count": 19,
+      "query_seconds": 32.049,
+      "release": "2026-11-18.0",
+      "relevant": 20,
+      "requested": 20,
+      "returned": 20,
+      "source_datasets": [
+        "BrightQuery",
+        "Overture",
+        "meta"
+      ],
+      "website_count": 11,
+      "worker_rss_sampled_kib": 984064
+    },
+    {
+      "bbox": [
+        74.05,
+        31.27,
+        74.58,
+        31.72
+      ],
+      "category": "dentists",
+      "duplicates_removed": 0,
+      "location_id": "lahore_pk",
+      "network_bytes": null,
+      "persisted_membership_count": 20,
+      "phone_count": 20,
+      "query_seconds": 32.472,
+      "release": "2026-11-18.0",
+      "relevant": 20,
+      "requested": 20,
+      "returned": 20,
+      "source_datasets": [
+        "Overture",
+        "meta"
+      ],
+      "website_count": 9,
+      "worker_rss_sampled_kib": 1013920
+    }
+  ],
+  "temporary_directory_removed_after_query": true
+}

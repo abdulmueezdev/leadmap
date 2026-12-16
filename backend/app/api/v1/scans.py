@@ -16,6 +16,9 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.models.all_models import AuditLog, LeadScore, Place, RuleSet, SearchSession, search_session_places
 from app.tasks.scan_task import enqueue_scan
+from app.services.discovery_locations import get_location
+from app.services.overture_places import CATEGORY_LABELS, CATEGORY_MAP
+from app.services.data_policy import can_analyze
 
 logger = structlog.get_logger("api.scans")
 router = APIRouter()
@@ -27,6 +30,9 @@ class ScanCreateRequest(BaseModel):
     city: str = Field(min_length=2, max_length=120)
     rule_set_id: Optional[UUID] = None
     mock_data_mode: bool = False
+    provider: str = "google_places"
+    category: Optional[str] = None
+    location_id: Optional[str] = None
     max_results: int = Field(default=20, ge=1, le=60)
 
     @field_validator("query", "city")
@@ -54,6 +60,10 @@ def _scan_payload(session: SearchSession) -> dict:
         "started_at": session.started_at.isoformat() if session.started_at else None,
         "completed_at": session.completed_at.isoformat() if session.completed_at else None,
         "mode": "fixture" if session.mock_data_mode else "live",
+        "provider": session.provider,
+        "category": session.category,
+        "location_id": session.location_id,
+        "provider_metadata": session.provider_metadata,
     }
 
 
@@ -100,6 +110,18 @@ async def create_scan(
         raise HTTPException(status_code=400, detail="Fixture scans are disabled by server configuration")
     if request.max_results > settings.MAX_SCAN_RESULTS:
         raise HTTPException(status_code=422, detail="Requested result limit exceeds the server limit")
+    if request.provider not in {"google_places", "overture_places"}:
+        raise HTTPException(status_code=422, detail="Unsupported discovery provider")
+    if request.provider == "overture_places":
+        if not settings.OVERTURE_ENABLED:
+            raise HTTPException(status_code=503, detail="Overture Places discovery is disabled")
+        if request.category not in CATEGORY_MAP:
+            raise HTTPException(status_code=422, detail="Choose a supported Overture Places category")
+        try:
+            location = get_location(request.location_id or "")
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail="Choose a supported city and country") from exc
+        request.city = location.city
 
     rule_set = None
     if request.rule_set_id:
@@ -147,6 +169,9 @@ async def create_scan(
         city=request.city,
         max_results=request.max_results,
         mock_data_mode=request.mock_data_mode,
+        provider=request.provider,
+        category=request.category,
+        location_id=request.location_id,
         rule_set_id=rule_set.id if rule_set else None,
         rule_snapshot=rule_snapshot,
         status="pending",
@@ -215,11 +240,15 @@ async def get_scan_leads(
     base = select(Place).join(search_session_places).where(
         search_session_places.c.session_id == session_id,
         Place.user_id == user_id,
+        Place.retention_allowed.is_(True), Place.analysis_allowed.is_(True),
     )
-    if not settings.GOOGLE_PLACES_STORAGE_APPROVED:
-        base = base.where(Place.source_provider != "google_places")
-    total = await db.scalar(select(func.count()).select_from(base.subquery())) or 0
-    rows = (await db.execute(base.order_by(Place.created_at.desc()).offset(offset).limit(limit))).scalars().all()
+    candidates = (await db.execute(base.order_by(Place.created_at.desc()))).scalars().all()
+    eligible = [
+        place for place in candidates
+        if can_analyze(place.source_provider, place.license_id, place.source_provenance)
+    ]
+    total = len(eligible)
+    rows = eligible[offset:offset + limit]
     score_rows = (await db.execute(
         select(LeadScore).where(
             LeadScore.place_id.in_([place.id for place in rows]),
@@ -232,8 +261,23 @@ async def get_scan_leads(
         score = scores_by_place.get(place.id)
         payload.append({
             "id": str(place.id), "name": place.name, "city": place.city,
+            "country": place.country, "formatted_address": place.formatted_address,
             "website": place.website, "phone": place.phone,
             "rating": place.rating, "user_ratings_total": place.user_ratings_total,
             "score": score.normalized_score if score else None,
+            "fired_rules": score.fired_rules or [] if score else [],
+            "website_status": place.website_status,
+            "field_states": place.field_states or {},
+            "source_provider": place.source_provider,
+            "external_provider_id": place.external_provider_id,
+            "primary_category": place.primary_category,
+            "secondary_categories": place.secondary_categories or [],
+            "latitude": place.latitude,
+            "longitude": place.longitude,
+            "attribution": place.attribution,
+            "license_id": place.license_id,
+            "source_data_version": place.source_data_version,
+            "field_states": place.field_states or {},
+            "operating_status": place.operating_status,
         })
     return {"data": payload, "meta": {"total": total, "offset": offset, "limit": limit}, "errors": None}

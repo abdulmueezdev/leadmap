@@ -6,6 +6,8 @@ import asyncio
 import ipaddress
 import re
 import socket
+import threading
+import time
 from typing import Any
 from urllib.parse import urljoin, urlsplit, urlunsplit
 from urllib.robotparser import RobotFileParser
@@ -15,12 +17,32 @@ import httpx
 from app.core.config import settings
 
 _REDIRECT_CODES = {301, 302, 303, 307, 308}
+_HOST_RATE_LOCK = threading.Lock()
+_HOST_NEXT_REQUEST: dict[str, float] = {}
 
 
 class EnrichmentService:
     def __init__(self) -> None:
         self.timeout = httpx.Timeout(settings.ENRICHMENT_TIMEOUT_SECONDS)
         self.user_agent = "LeadMapBot/1.0"
+
+    @staticmethod
+    async def _wait_host_rate_limit(url: str) -> None:
+        host = (urlsplit(url).hostname or "").casefold()
+        now = time.monotonic()
+        with _HOST_RATE_LOCK:
+            if len(_HOST_NEXT_REQUEST) > 1024:
+                active_requests = {
+                    name: deadline
+                    for name, deadline in _HOST_NEXT_REQUEST.items()
+                    if deadline > now
+                }
+                _HOST_NEXT_REQUEST.clear()
+                _HOST_NEXT_REQUEST.update(active_requests)
+            next_request = _HOST_NEXT_REQUEST.get(host, 0.0)
+            _HOST_NEXT_REQUEST[host] = max(now, next_request) + 1.0
+        if next_request > now:
+            await asyncio.sleep(next_request - now)
 
     @staticmethod
     def _normalize_url(url: str) -> str:
@@ -60,6 +82,7 @@ class EnrichmentService:
         robots_url = urlunsplit((parsed.scheme, parsed.netloc, "/robots.txt", "", ""))
         await self._validate_public_host(robots_url)
         try:
+            await self._wait_host_rate_limit(robots_url)
             async with client.stream("GET", robots_url, follow_redirects=False) as response:
                 if response.status_code == 404:
                     return True
@@ -96,6 +119,7 @@ class EnrichmentService:
                 if not await self._robots_allowed(client, url):
                     raise ValueError("robots_disallowed_or_unavailable")
                 await self._validate_public_host(url)
+                await self._wait_host_rate_limit(url)
                 async with client.stream("GET", url, follow_redirects=False) as response:
                     if response.status_code in _REDIRECT_CODES:
                         location = response.headers.get("location")
@@ -115,7 +139,13 @@ class EnrichmentService:
     @staticmethod
     def _extract_signals(html: str) -> dict[str, Any]:
         lower = html.lower()
-        emails = sorted(set(re.findall(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+", html)))
+        # Capture only addresses a business explicitly exposed as a mailto
+        # contact link. Do not infer or scrape arbitrary page text addresses.
+        emails = sorted(set(re.findall(
+            r"href=[\"']mailto:([a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+)",
+            html,
+            flags=re.IGNORECASE,
+        )))
         socials = sorted(set(re.findall(
             r"href=[\"'](https?://(?:www\.)?(?:facebook|instagram|twitter|x|linkedin)\.com[^\"']*)[\"']",
             html,

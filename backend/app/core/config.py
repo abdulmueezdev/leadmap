@@ -1,6 +1,7 @@
 from typing import List, Optional
 
 from urllib.parse import urlsplit
+import re
 
 from pydantic import Field, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -26,6 +27,11 @@ class Settings(BaseSettings):
     # Google Places data may not be retained/exported by default. Set this only
     # after the product's data use has been reviewed against Google's terms.
     GOOGLE_PLACES_STORAGE_APPROVED: bool = False
+    # Overture data is public and used only through its Places theme. Keep the
+    # release pinned so query results and license review are reproducible.
+    OVERTURE_RELEASE: str = "2026-11-18.0"
+    OVERTURE_QUERY_TIMEOUT_SECONDS: float = Field(default=45.0, gt=0, le=90)
+    OVERTURE_ENABLED: bool = True
     MAX_SCAN_RESULTS: int = Field(default=60, ge=1, le=60)
     SCAN_TIMEOUT_SECONDS: int = Field(default=1800, ge=60, le=3600)
     MAX_ENRICHMENT_BYTES: int = Field(default=200_000, ge=1_024, le=1_000_000)
@@ -58,6 +64,13 @@ class Settings(BaseSettings):
     def validate_database_url(cls, value: str) -> str:
         if not value.startswith(("postgres://", "postgresql://", "postgresql+asyncpg://")):
             raise ValueError("DATABASE_URL must be a PostgreSQL URL")
+        return value
+
+    @field_validator("OVERTURE_RELEASE")
+    @classmethod
+    def validate_overture_release(cls, value: str) -> str:
+        if not re.fullmatch(r"20\d\d-\d\d-\d\d\.\d+", value):
+            raise ValueError("OVERTURE_RELEASE must be a dated release identifier")
         return value
 
     @property

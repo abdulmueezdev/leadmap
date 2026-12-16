@@ -276,6 +276,7 @@ const LeadsPage = () => {
                       >
                         {lead.name}
                       </Link>
+                      <small style={{ color: 'var(--gray-mid)', marginLeft: '8px', whiteSpace: 'nowrap' }}>{lead.source_provider} · {lead.primary_category || 'category unknown'}</small>
                     </div>
                   </td>
                   <td>
@@ -285,12 +286,12 @@ const LeadsPage = () => {
                   </td>
                   <td style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: lead.rating && lead.rating < 4.0 ? 'var(--gold)' : 'var(--black)' }}>
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
-                      {lead.rating != null ? `${lead.rating} ★` : 'N/A'}
+                      {lead.rating != null ? `${lead.rating} ★` : 'Not provided'}
                     </div>
                   </td>
                   <td style={{ fontFamily: 'var(--font-heading)', fontSize: '14px', fontWeight: 'bold' }}>
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
-                      {lead.reviewCount ?? 'N/A'}
+                      {lead.reviewCount ?? 'Not provided'}
                     </div>
                   </td>
                   <td>

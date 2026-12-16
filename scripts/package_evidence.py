@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create an allowlisted, sanitized Phase 1B verification evidence bundle."""
+"""Create an allowlisted, sanitized Phase 1C verification evidence bundle."""
 
 from __future__ import annotations
 
@@ -11,19 +11,24 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT = ROOT / "docs/engineering/evidence/phase1b"
+DEFAULT_OUTPUT = ROOT / "docs/engineering/evidence/phase1c"
 SCREENSHOTS = (
     "00-empty-dashboard.png",
     "01-discover-ready.png",
-    "02-live-provider-policy-error.png",
     "03-fixture-scan-complete.png",
     "04-scan-filtered-leads.png",
     "05-lead-detail.png",
     "06-detail-after-refresh.png",
     "06b-detail-after-frontend-restart.png",
+    "08-csv-import-preview.png",
+    "09-csv-import-complete.png",
     "07-account-switch-to-user-b.png",
 )
-SAFE_PATH = re.compile(r"^/(?:auth/v1/(?:token|user|logout)|v1/(?:dashboard/stats|leads(?:/:id)?|scans(?:/:id)?|settings))$")
+SAFE_PATH = re.compile(
+    r"^/(?:auth/v1/(?:token|user|logout)|v1/(?:dashboard/stats|leads(?:/:id)?|"
+    r"scans(?:/:id(?:/(?:leads|cancel))?)?|settings|discovery/options|"
+    r"imports(?:/preview|/template\.csv|/:id(?:/(?:confirm|cancel))?)?))$"
+)
 SAFE_QUERY_KEYS = {"grant_type", "scope", "offset", "limit", "scan_id"}
 
 
@@ -146,6 +151,48 @@ def safe_audit_summary(worktree: Path, history: Path) -> str:
     return "\n".join(rows) + "\n"
 
 
+def safe_real_pilot(value: dict | None) -> dict | None:
+    if not value or not isinstance(value.get("runs"), list):
+        return None
+    runs = []
+    for row in value["runs"]:
+        if not isinstance(row, dict):
+            continue
+        allowed = {
+            "category", "location_id", "release", "requested", "returned", "relevant",
+            "duplicates_removed", "website_count", "phone_count", "query_seconds",
+            "network_bytes", "persisted_membership_count", "worker_rss_sampled_kib",
+        }
+        item = {key: row[key] for key in allowed if key in row}
+        bbox = row.get("bbox")
+        if isinstance(bbox, list) and len(bbox) == 4 and all(isinstance(point, (int, float)) for point in bbox):
+            item["bbox"] = bbox
+        datasets = row.get("source_datasets", [])
+        if isinstance(datasets, list):
+            item["source_datasets"] = [name for name in datasets if isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9 _.-]{1,80}", name)]
+        runs.append(item)
+    return {
+        "release": value.get("release") if isinstance(value.get("release"), str) else None,
+        "provider": value.get("provider") if isinstance(value.get("provider"), str) else None,
+        "runs": runs,
+        "repeated_dentist_scan": {
+            key: value.get("repeated_dentist_scan", {}).get(key)
+            for key in ("returned", "places_before", "places_after", "distinct_provider_ids_before", "distinct_provider_ids_after")
+            if isinstance(value.get("repeated_dentist_scan", {}).get(key), int)
+        } if isinstance(value.get("repeated_dentist_scan"), dict) else {},
+        "places_relation_bytes_before": value.get("places_relation_bytes_before") if isinstance(value.get("places_relation_bytes_before"), int) else None,
+        "places_relation_bytes_after": value.get("places_relation_bytes_after") if isinstance(value.get("places_relation_bytes_after"), int) else None,
+        "restart_membership_counts": [
+            count for count in value.get("restart_membership_counts", [])
+            if isinstance(count, int)
+        ] if isinstance(value.get("restart_membership_counts"), list) else [],
+        "restart_persistence": value.get("restart_persistence") if value.get("restart_persistence") in {"PASS", "FAIL"} else "UNVERIFIED",
+        "network_bytes": "unmeasured by DuckDB adapter",
+        "duckdb_memory_limit_mb": value.get("duckdb_memory_limit_mb") if isinstance(value.get("duckdb_memory_limit_mb"), int) else None,
+        "temporary_directory_removed_after_query": value.get("temporary_directory_removed_after_query") is True,
+    }
+
+
 def test_summary(source: Path) -> str:
     rows = ["npm_ci=PASS", "fresh_migrations=PASS", "upgrade_migrations=PASS", "duplicate_guard=PASS"]
     try:
@@ -193,6 +240,9 @@ def main() -> int:
     results = {"scenarios": safe_scenarios(summary)}
     write_json(output / "integration-results.json", results)
     write_json(output / "browser-network.json", safe_network(read_json(source / "browser-network.json")))
+    pilot = safe_real_pilot(read_json(source / "real-overture-pilot.json"))
+    if pilot:
+        write_json(output / "real-overture-pilot.json", pilot)
 
     schema = read_schema(source / "schema-inspection.txt")
     upgrade = read_upgrade(source / "upgrade-inspection.txt")
@@ -238,12 +288,13 @@ def main() -> int:
     worker_failures = summary.get("worker_failure_count", 0) if summary else 0
     storage_gate = summary.get("google_places_storage_approved", False) if summary else False
     text = [
-        "LeadMap Phase 1B sanitized verification evidence",
+        "LeadMap Phase 1C sanitized verification evidence",
         f"Integration scenarios: passed={passed} failed={failed}",
         f"Celery worker: received={received} completed={completed} provider_failures={provider_failures} worker_failures={worker_failures}",
         f"Google Places storage/export gate: {'enabled' if storage_gate else 'disabled'}",
-        f"Browser screenshots: {len(copied)} synthetic-fixture screenshots",
-        "Only allowlisted scenario statuses, schema counts, network paths and synthetic screenshots are included.",
+        f"Browser screenshots: {len(copied)} local synthetic-fixture screenshots",
+        f"Real Overture pilot: {'available' if pilot else 'not run by deterministic suite'}",
+        "Only allowlisted scenario statuses, schema counts, network paths and local synthetic screenshots are included.",
         "Credentials, auth headers, environment files, user identifiers, raw logs and browser profiles are excluded.",
     ]
     (output / "verification-summary.txt").write_text("\n".join(text) + "\n", encoding="utf-8")

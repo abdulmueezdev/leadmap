@@ -63,41 +63,9 @@ async function stopPreview() {
   }
 }
 
-async function clickLeafText(page, text) {
-  const matched = await page.evaluate((target) => {
-    const candidates = [...document.querySelectorAll('button,div')]
-      .filter((element) => {
-        const label = element.textContent.trim().replace(/\s+/g, ' ');
-        return getComputedStyle(element).cursor === 'pointer'
-          && (label === target || label.endsWith(target));
-      })
-      .sort((left, right) => left.textContent.trim().length - right.textContent.trim().length);
-    if (!candidates.length) return false;
-    candidates[0].click();
-    return true;
-  }, text);
-  check(matched, `text_not_found:${text}`);
-}
-
 async function selectLocation(page) {
-  await page.evaluate(() => {
-    const target = [...document.querySelectorAll('*')].find((element) =>
-      element.children.length === 0 && element.textContent.trim() === 'Select a niche...',
-    );
-    target?.click();
-  });
-  await clickLeafText(page, 'Dentists');
-  await page.evaluate(() => {
-    const target = [...document.querySelectorAll('*')].find((element) =>
-      element.children.length === 0 && element.textContent.trim() === 'Select a country...',
-    );
-    target?.click();
-  });
-  await clickLeafText(page, 'United States');
-  const cityInput = await page.waitForSelector('input[placeholder="Search city..."]', { timeout: 5000 });
-  await cityInput.click();
-  await cityInput.type('Austin');
-  await clickLeafText(page, 'Austin, TX');
+  await page.select('select[aria-label="Business category"]', 'dentists');
+  await page.select('select[aria-label="Supported location"]', 'manchester_gb');
 }
 
 async function screenshot(page, name) {
@@ -170,27 +138,21 @@ try {
   console.log('PASS | browser login and genuinely empty dashboard');
 
   await page.click('a[href="/discover"]');
-  await waitForText(page, 'SCAN ANY CITY. DECODE EVERY LEAD.');
+  await waitForText(page, 'BUSINESS DISCOVERY');
   await selectLocation(page);
+  const googleDisabled = await page.$eval(
+    'select[aria-label="Data source"] option[value="google_places"]',
+    (option) => option.disabled,
+  );
+  check(googleDisabled, 'google_provider_option_not_disabled');
   await screenshot(page, '01-discover-ready');
-
   await page.evaluate(() => {
-    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.includes('START LIVE SCAN'));
-    button?.click();
-  });
-  await waitForText(page, 'SCAN FAILED', 20000);
-  await waitForText(page, 'Live scanning is paused until Google Places storage and export rules are reviewed.', 10000);
-  await screenshot(page, '02-live-provider-policy-error');
-  console.log('PASS | browser displays the live-provider policy error');
-
-  await clickLeafText(page, 'BACK');
-  await selectLocation(page);
-  await page.evaluate(() => {
-    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.includes('RUN FIXTURE SCAN'));
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.includes('RUN LOCAL FIXTURE'));
     button?.click();
   });
   await waitForText(page, 'SCAN COMPLETE', 35000);
-  await waitForText(page, 'Found 3 businesses', 8000);
+  await waitForText(page, '3 businesses', 8000);
+  await waitForText(page, 'LOCAL FIXTURE DATA', 8000);
   await screenshot(page, '03-fixture-scan-complete');
   console.log('PASS | browser fixture scan queued polled and completed');
 
@@ -218,6 +180,29 @@ try {
   await waitForText(page, 'Fixture Dental Office', 15000);
   await screenshot(page, '06b-detail-after-frontend-restart');
   console.log('PASS | browser scan filter lead detail and refresh persistence');
+
+  await page.goto(`${frontend}/discover`, { waitUntil: 'networkidle2' });
+  await waitForText(page, 'IMPORT YOUR BUSINESS CSV');
+  const importPath = path.join(evidence, 'browser-import.csv');
+  await fs.writeFile(importPath, 'Business Name,Website,Phone,Address,City,Country,Category,Source Information\nBrowser Import Sample,,,,Manchester,United Kingdom,Dentists,User-provided sample with permission\n');
+  await page.waitForSelector('input[aria-label="Upload CSV file"]');
+  await page.$eval('input[aria-label="Upload CSV file"]', (input) => input.scrollIntoView({ block: 'center' }));
+  await (await page.$('input[aria-label="Upload CSV file"]')).uploadFile(importPath);
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === 'PREVIEW CSV');
+    button?.click();
+  });
+  await waitForText(page, '1 valid rows', 15000);
+  await waitForText(page, 'Browser Import Sample', 8000);
+  await screenshot(page, '08-csv-import-preview');
+  await page.click('input[type="checkbox"]');
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === 'CONFIRM AND IMPORT');
+    button?.click();
+  });
+  await waitForText(page, 'COMPLETED', 25000);
+  await screenshot(page, '09-csv-import-complete');
+  console.log('PASS | browser CSV mapping preview consent import and progress');
 
   await page.evaluate(() => {
     const button = [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === 'SIGN OUT');
@@ -255,14 +240,17 @@ try {
   }, null, 2) + '\n');
   check(pageErrors.length === 0, 'browser_uncaught_page_error');
   check(network.some((item) => item.method === 'POST' && item.path === '/v1/scans' && item.status < 400), 'browser_scan_request_missing');
+  check(network.some((item) => item.method === 'POST' && item.path === '/v1/imports/preview' && item.status < 400), 'browser_import_preview_request_missing');
+  check(network.some((item) => item.method === 'POST' && item.path.startsWith('/v1/imports/') && item.path.endsWith('/confirm') && item.status < 400), 'browser_import_confirm_request_missing');
   check(network.some((item) => item.path === '/v1/leads' && item.status === 200), 'browser_leads_request_missing');
   check(network.some((item) => item.path === '/v1/leads' && item.query_keys.includes('scan_id')), 'browser_scan_filter_request_missing');
   check(network.some((item) => item.path.startsWith('/auth/v1/logout') && item.status === 204), 'browser_logout_request_missing');
   console.log(`NETWORK | responses=${network.length} unique=${apiPaths.length} console_errors=${consoleErrors.length} page_errors=${pageErrors.length}`);
   for (const name of [
-    '00-empty-dashboard.png', '01-discover-ready.png', '02-live-provider-policy-error.png',
+    '00-empty-dashboard.png', '01-discover-ready.png',
     '03-fixture-scan-complete.png', '04-scan-filtered-leads.png', '05-lead-detail.png',
-    '06-detail-after-refresh.png', '06b-detail-after-frontend-restart.png', '07-account-switch-to-user-b.png',
+    '06-detail-after-refresh.png', '06b-detail-after-frontend-restart.png',
+    '08-csv-import-preview.png', '09-csv-import-complete.png', '07-account-switch-to-user-b.png',
   ]) {
     console.log(`SCREENSHOT | ${path.join(screenshotDir, name)}`);
   }

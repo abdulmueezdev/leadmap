@@ -188,7 +188,7 @@ const LeadDetailPage = () => {
             {data.rating != null && (
               <>
                 <span>&middot;</span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Star size={14} fill="currentColor" color="var(--gold)" /> {data.rating} ({data.reviewCount || 0} reviews)</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Star size={14} fill="currentColor" color="var(--gold)" /> {data.rating} ({data.reviewCount == null ? 'review count not provided' : `${data.reviewCount} reviews`})</span>
               </>
             )}
             {data.phone && (
@@ -208,10 +208,14 @@ const LeadDetailPage = () => {
           <div>
             <SectionLabel>CONTACT</SectionLabel>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontFamily: 'var(--font-body)', fontSize: '14px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Phone</span><span style={{ fontFamily: 'var(--font-mono, monospace)' }}>{data.phone || 'N/A'}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Email</span><span style={{ color: !data.email ? 'var(--gray-mid)' : 'inherit' }}>{data.email || 'Not found'}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Website</span><span style={{ color: !data.website ? 'var(--gray-mid)' : 'inherit' }}>{data.website || (data.website_status === 'absent' ? 'Verified absent' : 'Unknown')}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Address</span><span style={{ textAlign: 'right' }}>{data.address || 'N/A'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Phone</span><span style={{ fontFamily: 'var(--font-mono, monospace)' }}>{data.phone || 'Not provided'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Email</span><span style={{ color: !data.email ? 'var(--gray-mid)' : 'inherit' }}>{data.email || 'Not observed in inspected website links'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Website</span><span style={{ color: !data.website ? 'var(--gray-mid)' : 'inherit' }}>{data.website || (data.website_status === 'absent' ? 'Verified absent within inspection scope' : 'Not provided; status unknown')}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Address</span><span style={{ textAlign: 'right' }}>{data.address || 'Not provided'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Rating / reviews</span><span>{data.rating == null ? 'Not provided' : `${data.rating} / ${data.reviewCount == null ? 'review count not provided' : `${data.reviewCount} reviews`}`}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Provider</span><span>{data.source_provider || 'Unknown'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Category</span><span>{data.primary_category || 'Not provided'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Verification</span><span>{data.website_inspected_at ? `Website inspected ${new Date(data.website_inspected_at).toLocaleDateString()}` : 'Provider data not independently verified'}</span></div>
             </div>
           </div>
 
@@ -231,7 +235,7 @@ const LeadDetailPage = () => {
             <SectionLabel>TECH STACK</SectionLabel>
             {data.website ? (
               <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>
-                {data.techStack?.join(', ') || 'None detected'}
+                {data.enrichment?.success ? (data.techStack?.join(', ') || 'No technologies detected in this inspection') : 'Website inspection failed or did not complete'}
               </div>
             ) : data.website_status === 'absent' ? (
               <div style={{ display: 'inline-block', padding: '4px 8px', backgroundColor: 'var(--gray-light)', fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--gray-dark)' }}>
@@ -246,6 +250,7 @@ const LeadDetailPage = () => {
         </Card>
 
         <Card style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        {data.attribution && <div><SectionLabel>DATA ATTRIBUTION</SectionLabel><p style={{ margin: 0, fontFamily: 'var(--font-body)', fontSize: '13px' }}>{data.attribution}</p><small style={{ color: 'var(--gray-mid)' }}>{data.license_id || 'License not provided'} · release {data.source_data_version || 'not provided'}</small></div>}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <SectionLabel>SCORE BREAKDOWN</SectionLabel>
             <span style={{ fontFamily: 'var(--font-heading)', fontSize: '22px', fontWeight: 'bold' }}>{data.score}/100</span>

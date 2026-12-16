@@ -7,12 +7,15 @@ scripts/verify_local.sh. It never enables the Google Places storage gate.
 from __future__ import annotations
 
 import asyncio
+import csv
+import io
 import json
 import os
 import signal
 import subprocess
 import sys
 import time
+import zipfile
 from pathlib import Path
 from typing import Awaitable, Callable
 from uuid import UUID
@@ -21,6 +24,8 @@ import httpx
 import jwt
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
+from app.core.database import AsyncSessionLocal
+from app.models.all_models import Place
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -228,6 +233,35 @@ async def _wait_scan(client: httpx.AsyncClient, user_id: UUID, scan_id: str, tim
     raise AssertionError(f"scan_did_not_reach_terminal_state:{last_state}")
 
 
+async def _wait_import(client: httpx.AsyncClient, user_id: UUID, import_id: str, timeout: float = 60) -> dict:
+    deadline = time.monotonic() + timeout
+    last_state = "not_polled"
+    while time.monotonic() < deadline:
+        response = await client.get(f"{API_URL}/v1/imports/{import_id}", headers=_headers(user_id))
+        _assert(response.status_code == 200, "import_poll_failed")
+        job = response.json()["data"]
+        last_state = f"{job['status']}:{job.get('error_code') or 'none'}"
+        if job["status"] in {"completed", "failed", "cancelled", "expired"}:
+            return job
+        await asyncio.sleep(0.15)
+    raise AssertionError(f"import_did_not_reach_terminal_state:{last_state}")
+
+
+async def _wait_export(client: httpx.AsyncClient, user_id: UUID, export_id: str, timeout: float = 15) -> dict:
+    deadline = time.monotonic() + timeout
+    last_state = "not_polled"
+    while time.monotonic() < deadline:
+        response = await client.get(f"{API_URL}/v1/exports", headers=_headers(user_id))
+        _assert(response.status_code == 200, "export_poll_failed")
+        job = next((row for row in response.json()["data"] if row["id"] == export_id), None)
+        _assert(job is not None, "export_job_disappeared")
+        last_state = job["status"]
+        if last_state in {"completed", "failed"}:
+            return job
+        await asyncio.sleep(0.1)
+    raise AssertionError(f"export_did_not_reach_terminal_state:{last_state}")
+
+
 async def _create_scan(client: httpx.AsyncClient, user_id: UUID, query: str = "dentists", *, city: str = "Austin, TX", rule_set_id: str | None = None) -> dict:
     body = {"query": query, "city": city, "mock_data_mode": True, "max_results": 20}
     if rule_set_id:
@@ -287,8 +321,8 @@ async def _database_catalog_check() -> None:
             policies = await connection.scalar(text(
                 "SELECT count(*) FROM pg_policies WHERE schemaname='public'"
             ))
-            _assert(len(rows) == 15 and all(row[1] and row[2] for row in rows), "rls_catalog_mismatch")
-            _assert(int(policies or 0) == 15, "rls_policy_count_mismatch")
+            _assert(len(rows) == 16 and all(row[1] and row[2] for row in rows), "rls_catalog_mismatch")
+            _assert(int(policies or 0) == 16, "rls_policy_count_mismatch")
             roles = (await connection.execute(text(
                 "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user"
             ))).one()
@@ -300,7 +334,7 @@ async def _database_catalog_check() -> None:
     try:
         async with migration_engine.connect() as connection:
             revision = await connection.scalar(text("SELECT version_num FROM alembic_version"))
-        _assert(revision == "f2571c8d0a31", "database_revision_mismatch")
+        _assert(revision == "c84a1df33b21", "database_revision_mismatch")
         (EVIDENCE / "database-catalog.txt").write_text(
             f"revision={revision}\napp_role_superuser={str(roles[0]).lower()}\n"
             f"app_role_bypassrls={str(roles[1]).lower()}\nrls_forced_tables={len(rows)}\n"
@@ -362,6 +396,7 @@ async def _run_cases() -> None:
             leads_by_user["a"] = response.json()["data"]
             _assert(response.status_code == 200 and len(leads_by_user["a"]) == 3, "scan_membership_not_visible")
             by_name = {lead["name"]: lead for lead in leads_by_user["a"]}
+            _assert(all("country" in lead and "formatted_address" in lead for lead in leads_by_user["a"]), "scan_leads_missing_location_fields")
             for name in ("Fixture Dental Office", "Fixture Corner Cafe", "Fixture Neighborhood Dental"):
                 _assert(name in by_name, "fixture_record_missing")
             detail_absent = (await client.get(
@@ -485,6 +520,152 @@ async def _run_cases() -> None:
 
         await _case("G08 two-user API isolation across scans leads rules campaigns suppressions and exports", two_user_isolation_case)
 
+        async def discovery_options_and_import_case() -> None:
+            options_response = await client.get(f"{API_URL}/v1/discovery/options", headers=_headers(USER_C))
+            _assert(options_response.status_code == 200, "discovery_options_unavailable")
+            options = options_response.json()["data"]
+            providers = {item["id"]: item for item in options["providers"]}
+            _assert(providers["overture_places"]["enabled"], "overture_provider_disabled")
+            _assert(not providers["google_places"]["enabled"], "google_provider_option_enabled")
+            _assert(options["release"] == "2026-11-18.0", "overture_release_not_pinned")
+            _assert({item["id"] for item in options["categories"]} == {
+                "dentists", "restaurants", "cafes", "plumbers", "roofers", "electricians",
+                "auto_repair", "gyms", "beauty_salons", "real_estate_agencies",
+            }, "discovery_category_catalog_incomplete")
+            _assert({item["id"] for item in options["locations"]} == {"manchester_gb", "lahore_pk"}, "discovery_location_catalog_mismatch")
+            template = await client.get(f"{API_URL}/v1/imports/template.csv", headers=_headers(USER_C))
+            _assert(template.status_code == 200 and "Business Name" in template.text and "Source Information" in template.text, "import_template_unavailable")
+
+            csv_data = (
+                "Business Name,Website,Phone,Address,City,Country,Category,Source Information\n"
+                "Integration Import Sample,,,1 Test Road,Sampletown,GB,Dentists,User supplied with documented permission\n"
+                "Integration Import Sample,,,1 Test Road,Sampletown,GB,Dentists,User supplied with documented permission\n"
+                ",,,2 Test Road,Sampletown,GB,Dentists,User supplied with documented permission\n"
+            )
+
+            async def create_preview() -> dict:
+                response = await client.post(
+                    f"{API_URL}/v1/imports/preview",
+                    files={"file": ("integration.csv", csv_data, "text/csv")},
+                    headers=_headers(USER_C),
+                )
+                _assert(response.status_code == 200, "csv_preview_failed")
+                return response.json()["data"]
+
+            first_preview = await create_preview()
+            _assert(first_preview["valid_rows"] == 1 and len(first_preview["invalid_rows"]) == 2, "csv_preview_validation_counts_wrong")
+            _assert("duplicate_in_file" in first_preview["invalid_rows"][0]["errors"], "csv_duplicate_not_reported")
+            _assert("name_required" in first_preview["invalid_rows"][1]["errors"], "csv_required_field_error_missing")
+            cross_tenant_preview = await client.get(f"{API_URL}/v1/imports/{first_preview['id']}", headers=_headers(USER_B))
+            _assert(cross_tenant_preview.status_code == 404, "cross_tenant_import_preview_read_succeeded")
+            denied = await client.post(
+                f"{API_URL}/v1/imports/{first_preview['id']}/confirm",
+                json={"permission_confirmed": False}, headers=_headers(USER_C),
+            )
+            _assert(denied.status_code == 422, "import_without_permission_attestation_accepted")
+
+            confirmed = await client.post(
+                f"{API_URL}/v1/imports/{first_preview['id']}/confirm",
+                json={"permission_confirmed": True}, headers=_headers(USER_C),
+            )
+            _assert(confirmed.status_code == 200, "csv_import_confirmation_failed")
+            first_job = await _wait_import(client, USER_C, first_preview["id"])
+            _assert(first_job["status"] == "completed" and first_job["processed_rows"] == 1, "csv_import_worker_failed")
+            first_scan_id = first_job["session_id"]
+            first_leads = await client.get(f"{API_URL}/v1/scans/{first_scan_id}/leads", headers=_headers(USER_C))
+            _assert(first_leads.status_code == 200 and len(first_leads.json()["data"]) == 1, "csv_import_scan_membership_missing")
+            imported_id = first_leads.json()["data"][0]["id"]
+            _assert(first_leads.json()["data"][0]["source_provider"] == "user_import", "csv_import_provenance_missing")
+            _assert((await client.get(f"{API_URL}/v1/leads/{imported_id}", headers=_headers(USER_B))).status_code == 404, "cross_tenant_imported_lead_read_succeeded")
+
+            second_preview = await create_preview()
+            confirmed_again = await client.post(
+                f"{API_URL}/v1/imports/{second_preview['id']}/confirm",
+                json={"permission_confirmed": True}, headers=_headers(USER_C),
+            )
+            _assert(confirmed_again.status_code == 200, "repeat_import_confirmation_failed")
+            second_job = await _wait_import(client, USER_C, second_preview["id"])
+            _assert(second_job["status"] == "completed" and second_job["duplicate_rows"] == 1, "repeat_import_duplicate_not_detected")
+            second_leads = await client.get(f"{API_URL}/v1/scans/{second_job['session_id']}/leads", headers=_headers(USER_C))
+            _assert(len(second_leads.json()["data"]) == 1, "repeat_import_membership_missing")
+
+            restricted = await client.post(
+                f"{API_URL}/v1/imports/preview",
+                files={"file": ("restricted.csv", "Business Name,Source Information\nRestricted Sample,Google Maps export\n", "text/csv")},
+                headers=_headers(USER_C),
+            )
+            _assert(restricted.status_code == 200, "restricted_source_preview_failed")
+            _assert("restricted_provider_import_denied" in restricted.json()["data"]["invalid_rows"][0]["errors"], "google_derived_csv_import_not_rejected")
+
+            count_engine = create_async_engine(APP_DB_URL)
+            try:
+                async with count_engine.connect() as connection:
+                    await connection.execute(text("SELECT set_config('app.user_id', :uid, true)"), {"uid": str(USER_C)})
+                    place_count = await connection.scalar(text(
+                        "SELECT count(*) FROM places WHERE user_id=:uid AND source_provider='user_import' AND name='Integration Import Sample'"
+                    ), {"uid": str(USER_C)})
+                    membership_count = await connection.scalar(text(
+                        "SELECT count(*) FROM search_session_places s JOIN places p ON p.id=s.place_id "
+                        "WHERE p.user_id=:uid AND p.source_provider='user_import' AND p.name='Integration Import Sample'"
+                    ), {"uid": str(USER_C)})
+            finally:
+                await count_engine.dispose()
+            _assert(int(place_count or 0) == 1 and int(membership_count or 0) == 2, "repeat_import_created_duplicate_or_lost_membership")
+
+            # Deterministic policy/export fixture: the archive must carry the
+            # complete CDLA terms beside the CSV, and formula-like cells must
+            # stay inert when opened in a spreadsheet.
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_C)
+                overture_place = Place(
+                    user_id=USER_C, source_provider="overture_places", external_provider_id="test:overture-export",
+                    name="=2+2", google_place_id=None, city="Sampletown", country="United Kingdom",
+                    source_data_version="2026-11-18.0",
+                    source_provenance={"provider": "overture_places", "sources": [{"dataset": "Meta"}, {"dataset": "Overture"}]},
+                    applicable_licenses=["CDLA-Permissive-2.0"], license_id="CDLA-Permissive-2.0",
+                    attribution="© Overture Maps Foundation; source data: Meta.",
+                    retention_allowed=True, analysis_allowed=True, export_allowed=True,
+                    field_states={"rating": "unknown", "website": "unknown"},
+                )
+                forged_google_place = Place(
+                    user_id=USER_C, source_provider="google_places", external_provider_id="test:blocked-google",
+                    name="Restricted source", google_place_id="test:blocked-google",
+                    source_provenance={"provider": "google_places"}, license_id="legacy-approval-flag",
+                    retention_allowed=True, analysis_allowed=True, export_allowed=True,
+                )
+                db.add_all([overture_place, forged_google_place])
+                await db.commit()
+                await db.refresh(overture_place)
+                await db.refresh(forged_google_place)
+                overture_export_id = str(overture_place.id)
+                google_export_id = str(forged_google_place.id)
+
+            archive_job = await client.post(
+                f"{API_URL}/v1/exports", json={"place_ids": [overture_export_id]}, headers=_headers(USER_C),
+            )
+            _assert(
+                archive_job.status_code == 200,
+                f"overture_export_job_not_created:{archive_job.status_code}:{archive_job.text[:200]}",
+            )
+            archive_id = archive_job.json()["data"]["id"]
+            finished_export = await _wait_export(client, USER_C, archive_id)
+            _assert(finished_export["status"] == "completed", "overture_export_generation_failed")
+            archive_download = await client.get(f"{API_URL}/v1/exports/{archive_id}/download", headers=_headers(USER_C))
+            _assert(archive_download.status_code == 200 and archive_download.headers.get("content-type", "").startswith("application/zip"), "overture_export_archive_not_ready")
+            with zipfile.ZipFile(io.BytesIO(archive_download.content)) as bundle:
+                names = set(bundle.namelist())
+                _assert({"businesses.csv", "NOTICES.txt", "CDLA-Permissive-2.0.txt"}.issubset(names), "required_overture_license_notice_missing")
+                agreement = bundle.read("CDLA-Permissive-2.0.txt").decode("utf-8")
+                rows = list(csv.reader(io.StringIO(bundle.read("businesses.csv").decode("utf-8-sig"))))
+            _assert("2.1. A Data Recipient may share Data" in agreement, "full_cdla_text_not_in_export")
+            _assert(rows[1][0] == "'=2+2", "csv_formula_injection_not_escaped")
+            blocked_export = await client.post(
+                f"{API_URL}/v1/exports", json={"place_ids": [google_export_id]}, headers=_headers(USER_C),
+            )
+            _assert(blocked_export.status_code == 409, "google_export_allowed_by_mutable_flags")
+
+        await _case("Phase 1C discovery options and tenant-scoped CSV import validation persistence and deduplication", discovery_options_and_import_case)
+
         async def provider_failure_case() -> None:
             for query, expected in (
                 ("fixture timeout", "provider_timeout"),
@@ -572,8 +753,12 @@ async def _run_cases() -> None:
             count_engine = create_async_engine(APP_DB_URL)
             async with count_engine.connect() as connection:
                 await connection.execute(text("SELECT set_config('app.user_id', :uid, true)"), {"uid": str(USER_C)})
-                places = await connection.scalar(text("SELECT count(*) FROM places WHERE user_id=:uid"), {"uid": str(USER_C)})
-                members = await connection.scalar(text("SELECT count(*) FROM search_session_places m JOIN search_sessions s ON s.id=m.session_id WHERE s.user_id=:uid"), {"uid": str(USER_C)})
+                places = await connection.scalar(text(
+                    "SELECT count(*) FROM places WHERE user_id=:uid AND source_provider='fixture'"
+                ), {"uid": str(USER_C)})
+                members = await connection.scalar(text(
+                    "SELECT count(*) FROM search_session_places WHERE session_id=:session_id"
+                ), {"session_id": UUID(record["id"])})
                 _assert(int(places) == 3 and int(members) == 3, "crash_recovery_created_duplicate_rows")
                 await connection.commit()
             await count_engine.dispose()
@@ -640,6 +825,171 @@ async def _run_cases() -> None:
             _assert(persisted.status_code == 200 and len(persisted.json()["data"]) == 3, "worker_restart_lost_scan_membership")
 
         await _case("Scenario C API and worker process restart preserves database state", restart_persistence_case)
+
+        if os.environ.get("LEADMAP_REAL_OVERTURE_PILOT") == "1":
+            async def real_overture_pilot_case() -> None:
+                targets = (
+                    ("dentists", "manchester_gb", "Manchester", "United Kingdom", "dental_clinic"),
+                    ("restaurants", "manchester_gb", "Manchester", "United Kingdom", "restaurant"),
+                    ("dentists", "lahore_pk", "Lahore", "Pakistan", "dental_clinic"),
+                )
+                pilot_runs: list[dict] = []
+                scan_ids: list[str] = []
+
+                async def provider_counts() -> tuple[int, int, int]:
+                    async with AsyncSessionLocal() as db:
+                        db.info["rls_user_id"] = str(USER_A)
+                        total = int(await db.scalar(text(
+                            "SELECT count(*) FROM places WHERE user_id=:uid AND source_provider='overture_places'"
+                        ), {"uid": str(USER_A)}) or 0)
+                        distinct = int(await db.scalar(text(
+                            "SELECT count(DISTINCT external_provider_id) FROM places WHERE user_id=:uid AND source_provider='overture_places'"
+                        ), {"uid": str(USER_A)}) or 0)
+                        size = int(await db.scalar(text("SELECT pg_total_relation_size('places')")) or 0)
+                    return total, distinct, size
+
+                async def create_live_scan(category: str, location_id: str, city: str) -> tuple[dict, str]:
+                    response = await client.post(f"{API_URL}/v1/scans", json={
+                        "query": category.replace("_", " "),
+                        "city": city,
+                        "provider": "overture_places",
+                        "category": category,
+                        "location_id": location_id,
+                        "max_results": 20,
+                        "mock_data_mode": False,
+                    }, headers=_headers(USER_A))
+                    _assert(response.status_code == 200, "overture_pilot_scan_submit_failed")
+                    scan = response.json()["data"]
+                    result = await _wait_scan(client, USER_A, scan["id"], timeout=360)
+                    _assert(result["status"] == "completed", f"overture_pilot_scan_failed:{result.get('error_code') or 'unknown'}")
+                    leads_response = await client.get(
+                        f"{API_URL}/v1/scans/{scan['id']}/leads?limit=100", headers=_headers(USER_A),
+                    )
+                    _assert(leads_response.status_code == 200, "overture_pilot_leads_unavailable")
+                    return result, scan["id"]
+
+                _, _, size_before = await provider_counts()
+                for category, location_id, city, country, required_taxonomy in targets:
+                    result, scan_id = await create_live_scan(category, location_id, city)
+                    scan_ids.append(scan_id)
+                    metadata = result.get("provider_metadata") or {}
+                    response = await client.get(
+                        f"{API_URL}/v1/scans/{scan_id}/leads?limit=100", headers=_headers(USER_A),
+                    )
+                    items = response.json()["data"]
+                    _assert(result["total_places"] == len(items) and len(items) <= 20, "overture_pilot_result_cap_or_count_wrong")
+                    relevant = [
+                        row for row in items
+                        if required_taxonomy in ([row.get("primary_category")] + row.get("secondary_categories", []))
+                    ]
+                    _assert(len(relevant) == len(items), "overture_pilot_category_mapping_mismatch")
+                    _assert(all((row.get("city") or "").casefold() == city.casefold() for row in items), "overture_pilot_city_filter_mismatch")
+                    _assert(all(row.get("country") == country for row in items), "overture_pilot_country_filter_mismatch")
+                    west, south, east, north = metadata["bbox"]
+                    _assert(all(
+                        row.get("longitude") is not None and row.get("latitude") is not None
+                        and west <= row["longitude"] <= east and south <= row["latitude"] <= north
+                        for row in items
+                    ), "overture_pilot_bounds_mismatch")
+                    _assert(all(row.get("rating") is None and row.get("user_ratings_total") is None for row in items), "overture_pilot_metrics_fabricated")
+                    for row in items:
+                        fired = {rule.get("name") for rule in row.get("fired_rules", []) if isinstance(rule, dict)}
+                        if row.get("rating") is None:
+                            _assert("Low Rating" not in fired and "Low Review Count" not in fired, "missing_metrics_created_low_signal")
+                        if row.get("website_status") == "unknown":
+                            _assert("No Website" not in fired, "unknown_website_created_absence_signal")
+                    persisted_count = len(items)
+                    async with AsyncSessionLocal() as db:
+                        db.info["rls_user_id"] = str(USER_A)
+                        persisted_count = int(await db.scalar(text(
+                            "SELECT count(*) FROM search_session_places WHERE session_id=:sid"
+                        ), {"sid": scan_id}) or 0)
+                        source_rows = (await db.execute(text(
+                            "SELECT DISTINCT source->>'dataset' FROM places p "
+                            "JOIN search_session_places m ON m.place_id=p.id "
+                            "CROSS JOIN LATERAL jsonb_array_elements(p.source_provenance->'sources') source "
+                            "WHERE m.session_id=:sid ORDER BY 1"
+                        ), {"sid": scan_id})).scalars().all()
+                    _assert(persisted_count == len(items), "overture_pilot_not_persisted_in_postgres")
+                    worker_rss_kib = None
+                    worker = PROCESSES.get("worker")
+                    if worker and worker.poll() is None:
+                        rss = subprocess.run(
+                            ["ps", "-o", "rss=", "-p", str(worker.pid)],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=3,
+                        )
+                        if rss.returncode == 0 and rss.stdout.strip().isdigit():
+                            worker_rss_kib = int(rss.stdout.strip())
+                    pilot_runs.append({
+                        "category": category,
+                        "location_id": location_id,
+                        "bbox": metadata.get("bbox"),
+                        "release": metadata.get("release"),
+                        "requested": 20,
+                        "returned": len(items),
+                        "relevant": len(relevant),
+                        "duplicates_removed": metadata.get("duplicates_removed"),
+                        "website_count": sum(bool(row.get("website")) for row in items),
+                        "phone_count": sum(bool(row.get("phone")) for row in items),
+                        "query_seconds": metadata.get("query_seconds"),
+                        "network_bytes": metadata.get("network_bytes"),
+                        "persisted_membership_count": persisted_count,
+                        "source_datasets": source_rows,
+                        "worker_rss_sampled_kib": worker_rss_kib,
+                    })
+
+                total_before_repeat, distinct_before_repeat, _ = await provider_counts()
+                repeated, repeated_scan_id = await create_live_scan("dentists", "manchester_gb", "Manchester")
+                scan_ids.append(repeated_scan_id)
+                total_after_repeat, distinct_after_repeat, size_after = await provider_counts()
+                _assert(total_after_repeat == total_before_repeat and distinct_after_repeat == distinct_before_repeat, "overture_repeat_scan_created_duplicate_place")
+                repeated_membership = await client.get(
+                    f"{API_URL}/v1/scans/{repeated_scan_id}/leads?limit=100", headers=_headers(USER_A),
+                )
+                _assert(len(repeated_membership.json()["data"]) == repeated["total_places"], "overture_repeat_scan_membership_missing")
+
+                _stop("api")
+                _start_api()
+                await _wait_http(client, f"{API_URL}/ready", timeout=25)
+                _stop("worker")
+                _start_worker()
+                await _wait_worker()
+                after_restart = []
+                for scan_id in scan_ids:
+                    restored = await client.get(f"{API_URL}/v1/scans/{scan_id}", headers=_headers(USER_A))
+                    _assert(restored.status_code == 200 and restored.json()["data"]["status"] == "completed", "overture_scan_not_persisted_after_restart")
+                    rows_after = await client.get(f"{API_URL}/v1/scans/{scan_id}/leads?limit=100", headers=_headers(USER_A))
+                    _assert(rows_after.status_code == 200, "overture_membership_unavailable_after_restart")
+                    after_restart.append(len(rows_after.json()["data"]))
+                async with AsyncSessionLocal() as db:
+                    db.info["rls_user_id"] = str(USER_A)
+                    total_after_restart = int(await db.scalar(text(
+                        "SELECT count(*) FROM places WHERE user_id=:uid AND source_provider='overture_places'"
+                    ), {"uid": str(USER_A)}) or 0)
+                _assert(total_after_restart == total_after_repeat, "overture_records_missing_after_restart")
+
+                pilot = {
+                    "release": "2026-11-18.0",
+                    "provider": "Overture Maps Places; Places theme; DuckDB remote GeoParquet",
+                    "runs": pilot_runs,
+                    "repeated_dentist_scan": {
+                        "returned": repeated["total_places"],
+                        "places_before": total_before_repeat,
+                        "places_after": total_after_repeat,
+                        "distinct_provider_ids_before": distinct_before_repeat,
+                        "distinct_provider_ids_after": distinct_after_repeat,
+                    },
+                    "places_relation_bytes_before": size_before,
+                    "places_relation_bytes_after": size_after,
+                    "restart_membership_counts": after_restart,
+                    "restart_persistence": "PASS",
+                    "network_bytes": "unmeasured by DuckDB adapter",
+                    "duckdb_memory_limit_mb": 512,
+                    "temporary_directory_removed_after_query": True,
+                }
+                (EVIDENCE / "real-overture-pilot.json").write_text(json.dumps(pilot, indent=2) + "\n", encoding="utf-8")
+
+            await _case("Phase 1C live Overture pilot queries persists deduplicates and survives API worker restart", real_overture_pilot_case)
 
         async def browser_case() -> None:
             env = os.environ.copy()

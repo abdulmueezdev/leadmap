@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.all_models import EnrichmentResult, LeadScore, Place, RuleSet, SearchSession, search_session_places
+from app.services.data_policy import can_analyze
 
 _UNKNOWN = object()
 
@@ -148,9 +149,12 @@ async def score_places_for_session(db: AsyncSession, session_id: str) -> int:
         select(Place)
         .join(search_session_places, search_session_places.c.place_id == Place.id)
         .where(search_session_places.c.session_id == session.id, Place.user_id == session.user_id)
+        .where(Place.analysis_allowed.is_(True))
     )).scalars().all()
     snapshot = SimpleNamespace(id=session.rule_set_id, rules=session.rule_snapshot)
     for place in places:
+        if not can_analyze(place.source_provider, place.license_id, place.source_provenance):
+            continue
         await score_place(db, place, snapshot)
     await db.commit()
     return len(places)

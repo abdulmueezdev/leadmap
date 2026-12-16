@@ -22,7 +22,7 @@ Reproduce the reachable-history scan with:
 
     python3 scripts/secret_audit.py --history
 
-The history command exits nonzero while historical candidate findings remain. Its output contains only origin path, line number and category, never values. The current worktree scan is clean. The scanner excludes Git internals from the worktree walk, toolchains, Python virtual environments, dependency/cache directories and files larger than 32 MiB; binary files containing NUL bytes are skipped. It is a pattern scanner, not proof that every secret has been found. Review external secret stores and provider audit logs separately.
+The history command exits nonzero while historical candidate findings remain. Phase 1C rechecked the reachable-history scan and found the same redacted candidate count; its output contains only origin path, line number and category, never values. None of the 30 candidates can be confirmed live or classified as false positive from pattern output alone, so all 30 remain unresolved for owner-side private review. The current worktree scan passes. The scanner excludes Git internals from the worktree walk, toolchains, Python virtual environments, dependency/cache directories and files larger than 32 MiB; binary files containing NUL bytes are skipped. It is a pattern scanner, not proof that every secret has been found. Review external secret stores and provider audit logs separately.
 
 ## Containment achieved in this checkout
 
@@ -39,7 +39,7 @@ The history command exits nonzero while historical candidate findings remain. It
 2. Fix the leak source and verify every server/client deployment uses the replacement before retiring active keys. Use Supabase's current [leaked API key rotation guide](https://supabase.com/docs/guides/security/rotate-leaked-api-keys). If the exposed credential is a legacy service_role key, Supabase's current process also requires replacing the browser legacy anon key and revoking the legacy JWT secret as part of retirement. Prefer publishable/secret API keys and asymmetric signing keys where supported.
 3. Privately determine whether any Google key-shaped historical candidate is valid. If so, rotate it in the owning Google Cloud project, restrict it to required APIs and origins/IPs, and review usage and billing records.
 4. Reset the affected test-account password through its identity provider. Review sign-in history and invalidate sessions if the provider supports it.
-5. Verify whether any database, Redis, JWT or encryption-key candidates were real. Rotate those that were and inspect access logs for unexpected use.
+5. Verify whether any of the 30 redacted database, Redis, JWT, encryption-key, API-key, credential-assignment or personal-email candidates were real. Rotate confirmed credentials and inspect access logs for unexpected use.
 6. Record the rotation date, owner, affected environment, replacement deployment and audit-log review result in the organization's incident process. Keep replacement values only in the authorized secret manager.
 7. Keep the history scan visible as a human gate. History rewriting was not performed and is not a substitute for revoking exposed credentials.
 

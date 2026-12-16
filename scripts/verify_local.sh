@@ -38,6 +38,7 @@ trap cleanup EXIT INT TERM
 command -v node >/dev/null && command -v npm >/dev/null || die "Node.js and npm are required."
 [[ "$("$PYTHON_BIN" -c 'import sys; print(sys.version_info[:2])')" == "(3, 11)" ]] || die "Selected Python must be 3.11."
 [[ "$("$VENV_PYTHON" -c 'import sys; print(sys.version_info[:2])')" == "(3, 11)" ]] || die "backend/.venv311 must use Python 3.11."
+[[ "$("$VENV_PYTHON" -c 'import duckdb; print(duckdb.__version__)')" == "2.0.1" ]] || die "Install the pinned backend/requirements.txt DuckDB dependency (2.0.1)."
 
 CHROME="${PUPPETEER_EXECUTABLE_PATH:-$ROOT/.toolchains/puppeteer/chrome/mac_arm-150.0.7871.24/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing}"
 [[ -x "$CHROME" ]] || die "Install Chrome for Testing with npx puppeteer browsers install chrome."
@@ -55,8 +56,12 @@ PORTS="$PGPORT $REDISPORT $APIPORT $FRONTEND_PORT $AUTHPORT" "$PYTHON_BIN" -c 'i
 set -a; source "$RUNTIME/runtime.env"; set +a
 export PGPASSFILE="$RUNTIME/pgpass" PUPPETEER_SKIP_DOWNLOAD=true
 EVIDENCE="$RUNTIME/evidence"
-printf 'LEADMAP_PGPORT=%s LEADMAP_REDISPORT=%s LEADMAP_APIPORT=%s LEADMAP_FRONTEND_PORT=%s LEADMAP_AUTHPORT=%s ./scripts/verify_local.sh\n' \
-  "$PGPORT" "$REDISPORT" "$APIPORT" "$FRONTEND_PORT" "$AUTHPORT" >"$EVIDENCE/exact-command.txt"
+VERIFY_COMMAND="./scripts/verify_local.sh"
+if [[ "${LEADMAP_REAL_OVERTURE_PILOT:-}" == "1" ]]; then
+  VERIFY_COMMAND="./scripts/run_real_overture_pilot.sh"
+fi
+printf 'LEADMAP_PGPORT=%s LEADMAP_REDISPORT=%s LEADMAP_APIPORT=%s LEADMAP_FRONTEND_PORT=%s LEADMAP_AUTHPORT=%s %s\n' \
+  "$PGPORT" "$REDISPORT" "$APIPORT" "$FRONTEND_PORT" "$AUTHPORT" "$VERIFY_COMMAND" >"$EVIDENCE/exact-command.txt"
 
 REDIS_VERSION="$($REDIS_BIN/redis-server --version | awk '{print $3}' | sed 's/^v=//')"
 printf 'CHECK | Python 3.11 Node %s PostgreSQL %s Redis %s\n' "$(node --version)" "$($PG_BIN/postgres --version | awk '{print $3}')" "$REDIS_VERSION"
@@ -101,7 +106,7 @@ printf 'RUN | fresh PostgreSQL migrations\n'
 (cd "$ROOT/backend" && DATABASE_URL="$MIGRATOR_URL" "$VENV_PYTHON" -m alembic -c alembic.ini upgrade head) >"$EVIDENCE/migration-fresh.log" 2>&1
 (cd "$ROOT/backend" && DATABASE_URL="$MIGRATOR_URL" "$VENV_PYTHON" -m alembic -c alembic.ini check) >"$EVIDENCE/alembic-check-fresh.log" 2>&1
 apply_grants leadmap_e2e
-printf 'PASS | fresh migration head=f2571c8d0a31 drift=none\n'
+printf 'PASS | fresh migration head=c84a1df33b21 drift=none\n'
 
 printf 'RUN | previous-revision upgrade\n'
 (cd "$ROOT/backend" && DATABASE_URL="$UPGRADE_URL" "$VENV_PYTHON" -m alembic -c alembic.ini upgrade 8cf9868b468c) >"$EVIDENCE/migration-upgrade-base.log" 2>&1
@@ -111,8 +116,8 @@ printf 'RUN | previous-revision upgrade\n'
 apply_grants leadmap_upgrade
 UPGRADE_INSPECTION="$("$PG_BIN/psql" "host=$RUNTIME/pgsocket port=$PGPORT dbname=leadmap_upgrade user=postgres" -Atc "SELECT (SELECT version_num FROM alembic_version)||'|'||(SELECT status FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT places_fetched FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT max_results FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT mock_data_mode FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT count(*) FROM users)||'|'||(SELECT count(*) FROM places)||'|'||(SELECT count(*) FROM lead_scores)||'|'||(SELECT website_status FROM places WHERE id='10000000-0000-4000-8000-000000000005');")"
 printf '%s\n' "$UPGRADE_INSPECTION" >"$EVIDENCE/upgrade-inspection.txt"
-[[ "$UPGRADE_INSPECTION" == "f2571c8d0a31|gathering|1|20|false|1|1|1|unknown" ]] || die "Synthetic records did not survive the full schema upgrade."
-printf 'PASS | upgrade base=8cf9868b468c head=f2571c8d0a31 legacy_rows=preserved\n'
+[[ "$UPGRADE_INSPECTION" == "c84a1df33b21|gathering|1|20|false|1|1|1|unknown" ]] || die "Synthetic records did not survive the full schema upgrade."
+printf 'PASS | upgrade base=8cf9868b468c head=c84a1df33b21 legacy_rows=preserved\n'
 
 printf 'RUN | duplicate legacy guard\n'
 (cd "$ROOT/backend" && DATABASE_URL="$DUPLICATE_URL" "$VENV_PYTHON" -m alembic -c alembic.ini upgrade 8cf9868b468c) >"$EVIDENCE/migration-duplicate-base.log" 2>&1
@@ -165,13 +170,13 @@ printf 'RUN | redacted current-worktree secret audit\n'
 "$PYTHON_BIN" "$ROOT/scripts/secret_audit.py" --worktree >"$EVIDENCE/secret-audit-worktree.log" 2>&1
 cat "$EVIDENCE/secret-audit-worktree.log"
 printf 'RUN | sanitize allowlisted verification evidence\n'
-"$PYTHON_BIN" "$ROOT/scripts/package_evidence.py" --source "$EVIDENCE" --output "$ROOT/docs/engineering/evidence/phase1b"
+"$PYTHON_BIN" "$ROOT/scripts/package_evidence.py" --source "$EVIDENCE" --output "$ROOT/docs/engineering/evidence/phase1c"
 printf 'RUN | redacted current-worktree secret audit after evidence packaging\n'
 "$PYTHON_BIN" "$ROOT/scripts/secret_audit.py" --worktree >"$EVIDENCE/secret-audit-worktree.log" 2>&1
 cat "$EVIDENCE/secret-audit-worktree.log"
 printf 'result=PASS exit=0\n' >"$EVIDENCE/runner-result.txt"
 printf 'RUN | refresh final sanitized verification evidence\n'
-"$PYTHON_BIN" "$ROOT/scripts/package_evidence.py" --source "$EVIDENCE" --output "$ROOT/docs/engineering/evidence/phase1b"
+"$PYTHON_BIN" "$ROOT/scripts/package_evidence.py" --source "$EVIDENCE" --output "$ROOT/docs/engineering/evidence/phase1c"
 printf 'RUN | final current-worktree secret audit after evidence refresh\n'
 "$PYTHON_BIN" "$ROOT/scripts/secret_audit.py" --worktree >"$EVIDENCE/secret-audit-worktree.log" 2>&1
 cat "$EVIDENCE/secret-audit-worktree.log"

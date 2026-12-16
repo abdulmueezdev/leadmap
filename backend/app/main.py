@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.v1 import campaigns, dashboard, exports, leads, rule_sets, scans, settings as settings_api, suppression
+from app.api.v1 import campaigns, dashboard, discovery, exports, imports, leads, rule_sets, scans, settings as settings_api, suppression
 from app.core.auth import verify_supabase_token
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
@@ -69,6 +69,8 @@ async def readiness():
 app.include_router(settings_api.router, prefix="/v1")
 app.include_router(dashboard.router, prefix="/v1/dashboard", tags=["Dashboard"])
 app.include_router(scans.router, prefix="/v1/scans", tags=["Scans"])
+app.include_router(discovery.router, prefix="/v1/discovery", tags=["Discovery"])
+app.include_router(imports.router, prefix="/v1/imports", tags=["Imports"])
 app.include_router(leads.router, prefix="/v1/leads", tags=["Leads"])
 app.include_router(rule_sets.router, prefix="/v1/rule-sets", tags=["Rule Sets"])
 app.include_router(suppression.router, prefix="/v1/suppression", tags=["Suppression"])

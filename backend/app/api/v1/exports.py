@@ -1,6 +1,8 @@
 import csv
 import io
+import zipfile
 from datetime import datetime
+from pathlib import Path
 from typing import List, Optional
 from uuid import UUID
 
@@ -13,12 +15,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.auth import get_current_user
-from app.core.config import settings
 from app.core.database import get_db, AsyncSessionLocal
 from app.models.all_models import AuditLog, ExportJob, LeadScore, Place, RuleSet, SearchSession, search_session_places
+from app.services.data_policy import can_export
 
 logger = structlog.get_logger("api.exports")
 router = APIRouter()
+CDLA_TEXT = Path(__file__).resolve().parents[4] / "docs" / "licenses" / "CDLA-Permissive-2.0.txt"
 
 
 class ExportCreate(BaseModel):
@@ -32,7 +35,7 @@ def _csv_cell(value):
     if value is None:
         return ""
     text = str(value)
-    if text.startswith(("=", "+", "-", "@", "\t", "\r")):
+    if text.lstrip().startswith(("=", "+", "-", "@", "\t", "\r")):
         return "'" + text
     return text
 
@@ -51,7 +54,7 @@ async def _scope_query(db: AsyncSession, user_id: UUID, criteria: dict):
         rule_set_id = scan.rule_set_id
     else:
         rule_set_id = await db.scalar(select(RuleSet.id).where(RuleSet.user_id == user_id, RuleSet.is_default.is_(True)))
-    query = query.where(Place.user_id == user_id)
+    query = query.where(Place.user_id == user_id, Place.retention_allowed.is_(True), Place.export_allowed.is_(True))
     if criteria.get("place_ids"):
         query = query.where(Place.id.in_([UUID(value) for value in criteria["place_ids"]]))
     if not rule_set_id and (criteria.get("score_min") is not None or criteria.get("score_max") is not None):
@@ -88,30 +91,50 @@ async def generate_csv(export_id: UUID, user_id: UUID):
                 job.file_content = None
                 await db.commit()
                 return
+            exportable = [place for place in places if can_export(place.source_provider, place.license_id, place.source_provenance)]
             output = io.StringIO(newline="")
             writer = csv.writer(output)
-            writer.writerow(["Business name", "City", "Address", "Phone", "Website", "Rating", "Review count", "Score", "Score signals", "Google Place ID"])
+            writer.writerow(["Business name", "City", "Country", "Address", "Phone", "Website", "Rating", "Review count", "Score", "Score signals", "Provider", "External provider ID", "Source data version", "License", "Attribution"])
             score_rows = (await db.execute(select(LeadScore).where(
                 LeadScore.place_id.in_([place.id for place in places]) if places else False,
                 LeadScore.rule_set_id == rule_set_id,
             ))).scalars().all() if places and rule_set_id else []
             scores = {score.place_id: score for score in score_rows}
-            for place in places:
+            for place in exportable:
                 score = scores.get(place.id)
                 names = [item.get("name", "") for item in (score.fired_rules or []) if isinstance(item, dict)] if score else []
                 writer.writerow([_csv_cell(value) for value in [
-                    place.name, place.city, place.formatted_address, place.phone, place.website,
+                    place.name, place.city, place.country, place.formatted_address, place.phone, place.website,
                     place.rating, place.user_ratings_total, score.normalized_score if score else "",
-                    ", ".join(names), place.google_place_id,
+                    ", ".join(names), place.source_provider, place.external_provider_id,
+                    place.source_data_version, place.license_id, place.attribution,
                 ]])
-            file_content = output.getvalue().encode("utf-8-sig")
+            csv_content = output.getvalue().encode("utf-8-sig")
+            notices = [
+                "LeadMap export notices",
+                "Business rows carry provider, external ID, version, license, and attribution columns.",
+                "Overture-derived data is redistributed under the source licenses listed in the CSV.",
+            ]
+            overture_places = [place for place in exportable if place.source_provider == "overture_places"]
+            if overture_places:
+                notices.append("Attribution: © Overture Maps Foundation; source contributors are listed per row in the CSV.")
+                notices.append("CDLA-Permissive-2.0 agreement text is included as CDLA-Permissive-2.0.txt.")
+                notices.append("CC0-1.0 source data remains in the public domain under CC0-1.0.")
+            licenses = {part for place in exportable for part in (place.license_id or "").split(";")}
+            archive = io.BytesIO()
+            with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
+                bundle.writestr("businesses.csv", csv_content)
+                bundle.writestr("NOTICES.txt", "\n".join(notices) + "\n")
+                if overture_places and "CDLA-Permissive-2.0" in licenses:
+                    bundle.writestr("CDLA-Permissive-2.0.txt", CDLA_TEXT.read_text(encoding="utf-8"))
+            file_content = archive.getvalue()
             if len(file_content) > 10_000_000:
                 job.status = "failed"
                 job.file_content = None
                 await db.commit()
                 return
             job.file_content = file_content
-            job.record_count = len(places)
+            job.record_count = len(exportable)
             job.status = "completed"
             job.completed_at = datetime.utcnow()
             await db.commit()
@@ -155,10 +178,10 @@ async def create_export(req: ExportCreate, background_tasks: BackgroundTasks, db
     query, _ = await _scope_query(db, user_id, criteria)
     if query is None:
         raise HTTPException(status_code=404, detail="Scan not found")
-    if not settings.GOOGLE_PLACES_STORAGE_APPROVED:
-        non_fixture = await db.scalar(query.with_only_columns(Place.id).where(Place.source_provider == "google_places").limit(1))
-        if non_fixture:
-            raise HTTPException(status_code=409, detail="Export is disabled pending Google Places storage and export review")
+    if ids:
+        selected = (await db.execute(select(Place).where(Place.user_id == user_id, Place.id.in_(ids)))).scalars().all()
+        if any(not place.export_allowed or not can_export(place.source_provider, place.license_id, place.source_provenance) for place in selected):
+            raise HTTPException(status_code=409, detail="One or more selected leads are not permitted for export")
     job = ExportJob(user_id=user_id, status="pending", filter_criteria=criteria)
     db.add(job)
     db.add(AuditLog(user_id=user_id, action="export_created", details={"scan_id": criteria["scan_id"], "place_count": len(ids) if req.place_ids is not None else None}))
@@ -177,6 +200,6 @@ async def download_export(export_id: UUID, db: AsyncSession = Depends(get_db), u
         raise HTTPException(status_code=409, detail="Export is not ready")
     return StreamingResponse(
         io.BytesIO(job.file_content),
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="leadmap-export-{job.id}.csv"'},
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="leadmap-export-{job.id}.zip"'},
     )

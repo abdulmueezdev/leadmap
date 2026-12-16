@@ -62,3 +62,13 @@ Use one typed internal record with a provider namespace and provider record ID, 
 - Retain fixtures as a development/test-only adapter. Provider errors fail the job; they never activate fixtures.
 
 No additional live integration is part of Phase 1B. The next implementation decision should be a data-rights contract, not a provider API choice.
+
+## Phase 1C decision and pilot update
+
+Phase 1C implemented the bounded Overture Maps Places route and user-authorized CSV ingestion while preserving the provider-independent worker path. The pinned stable release at verification was `2026-11-18.0` / schema `v2.0.0`. Overture was chosen because the official release exposes public Places GeoParquet and source-level license provenance; the adapter restricts itself to the Places theme, a two-city catalog, an explicit category catalog and a fail-closed source policy.
+
+The three live targets returned 20/20 category-matched rows each and persisted through PostgreSQL, API/worker restart and repeat-scan deduplication. The final run's query time was 32.0–40.6 seconds; worker RSS samples were approximately 943–990 MiB despite a 512 MB DuckDB allocator setting. Network bytes and hosted egress cost were not measured. Direct remote access is suitable for the isolated pilot, but production concurrency should be evaluated before relying on this approach. A bounded, release-pinned regional extract is the first alternative to measure if latency or process memory is too high; do not start a global ingestion system or paid cache without separate approval.
+
+Google remains disabled for this use. The legacy approval boolean cannot authorize retention, analysis or export. Foursquare Places records in Overture are excluded until the Apache NOTICE is bundled and reviewed. The CSV route is not a license bypass: source declarations and permission attestation are required, recognizable restricted-provider labels are rejected, and users must not relabel restricted records as their own.
+
+See [Phase 1C report](PHASE_1C_REPORT.md), [Overture provider design](OVERTURE_PROVIDER.md), [data policy matrix](DATA_POLICY_MATRIX.md), [CSV import workflow](CSV_IMPORT.md) and [real-data pilot](REAL_DATA_PILOT.md).

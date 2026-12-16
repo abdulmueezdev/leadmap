@@ -14,9 +14,7 @@ router = APIRouter()
 
 @router.get("/stats")
 async def dashboard_stats(db: AsyncSession = Depends(get_db), user_id: UUID = Depends(get_current_user)):
-    lead_filter = [Place.user_id == user_id]
-    if not settings.GOOGLE_PLACES_STORAGE_APPROVED:
-        lead_filter.append(Place.source_provider != "google_places")
+    lead_filter = [Place.user_id == user_id, Place.retention_allowed.is_(True), Place.analysis_allowed.is_(True)]
     total_leads = await db.scalar(select(func.count(Place.id)).where(*lead_filter)) or 0
     email_drafts = await db.scalar(select(func.count(OutreachDraft.id)).where(OutreachDraft.user_id == user_id)) or 0
     default_rule_set_id = await db.scalar(
@@ -27,8 +25,7 @@ async def dashboard_stats(db: AsyncSession = Depends(get_db), user_id: UUID = De
             Place.user_id == user_id,
             LeadScore.rule_set_id == default_rule_set_id,
         )
-        if not settings.GOOGLE_PLACES_STORAGE_APPROVED:
-            score_query = score_query.where(Place.source_provider != "google_places")
+        score_query = score_query.where(Place.retention_allowed.is_(True), Place.analysis_allowed.is_(True))
         scores = score_query.subquery()
         average_score = await db.scalar(select(func.avg(scores.c.normalized_score)))
         high_priority = await db.scalar(select(func.count()).select_from(scores).where(scores.c.normalized_score >= 75)) or 0
