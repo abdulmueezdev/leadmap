@@ -1,0 +1,4652 @@
+{
+  "accuracy_summary": {
+    "accuracy": 1.0,
+    "ambiguous_or_unverifiable": 40,
+    "category_metrics": {
+      "availability": {
+        "accuracy": 1.0,
+        "correct": 12,
+        "n": 12
+      },
+      "booking_link": {
+        "accuracy": 1.0,
+        "correct": 9,
+        "n": 9
+      },
+      "business_schema": {
+        "accuracy": 1.0,
+        "correct": 26,
+        "n": 26
+      },
+      "canonical": {
+        "accuracy": 1.0,
+        "correct": 22,
+        "n": 22
+      },
+      "contact_link": {
+        "accuracy": 1.0,
+        "correct": 9,
+        "n": 9
+      },
+      "fixed_width_css": {
+        "accuracy": 1.0,
+        "correct": 5,
+        "n": 5
+      },
+      "form": {
+        "accuracy": 1.0,
+        "correct": 9,
+        "n": 9
+      },
+      "h1": {
+        "accuracy": 1.0,
+        "correct": 26,
+        "n": 26
+      },
+      "image_alt_issue": {
+        "accuracy": 1.0,
+        "correct": 26,
+        "n": 26
+      },
+      "meta_description": {
+        "accuracy": 1.0,
+        "correct": 26,
+        "n": 26
+      },
+      "public_contact_channel_types": {
+        "accuracy": 1.0,
+        "correct": 9,
+        "n": 9
+      },
+      "robots_directive": {
+        "accuracy": 1.0,
+        "correct": 21,
+        "n": 21
+      },
+      "technology_detection": {
+        "accuracy": 1.0,
+        "correct": 5,
+        "n": 5
+      },
+      "title": {
+        "accuracy": 1.0,
+        "correct": 26,
+        "n": 26
+      },
+      "viewport": {
+        "accuracy": 1.0,
+        "correct": 26,
+        "n": 26
+      }
+    },
+    "decisions_total": 297,
+    "false_negative": 0,
+    "false_positive": 0,
+    "manually_adjudicated": 257,
+    "positive_material_opportunity_precision": null,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true_negative": 54,
+    "true_positive": 203
+  },
+  "cohort": "phase2b_validation_completed_audits",
+  "created_at_utc": "2026-12-16T13:41:32.402793+00:00",
+  "decisions": [
+    {
+      "actual_classification": "positive",
+      "analyzer": "availability",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "availability.http_response.success",
+      "decision_id": "D001",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent safe GET returned HTTP 200",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "availability",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "availability.http_response.success",
+      "decision_id": "D002",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent safe GET returned HTTP 200",
+      "outcome": "TP",
+      "source_pages": [
+        "https://conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D003",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D004",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "meta_description",
+      "audit_label": "A01",
+      "automated_classification": "negative",
+      "automated_finding": "seo.meta_description.missing",
+      "decision_id": "D005",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "meta_description",
+      "audit_label": "A01",
+      "automated_classification": "negative",
+      "automated_finding": "seo.meta_description.missing",
+      "decision_id": "D006",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D007",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D008",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D009",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D010",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D011",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D012",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "seo.multiple_h1.detected",
+      "decision_id": "D013",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 15 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "seo.multiple_h1.detected",
+      "decision_id": "D014",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 15 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A01",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D015",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A01",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D016",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D017",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 18 missing alt value(s) across 19 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D018",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 18 missing alt value(s) across 19 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "contact_link",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "capability.contact_page.detected",
+      "decision_id": "D019",
+      "expected_classification": "positive",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/",
+        "https://conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "form",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "capability.form.detected",
+      "decision_id": "D020",
+      "expected_classification": "positive",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/",
+        "https://conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "booking_link",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "capability.booking_link.detected",
+      "decision_id": "D021",
+      "expected_classification": "positive",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/",
+        "https://conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "technology_detection",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "technology.wordpress.detected",
+      "decision_id": "D022",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay WordPress marker: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/",
+        "https://conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "public_contact_channel_types",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "public_contact_types",
+      "decision_id": "D023",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/",
+        "https://conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "website_identity",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "identity.verified_official",
+      "decision_id": "D024",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "provider identity facts unavailable in sanitized evidence",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "mobile_rendered_usability",
+      "audit_label": "A01",
+      "automated_classification": "unknown",
+      "automated_finding": "no_finding",
+      "decision_id": "D025",
+      "expected_classification": "unknown",
+      "limitations": "Viewport metadata and fixed-width CSS are static hints, not mobile usability results.",
+      "manual_observation": "no isolated mobile browser rendering was performed",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "booking_functionality",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "capability.booking_link.detected",
+      "decision_id": "D026",
+      "expected_classification": "unknown",
+      "limitations": "No booking link was followed and no form was submitted.",
+      "manual_observation": "booking link detection does not prove that an appointment workflow functions",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "real_user_performance",
+      "audit_label": "A01",
+      "automated_classification": "positive",
+      "automated_finding": "performance.static_resource_indicators",
+      "decision_id": "D027",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "static response timing/size is an environment sample, not browser or user performance",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://www.conclusiveproperty.com/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "availability",
+      "audit_label": "A02",
+      "automated_classification": "positive",
+      "automated_finding": "availability.http_response.success",
+      "decision_id": "D028",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent safe GET returned HTTP 200",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A02",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D029",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "meta_description",
+      "audit_label": "A02",
+      "automated_classification": "negative",
+      "automated_finding": "seo.meta_description.missing",
+      "decision_id": "D030",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A02",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D031",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A02",
+      "automated_classification": "positive",
+      "automated_finding": "seo.multiple_h1.detected",
+      "decision_id": "D032",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 2 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A02",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D033",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A02",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D034",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 17 missing alt value(s) across 17 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "contact_link",
+      "audit_label": "A02",
+      "automated_classification": "negative",
+      "automated_finding": "capability.contact_page.not_detected",
+      "decision_id": "D035",
+      "expected_classification": "negative",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TN",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "form",
+      "audit_label": "A02",
+      "automated_classification": "negative",
+      "automated_finding": "capability.form.not_detected",
+      "decision_id": "D036",
+      "expected_classification": "negative",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TN",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_link",
+      "audit_label": "A02",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D037",
+      "expected_classification": "negative",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TN",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "technology_detection",
+      "audit_label": "A02",
+      "automated_classification": "unknown",
+      "automated_finding": "technology.unknown",
+      "decision_id": "D038",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "manual observation redacted",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "public_contact_channel_types",
+      "audit_label": "A02",
+      "automated_classification": "positive",
+      "automated_finding": "public_contact_types",
+      "decision_id": "D039",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "website_identity",
+      "audit_label": "A02",
+      "automated_classification": "unknown",
+      "automated_finding": "identity.candidate_uncertain",
+      "decision_id": "D040",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "provider identity facts unavailable in sanitized evidence",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "mobile_rendered_usability",
+      "audit_label": "A02",
+      "automated_classification": "unknown",
+      "automated_finding": "no_finding",
+      "decision_id": "D041",
+      "expected_classification": "unknown",
+      "limitations": "Viewport metadata and fixed-width CSS are static hints, not mobile usability results.",
+      "manual_observation": "no isolated mobile browser rendering was performed",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_functionality",
+      "audit_label": "A02",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D042",
+      "expected_classification": "unknown",
+      "limitations": "No booking link was followed and no form was submitted.",
+      "manual_observation": "booking link detection does not prove that an appointment workflow functions",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "real_user_performance",
+      "audit_label": "A02",
+      "automated_classification": "positive",
+      "automated_finding": "performance.static_resource_indicators",
+      "decision_id": "D043",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "static response timing/size is an environment sample, not browser or user performance",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://sites.google.com/view/atcentralheatinggm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "availability",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "availability.http_response.success",
+      "decision_id": "D044",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent safe GET returned HTTP 200",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D045",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D046",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/contact.htm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D047",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/aboutus.htm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D048",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D049",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/contact.htm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D050",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/aboutus.htm"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "viewport",
+      "audit_label": "A03",
+      "automated_classification": "negative",
+      "automated_finding": "mobile.viewport_meta.missing",
+      "decision_id": "D051",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "viewport",
+      "audit_label": "A03",
+      "automated_classification": "negative",
+      "automated_finding": "mobile.viewport_meta.missing",
+      "decision_id": "D052",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/contact.htm"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "viewport",
+      "audit_label": "A03",
+      "automated_classification": "negative",
+      "automated_finding": "mobile.viewport_meta.missing",
+      "decision_id": "D053",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/aboutus.htm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "fixed_width_css",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.fixed_width_css.indicator",
+      "decision_id": "D054",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "fixed_width_css",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.fixed_width_css.indicator",
+      "decision_id": "D055",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/contact.htm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "fixed_width_css",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.fixed_width_css.indicator",
+      "decision_id": "D056",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/aboutus.htm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D057",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D058",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/contact.htm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D059",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/aboutus.htm"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "h1",
+      "audit_label": "A03",
+      "automated_classification": "negative",
+      "automated_finding": "seo.h1.not_detected",
+      "decision_id": "D060",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 0 H1 element(s)",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "h1",
+      "audit_label": "A03",
+      "automated_classification": "negative",
+      "automated_finding": "seo.h1.not_detected",
+      "decision_id": "D061",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 0 H1 element(s)",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/contact.htm"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "h1",
+      "audit_label": "A03",
+      "automated_classification": "negative",
+      "automated_finding": "seo.h1.not_detected",
+      "decision_id": "D062",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 0 H1 element(s)",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/aboutus.htm"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A03",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D063",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A03",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D064",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/contact.htm"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A03",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D065",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/aboutus.htm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D066",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 3 missing alt value(s) across 8 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D067",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 1 missing alt value(s) across 1 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/contact.htm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D068",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 1 missing alt value(s) across 1 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/aboutus.htm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "contact_link",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "capability.contact_page.detected",
+      "decision_id": "D069",
+      "expected_classification": "positive",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/",
+        "http://www.ultraflexflatroofs.co.uk/contact.htm",
+        "http://www.ultraflexflatroofs.co.uk/aboutus.htm"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "form",
+      "audit_label": "A03",
+      "automated_classification": "negative",
+      "automated_finding": "capability.form.not_detected",
+      "decision_id": "D070",
+      "expected_classification": "negative",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/",
+        "http://www.ultraflexflatroofs.co.uk/contact.htm",
+        "http://www.ultraflexflatroofs.co.uk/aboutus.htm"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_link",
+      "audit_label": "A03",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D071",
+      "expected_classification": "negative",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/",
+        "http://www.ultraflexflatroofs.co.uk/contact.htm",
+        "http://www.ultraflexflatroofs.co.uk/aboutus.htm"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "technology_detection",
+      "audit_label": "A03",
+      "automated_classification": "unknown",
+      "automated_finding": "technology.unknown",
+      "decision_id": "D072",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "manual observation redacted",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/",
+        "http://www.ultraflexflatroofs.co.uk/contact.htm",
+        "http://www.ultraflexflatroofs.co.uk/aboutus.htm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "public_contact_channel_types",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "public_contact_types",
+      "decision_id": "D073",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/",
+        "http://www.ultraflexflatroofs.co.uk/contact.htm",
+        "http://www.ultraflexflatroofs.co.uk/aboutus.htm"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "website_identity",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "identity.verified_official",
+      "decision_id": "D074",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "provider identity facts unavailable in sanitized evidence",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "mobile_rendered_usability",
+      "audit_label": "A03",
+      "automated_classification": "unknown",
+      "automated_finding": "no_finding",
+      "decision_id": "D075",
+      "expected_classification": "unknown",
+      "limitations": "Viewport metadata and fixed-width CSS are static hints, not mobile usability results.",
+      "manual_observation": "no isolated mobile browser rendering was performed",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_functionality",
+      "audit_label": "A03",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D076",
+      "expected_classification": "unknown",
+      "limitations": "No booking link was followed and no form was submitted.",
+      "manual_observation": "booking link detection does not prove that an appointment workflow functions",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "real_user_performance",
+      "audit_label": "A03",
+      "automated_classification": "positive",
+      "automated_finding": "performance.static_resource_indicators",
+      "decision_id": "D077",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "static response timing/size is an environment sample, not browser or user performance",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "http://www.ultraflexflatroofs.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "availability",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "availability.http_response.success",
+      "decision_id": "D078",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent safe GET returned HTTP 200",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "availability",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "availability.http_response.success",
+      "decision_id": "D079",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent safe GET returned HTTP 200",
+      "outcome": "TP",
+      "source_pages": [
+        "https://prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D080",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D081",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D082",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D083",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D084",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D085",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D086",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D087",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D088",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D089",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "seo.h1.present",
+      "decision_id": "D090",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 1 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "seo.h1.present",
+      "decision_id": "D091",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 1 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A04",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D092",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A04",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D093",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D094",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 7 missing alt value(s) across 102 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D095",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 7 missing alt value(s) across 102 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "contact_link",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "capability.contact_page.detected",
+      "decision_id": "D096",
+      "expected_classification": "positive",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/",
+        "https://prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "form",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "capability.form.detected",
+      "decision_id": "D097",
+      "expected_classification": "positive",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/",
+        "https://prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_link",
+      "audit_label": "A04",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D098",
+      "expected_classification": "negative",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TN",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/",
+        "https://prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "technology_detection",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "technology.wordpress.detected",
+      "decision_id": "D099",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay WordPress marker: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/",
+        "https://prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "public_contact_channel_types",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "public_contact_types",
+      "decision_id": "D100",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/",
+        "https://prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "website_identity",
+      "audit_label": "A04",
+      "automated_classification": "unknown",
+      "automated_finding": "identity.candidate_uncertain",
+      "decision_id": "D101",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "provider identity facts unavailable in sanitized evidence",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "mobile_rendered_usability",
+      "audit_label": "A04",
+      "automated_classification": "unknown",
+      "automated_finding": "no_finding",
+      "decision_id": "D102",
+      "expected_classification": "unknown",
+      "limitations": "Viewport metadata and fixed-width CSS are static hints, not mobile usability results.",
+      "manual_observation": "no isolated mobile browser rendering was performed",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_functionality",
+      "audit_label": "A04",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D103",
+      "expected_classification": "unknown",
+      "limitations": "No booking link was followed and no form was submitted.",
+      "manual_observation": "booking link detection does not prove that an appointment workflow functions",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "real_user_performance",
+      "audit_label": "A04",
+      "automated_classification": "positive",
+      "automated_finding": "performance.static_resource_indicators",
+      "decision_id": "D104",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "static response timing/size is an environment sample, not browser or user performance",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://www.prshomeimprovements.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "availability",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "availability.http_response.success",
+      "decision_id": "D105",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent safe GET returned HTTP 200",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D106",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D107",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/contact-us"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D108",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/about-us"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D109",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/services"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D110",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D111",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/contact-us"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D112",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/about-us"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D113",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/services"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D114",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D115",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/contact-us"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D116",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/about-us"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D117",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/services"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D118",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D119",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/contact-us"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D120",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/about-us"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D121",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/services"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.multiple_h1.detected",
+      "decision_id": "D122",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 2 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.h1.present",
+      "decision_id": "D123",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 1 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/contact-us"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.multiple_h1.detected",
+      "decision_id": "D124",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 2 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/about-us"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.multiple_h1.detected",
+      "decision_id": "D125",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 2 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/services"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A05",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D126",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A05",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D127",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/contact-us"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A05",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D128",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/about-us"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A05",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D129",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/services"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D130",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 72 missing alt value(s) across 74 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D131",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 2 missing alt value(s) across 4 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/contact-us"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D132",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 9 missing alt value(s) across 11 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/about-us"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D133",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 17 missing alt value(s) across 19 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/services"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "contact_link",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "capability.contact_page.detected",
+      "decision_id": "D134",
+      "expected_classification": "positive",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/",
+        "https://rooffixmanchester.co.uk/contact-us",
+        "https://rooffixmanchester.co.uk/about-us",
+        "https://rooffixmanchester.co.uk/services"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "form",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "capability.form.detected",
+      "decision_id": "D135",
+      "expected_classification": "positive",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/",
+        "https://rooffixmanchester.co.uk/contact-us",
+        "https://rooffixmanchester.co.uk/about-us",
+        "https://rooffixmanchester.co.uk/services"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_link",
+      "audit_label": "A05",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D136",
+      "expected_classification": "negative",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TN",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/",
+        "https://rooffixmanchester.co.uk/contact-us",
+        "https://rooffixmanchester.co.uk/about-us",
+        "https://rooffixmanchester.co.uk/services"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "technology_detection",
+      "audit_label": "A05",
+      "automated_classification": "unknown",
+      "automated_finding": "technology.unknown",
+      "decision_id": "D137",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "manual observation redacted",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/",
+        "https://rooffixmanchester.co.uk/contact-us",
+        "https://rooffixmanchester.co.uk/about-us",
+        "https://rooffixmanchester.co.uk/services"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "public_contact_channel_types",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "public_contact_types",
+      "decision_id": "D138",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/",
+        "https://rooffixmanchester.co.uk/contact-us",
+        "https://rooffixmanchester.co.uk/about-us",
+        "https://rooffixmanchester.co.uk/services"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "website_identity",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "identity.verified_official",
+      "decision_id": "D139",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "provider identity facts unavailable in sanitized evidence",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "mobile_rendered_usability",
+      "audit_label": "A05",
+      "automated_classification": "unknown",
+      "automated_finding": "no_finding",
+      "decision_id": "D140",
+      "expected_classification": "unknown",
+      "limitations": "Viewport metadata and fixed-width CSS are static hints, not mobile usability results.",
+      "manual_observation": "no isolated mobile browser rendering was performed",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_functionality",
+      "audit_label": "A05",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D141",
+      "expected_classification": "unknown",
+      "limitations": "No booking link was followed and no form was submitted.",
+      "manual_observation": "booking link detection does not prove that an appointment workflow functions",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "real_user_performance",
+      "audit_label": "A05",
+      "automated_classification": "positive",
+      "automated_finding": "performance.static_resource_indicators",
+      "decision_id": "D142",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "static response timing/size is an environment sample, not browser or user performance",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://rooffixmanchester.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "availability",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "availability.http_response.success",
+      "decision_id": "D143",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent safe GET returned HTTP 200",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "availability",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "availability.http_response.success",
+      "decision_id": "D144",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent safe GET returned HTTP 200",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D145",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D146",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/contact/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D147",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D148",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D149",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/heating/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D150",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D151",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/contact/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D152",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D153",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D154",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/heating/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D155",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D156",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/contact/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D157",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D158",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D159",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/heating/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D160",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D161",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/contact/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D162",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D163",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D164",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/heating/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D165",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D166",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/contact/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D167",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D168",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D169",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/heating/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.h1.present",
+      "decision_id": "D170",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 1 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "h1",
+      "audit_label": "A06",
+      "automated_classification": "negative",
+      "automated_finding": "seo.h1.not_detected",
+      "decision_id": "D171",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 0 H1 element(s)",
+      "outcome": "TN",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/contact/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.h1.present",
+      "decision_id": "D172",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 1 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.h1.present",
+      "decision_id": "D173",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 1 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "h1",
+      "audit_label": "A06",
+      "automated_classification": "negative",
+      "automated_finding": "seo.h1.not_detected",
+      "decision_id": "D174",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 0 H1 element(s)",
+      "outcome": "TN",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/heating/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A06",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D175",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A06",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D176",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/contact/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A06",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D177",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A06",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D178",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A06",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D179",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/heating/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D180",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 9 missing alt value(s) across 72 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D181",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 2 missing alt value(s) across 2 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/contact/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D182",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 2 missing alt value(s) across 2 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D183",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 9 missing alt value(s) across 72 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D184",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 2 missing alt value(s) across 2 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://sandmplumbingandheating.co.uk/heating/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "contact_link",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "capability.contact_page.detected",
+      "decision_id": "D185",
+      "expected_classification": "positive",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/",
+        "https://sandmplumbingandheating.co.uk/contact/",
+        "https://sandmplumbingandheating.co.uk/about-us/",
+        "https://sandmplumbingandheating.co.uk/",
+        "https://sandmplumbingandheating.co.uk/heating/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "form",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "capability.form.detected",
+      "decision_id": "D186",
+      "expected_classification": "positive",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/",
+        "https://sandmplumbingandheating.co.uk/contact/",
+        "https://sandmplumbingandheating.co.uk/about-us/",
+        "https://sandmplumbingandheating.co.uk/",
+        "https://sandmplumbingandheating.co.uk/heating/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_link",
+      "audit_label": "A06",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D187",
+      "expected_classification": "negative",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/",
+        "https://sandmplumbingandheating.co.uk/contact/",
+        "https://sandmplumbingandheating.co.uk/about-us/",
+        "https://sandmplumbingandheating.co.uk/",
+        "https://sandmplumbingandheating.co.uk/heating/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "technology_detection",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "technology.wordpress.detected",
+      "decision_id": "D188",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay WordPress marker: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/",
+        "https://sandmplumbingandheating.co.uk/contact/",
+        "https://sandmplumbingandheating.co.uk/about-us/",
+        "https://sandmplumbingandheating.co.uk/",
+        "https://sandmplumbingandheating.co.uk/heating/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "public_contact_channel_types",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "public_contact_types",
+      "decision_id": "D189",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/",
+        "https://sandmplumbingandheating.co.uk/contact/",
+        "https://sandmplumbingandheating.co.uk/about-us/",
+        "https://sandmplumbingandheating.co.uk/",
+        "https://sandmplumbingandheating.co.uk/heating/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "website_identity",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "identity.verified_official",
+      "decision_id": "D190",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "provider identity facts unavailable in sanitized evidence",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "mobile_rendered_usability",
+      "audit_label": "A06",
+      "automated_classification": "unknown",
+      "automated_finding": "no_finding",
+      "decision_id": "D191",
+      "expected_classification": "unknown",
+      "limitations": "Viewport metadata and fixed-width CSS are static hints, not mobile usability results.",
+      "manual_observation": "no isolated mobile browser rendering was performed",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_functionality",
+      "audit_label": "A06",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D192",
+      "expected_classification": "unknown",
+      "limitations": "No booking link was followed and no form was submitted.",
+      "manual_observation": "booking link detection does not prove that an appointment workflow functions",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "real_user_performance",
+      "audit_label": "A06",
+      "automated_classification": "positive",
+      "automated_finding": "performance.static_resource_indicators",
+      "decision_id": "D193",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "static response timing/size is an environment sample, not browser or user performance",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "http://www.sandmplumbingandheating.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "availability",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "availability.http_response.success",
+      "decision_id": "D194",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent safe GET returned HTTP 200",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D195",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D196",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D197",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "meta_description",
+      "audit_label": "A07",
+      "automated_classification": "negative",
+      "automated_finding": "seo.meta_description.missing",
+      "decision_id": "D198",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D199",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D200",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D201",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D202",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D203",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D204",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "seo.h1.present",
+      "decision_id": "D205",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 1 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "seo.h1.present",
+      "decision_id": "D206",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 1 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "business_schema",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "seo.local_business_schema.present",
+      "decision_id": "D207",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "business_schema",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "seo.local_business_schema.present",
+      "decision_id": "D208",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D209",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 6 missing alt value(s) across 7 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A07",
+      "automated_classification": "negative",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D210",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 0 missing alt value(s) across 1 image(s)",
+      "outcome": "TN",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "contact_link",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "capability.contact_page.detected",
+      "decision_id": "D211",
+      "expected_classification": "positive",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/",
+        "https://www.northwestrenewables.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "form",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "capability.form.detected",
+      "decision_id": "D212",
+      "expected_classification": "positive",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/",
+        "https://www.northwestrenewables.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_link",
+      "audit_label": "A07",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D213",
+      "expected_classification": "negative",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TN",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/",
+        "https://www.northwestrenewables.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "technology_detection",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "technology.wordpress.detected",
+      "decision_id": "D214",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay WordPress marker: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/",
+        "https://www.northwestrenewables.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "public_contact_channel_types",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "public_contact_types",
+      "decision_id": "D215",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/",
+        "https://www.northwestrenewables.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "website_identity",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "identity.verified_official",
+      "decision_id": "D216",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "provider identity facts unavailable in sanitized evidence",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "mobile_rendered_usability",
+      "audit_label": "A07",
+      "automated_classification": "unknown",
+      "automated_finding": "no_finding",
+      "decision_id": "D217",
+      "expected_classification": "unknown",
+      "limitations": "Viewport metadata and fixed-width CSS are static hints, not mobile usability results.",
+      "manual_observation": "no isolated mobile browser rendering was performed",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_functionality",
+      "audit_label": "A07",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D218",
+      "expected_classification": "unknown",
+      "limitations": "No booking link was followed and no form was submitted.",
+      "manual_observation": "booking link detection does not prove that an appointment workflow functions",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "real_user_performance",
+      "audit_label": "A07",
+      "automated_classification": "positive",
+      "automated_finding": "performance.static_resource_indicators",
+      "decision_id": "D219",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "static response timing/size is an environment sample, not browser or user performance",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://www.northwestrenewables.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "availability",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "availability.http_response.success",
+      "decision_id": "D220",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent safe GET returned HTTP 200",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D221",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D222",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D223",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D224",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/electrician-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D225",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/glazier-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D226",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D227",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D228",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D229",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/electrician-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "meta_description",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.meta_description.present",
+      "decision_id": "D230",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/glazier-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D231",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D232",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D233",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D234",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/electrician-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D235",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/glazier-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D236",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D237",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D238",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D239",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/electrician-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D240",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/glazier-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D241",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D242",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D243",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D244",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/electrician-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D245",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/glazier-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.multiple_h1.detected",
+      "decision_id": "D246",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 1 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.multiple_h1.detected",
+      "decision_id": "D247",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 1 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.multiple_h1.detected",
+      "decision_id": "D248",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 1 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.multiple_h1.detected",
+      "decision_id": "D249",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 1 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/electrician-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "h1",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.multiple_h1.detected",
+      "decision_id": "D250",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 1 H1 element(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/glazier-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "business_schema",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.local_business_schema.present",
+      "decision_id": "D251",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "business_schema",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.local_business_schema.present",
+      "decision_id": "D252",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "business_schema",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.local_business_schema.present",
+      "decision_id": "D253",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "business_schema",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.local_business_schema.present",
+      "decision_id": "D254",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/electrician-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "business_schema",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "seo.local_business_schema.present",
+      "decision_id": "D255",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/glazier-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A08",
+      "automated_classification": "negative",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D256",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 0 missing alt value(s) across 24 image(s)",
+      "outcome": "TN",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A08",
+      "automated_classification": "negative",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D257",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 0 missing alt value(s) across 4 image(s)",
+      "outcome": "TN",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/contact-us/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A08",
+      "automated_classification": "negative",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D258",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 0 missing alt value(s) across 6 image(s)",
+      "outcome": "TN",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/about-us/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A08",
+      "automated_classification": "negative",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D259",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 0 missing alt value(s) across 7 image(s)",
+      "outcome": "TN",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/electrician-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A08",
+      "automated_classification": "negative",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D260",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 0 missing alt value(s) across 7 image(s)",
+      "outcome": "TN",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/glazier-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "contact_link",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "capability.contact_page.detected",
+      "decision_id": "D261",
+      "expected_classification": "positive",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/",
+        "https://citycentremaintenancemcr.co.uk/contact-us/",
+        "https://citycentremaintenancemcr.co.uk/about-us/",
+        "https://citycentremaintenancemcr.co.uk/electrician-manchester/",
+        "https://citycentremaintenancemcr.co.uk/glazier-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "form",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "capability.form.detected",
+      "decision_id": "D262",
+      "expected_classification": "positive",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/",
+        "https://citycentremaintenancemcr.co.uk/contact-us/",
+        "https://citycentremaintenancemcr.co.uk/about-us/",
+        "https://citycentremaintenancemcr.co.uk/electrician-manchester/",
+        "https://citycentremaintenancemcr.co.uk/glazier-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_link",
+      "audit_label": "A08",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D263",
+      "expected_classification": "negative",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TN",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/",
+        "https://citycentremaintenancemcr.co.uk/contact-us/",
+        "https://citycentremaintenancemcr.co.uk/about-us/",
+        "https://citycentremaintenancemcr.co.uk/electrician-manchester/",
+        "https://citycentremaintenancemcr.co.uk/glazier-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "technology_detection",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "technology.wordpress.detected",
+      "decision_id": "D264",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay WordPress marker: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/",
+        "https://citycentremaintenancemcr.co.uk/contact-us/",
+        "https://citycentremaintenancemcr.co.uk/about-us/",
+        "https://citycentremaintenancemcr.co.uk/electrician-manchester/",
+        "https://citycentremaintenancemcr.co.uk/glazier-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "public_contact_channel_types",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "public_contact_types",
+      "decision_id": "D265",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/",
+        "https://citycentremaintenancemcr.co.uk/contact-us/",
+        "https://citycentremaintenancemcr.co.uk/about-us/",
+        "https://citycentremaintenancemcr.co.uk/electrician-manchester/",
+        "https://citycentremaintenancemcr.co.uk/glazier-manchester/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "website_identity",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "identity.verified_official",
+      "decision_id": "D266",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "provider identity facts unavailable in sanitized evidence",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "mobile_rendered_usability",
+      "audit_label": "A08",
+      "automated_classification": "unknown",
+      "automated_finding": "no_finding",
+      "decision_id": "D267",
+      "expected_classification": "unknown",
+      "limitations": "Viewport metadata and fixed-width CSS are static hints, not mobile usability results.",
+      "manual_observation": "no isolated mobile browser rendering was performed",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_functionality",
+      "audit_label": "A08",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D268",
+      "expected_classification": "unknown",
+      "limitations": "No booking link was followed and no form was submitted.",
+      "manual_observation": "booking link detection does not prove that an appointment workflow functions",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "real_user_performance",
+      "audit_label": "A08",
+      "automated_classification": "positive",
+      "automated_finding": "performance.static_resource_indicators",
+      "decision_id": "D269",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "static response timing/size is an environment sample, not browser or user performance",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "https://citycentremaintenancemcr.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "availability",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "availability.http_response.success",
+      "decision_id": "D270",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent safe GET returned HTTP 200",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D271",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "title",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "seo.title.present",
+      "decision_id": "D272",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.tmccreeryandsons.co.uk/about"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "meta_description",
+      "audit_label": "A09",
+      "automated_classification": "negative",
+      "automated_finding": "seo.meta_description.missing",
+      "decision_id": "D273",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "meta_description",
+      "audit_label": "A09",
+      "automated_classification": "negative",
+      "automated_finding": "seo.meta_description.missing",
+      "decision_id": "D274",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://www.tmccreeryandsons.co.uk/about"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D275",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "viewport",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.viewport_meta.present",
+      "decision_id": "D276",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.tmccreeryandsons.co.uk/about"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "fixed_width_css",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.fixed_width_css.indicator",
+      "decision_id": "D277",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "fixed_width_css",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "mobile.fixed_width_css.indicator",
+      "decision_id": "D278",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.tmccreeryandsons.co.uk/about"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D279",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "canonical",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "seo.canonical.present",
+      "decision_id": "D280",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.tmccreeryandsons.co.uk/about"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D281",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "robots_directive",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "seo.robots_directive.present",
+      "decision_id": "D282",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: positive",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.tmccreeryandsons.co.uk/about"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "h1",
+      "audit_label": "A09",
+      "automated_classification": "negative",
+      "automated_finding": "seo.h1.not_detected",
+      "decision_id": "D283",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 0 H1 element(s)",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "h1",
+      "audit_label": "A09",
+      "automated_classification": "negative",
+      "automated_finding": "seo.h1.not_detected",
+      "decision_id": "D284",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay observed 0 H1 element(s)",
+      "outcome": "TN",
+      "source_pages": [
+        "https://www.tmccreeryandsons.co.uk/about"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A09",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D285",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "business_schema",
+      "audit_label": "A09",
+      "automated_classification": "negative",
+      "automated_finding": "seo.local_business_schema.not_detected",
+      "decision_id": "D286",
+      "expected_classification": "negative",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay: negative",
+      "outcome": "TN",
+      "source_pages": [
+        "https://www.tmccreeryandsons.co.uk/about"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D287",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 2 missing alt value(s) across 2 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "image_alt_issue",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "seo.image_alt_coverage.measured",
+      "decision_id": "D288",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "independent static replay measured 1 missing alt value(s) across 1 image(s)",
+      "outcome": "TP",
+      "source_pages": [
+        "https://www.tmccreeryandsons.co.uk/about"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "contact_link",
+      "audit_label": "A09",
+      "automated_classification": "negative",
+      "automated_finding": "capability.contact_page.not_detected",
+      "decision_id": "D289",
+      "expected_classification": "negative",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/",
+        "https://www.tmccreeryandsons.co.uk/about"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "form",
+      "audit_label": "A09",
+      "automated_classification": "negative",
+      "automated_finding": "capability.form.not_detected",
+      "decision_id": "D290",
+      "expected_classification": "negative",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/",
+        "https://www.tmccreeryandsons.co.uk/about"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_link",
+      "audit_label": "A09",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D291",
+      "expected_classification": "negative",
+      "limitations": "A detected link/form is not proof that a booking or submission workflow works.",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TN",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/",
+        "https://www.tmccreeryandsons.co.uk/about"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "technology_detection",
+      "audit_label": "A09",
+      "automated_classification": "unknown",
+      "automated_finding": "technology.unknown",
+      "decision_id": "D292",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "manual observation redacted",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/",
+        "https://www.tmccreeryandsons.co.uk/about"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "public_contact_channel_types",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "public_contact_types",
+      "decision_id": "D293",
+      "expected_classification": "positive",
+      "limitations": "limitation text redacted",
+      "manual_observation": "manual observation redacted",
+      "outcome": "TP",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/",
+        "https://www.tmccreeryandsons.co.uk/about"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "website_identity",
+      "audit_label": "A09",
+      "automated_classification": "unknown",
+      "automated_finding": "identity.candidate_uncertain",
+      "decision_id": "D294",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "provider identity facts unavailable in sanitized evidence",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "unknown",
+      "analyzer": "mobile_rendered_usability",
+      "audit_label": "A09",
+      "automated_classification": "unknown",
+      "automated_finding": "no_finding",
+      "decision_id": "D295",
+      "expected_classification": "unknown",
+      "limitations": "Viewport metadata and fixed-width CSS are static hints, not mobile usability results.",
+      "manual_observation": "no isolated mobile browser rendering was performed",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "negative",
+      "analyzer": "booking_functionality",
+      "audit_label": "A09",
+      "automated_classification": "negative",
+      "automated_finding": "capability.booking_link.not_detected",
+      "decision_id": "D296",
+      "expected_classification": "unknown",
+      "limitations": "No booking link was followed and no form was submitted.",
+      "manual_observation": "booking link detection does not prove that an appointment workflow functions",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/"
+      ]
+    },
+    {
+      "actual_classification": "positive",
+      "analyzer": "real_user_performance",
+      "audit_label": "A09",
+      "automated_classification": "positive",
+      "automated_finding": "performance.static_resource_indicators",
+      "decision_id": "D297",
+      "expected_classification": "unknown",
+      "limitations": "limitation text redacted",
+      "manual_observation": "static response timing/size is an environment sample, not browser or user performance",
+      "outcome": "ambiguous",
+      "source_pages": [
+        "http://www.tmccreeryandsons.co.uk/"
+      ]
+    }
+  ],
+  "eligible_completed_audits": 9,
+  "fetch_summary": {
+    "fetched": 23
+  },
+  "method": "Second-pass static review of recorded successful pages with strict SafeWebsiteClient; only categorical observations and query-free public URLs are retained.",
+  "phase": "2B",
+  "privacy": {
+    "audit_ids_included": false,
+    "business_names_included": false,
+    "contact_values_included": false,
+    "html_bodies_included": false,
+    "provider_ids_included": false,
+    "query_strings_included": false
+  },
+  "source_evidence": "docs/engineering/evidence/phase2b/website-audit-pilot.json",
+  "unique_pages_refetched": 23
+}

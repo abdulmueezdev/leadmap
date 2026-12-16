@@ -7,7 +7,7 @@ const AuthGuard = ({ children }) => {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-ui)', fontWeight: 'bold' }}>
+      <div data-testid="auth-loading" role="status" aria-live="polite" style={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-ui)', fontWeight: 'bold' }}>
         AUTHORIZING...
       </div>
     );

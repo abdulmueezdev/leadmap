@@ -1,0 +1,59 @@
+{
+  "concurrent_overture_scan_test": "not run in this pilot; scans were intentionally sequential pending a controlled memory envelope",
+  "duckdb_allocator_limit_mb": 512,
+  "duckdb_temp_limit_mb": 128,
+  "network_bytes": "unmeasured by DuckDB adapter",
+  "provider": "Overture Maps Places; Places theme; DuckDB remote GeoParquet",
+  "release": "2026-11-18.0",
+  "resource_sample_count": 1126,
+  "sampled_peak_worker_cpu_percent": 143.3,
+  "sampled_peak_worker_rss_kib": 699632,
+  "scan_runs": [
+    {
+      "category": "dentists",
+      "cold_warm_context": "first bounded query in this worker session",
+      "location_id": "manchester_gb",
+      "query_seconds": 24.613,
+      "temporary_files_bytes_at_query_end": 0,
+      "worker_rss_sampled_kib": 686176
+    },
+    {
+      "category": "restaurants",
+      "cold_warm_context": "subsequent bounded query in this worker session; different category or location",
+      "location_id": "manchester_gb",
+      "query_seconds": 25.877,
+      "temporary_files_bytes_at_query_end": 0,
+      "worker_rss_sampled_kib": 689584
+    },
+    {
+      "category": "dentists",
+      "cold_warm_context": "subsequent bounded query in this worker session; different category or location",
+      "location_id": "lahore_pk",
+      "query_seconds": 26.145,
+      "temporary_files_bytes_at_query_end": 0,
+      "worker_rss_sampled_kib": 693136
+    }
+  ],
+  "temporary_directory_removed_after_query": true,
+  "warm_repeated_scan": {
+    "category": "dentists",
+    "context": "same category and location repeated in the same worker session",
+    "location_id": "manchester_gb",
+    "query_seconds": 32.426,
+    "returned": 20,
+    "temporary_files_bytes_at_query_end": 0,
+    "worker_rss_sampled_kib": 649280
+  },
+  "website_audits": {
+    "application_response_bytes": 9426,
+    "browser_process_count": 0,
+    "browser_status": "disabled_unisolated",
+    "html_response_bytes": 9344,
+    "raw_network_bytes": "not measured; HTTP body counts exclude headers, DNS, TLS and retransmission overhead",
+    "sampled_peak_worker_cpu_percent": 143.3,
+    "sampled_peak_worker_rss_kib": 699632,
+    "temporary_file_bytes": 0,
+    "web_audit_worker_concurrency": 2,
+    "worker_resource_sample_count": 796
+  }
+}

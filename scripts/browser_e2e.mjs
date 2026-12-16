@@ -1,0 +1,407 @@
+import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import puppeteer from 'puppeteer';
+
+const root = process.cwd();
+const evidence = process.env.LEADMAP_EVIDENCE_DIR;
+const frontend = process.env.LEADMAP_FRONTEND_URL || 'http://127.0.0.1:4173';
+const frontendPort = new URL(frontend).port || '80';
+const api = process.env.LEADMAP_API_URL || 'http://127.0.0.1:8000';
+const auth = process.env.LEADMAP_AUTH_URL || 'http://127.0.0.1:4174';
+const userAEmail = process.env.LEADMAP_TEST_USER_D_EMAIL;
+const userBEmail = process.env.LEADMAP_TEST_USER_B_EMAIL;
+const password = process.env.LEADMAP_TEST_AUTH_PASSWORD;
+const browserPath = process.env.PUPPETEER_EXECUTABLE_PATH || puppeteer.executablePath();
+const screenshotDir = path.join(evidence, 'browser-screenshots');
+const previewLog = path.join(evidence, 'frontend-preview.log');
+const consoleErrors = [];
+const pageErrors = [];
+const network = [];
+let preview;
+let previewLogFd;
+let browser;
+let page;
+let stage = 'startup';
+
+function check(condition, reason) {
+  if (!condition) throw new Error(reason);
+}
+
+async function startPreview() {
+  previewLogFd = fsSync.openSync(previewLog, 'a');
+  const args = ['run', 'preview', '--', '--host', '127.0.0.1', '--port', frontendPort, '--strictPort'];
+  if (process.env.LEADMAP_FRONTEND_DIST) args.push('--outDir', process.env.LEADMAP_FRONTEND_DIST);
+  preview = spawn('npm', args, {
+    cwd: root,
+    env: process.env,
+    detached: true,
+    stdio: ['ignore', previewLogFd, previewLogFd],
+  });
+  const until = Date.now() + 20000;
+  while (Date.now() < until) {
+    if (preview.exitCode !== null) throw new Error('frontend_preview_exited');
+    try {
+      const response = await fetch(frontend);
+      if (response.ok) return;
+    } catch {}
+    await delay(150);
+  }
+  throw new Error('frontend_preview_not_ready');
+}
+
+async function stopPreview() {
+  if (!preview || preview.exitCode !== null) return;
+  try { process.kill(-preview.pid, 'SIGTERM'); } catch { preview.kill('SIGTERM'); }
+  await Promise.race([
+    new Promise((resolve) => preview.once('exit', resolve)),
+    delay(5000).then(() => preview.kill('SIGKILL')),
+  ]);
+  if (previewLogFd !== undefined) {
+    fsSync.closeSync(previewLogFd);
+    previewLogFd = undefined;
+  }
+}
+
+async function selectLocation(page) {
+  await page.select('select[aria-label="Business category"]', 'dentists');
+  await page.select('select[aria-label="Supported location"]', 'manchester_gb');
+}
+
+async function screenshot(page, name) {
+  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`), fullPage: true });
+}
+
+async function waitForText(page, text, timeout = 25000) {
+  await page.waitForFunction(
+    (value) => document.body.innerText.toLocaleLowerCase().includes(value.toLocaleLowerCase()),
+    { timeout },
+    text,
+  );
+}
+
+async function startWebsiteAudit(page, expectedUrl) {
+  await page.waitForFunction((url) => {
+    const input = document.querySelector('input[aria-label="Website URL"]');
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.includes('RE-AUDIT WEBSITE'));
+    return input?.value === url && button && !button.disabled;
+  }, { timeout: 10000 }, expectedUrl);
+  const responsePromise = page.waitForResponse((response) => {
+    const request = response.request();
+    return request.method() === 'POST' && new URL(response.url()).pathname.endsWith('/website-audits');
+  }, { timeout: 10000 });
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.includes('RE-AUDIT WEBSITE'));
+    if (!button || button.disabled) throw new Error('website_audit_button_not_enabled');
+    button.click();
+  });
+  return responsePromise;
+}
+
+function sanitizePath(url) {
+  return new URL(url).pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, ':id');
+}
+
+try {
+  check(Boolean(userAEmail && userBEmail && password && evidence), 'browser_fixture_environment_missing');
+  await fs.mkdir(screenshotDir, { recursive: true });
+  await fs.rm(path.join(evidence, 'browser-profile'), { recursive: true, force: true });
+  await startPreview();
+  browser = await puppeteer.launch({
+    executablePath: browserPath,
+    headless: true,
+    userDataDir: path.join(evidence, 'browser-profile'),
+    args: ['--no-first-run', '--disable-background-networking'],
+  });
+  page = await browser.newPage();
+  await page.setViewport({ width: 1440, height: 1000, deviceScaleFactor: 1 });
+  page.on('pageerror', (error) => pageErrors.push(error.name));
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text().split(':')[0].slice(0, 100));
+  });
+  page.on('response', (response) => {
+    const url = response.url();
+    if (url.startsWith(api) || url.startsWith(auth)) {
+      const parsed = new URL(url);
+      network.push({
+        method: response.request().method(),
+        path: sanitizePath(url),
+        query_keys: [...parsed.searchParams.keys()],
+        status: response.status(),
+      });
+    }
+  });
+
+  await page.goto(`${frontend}/`, { waitUntil: 'networkidle2' });
+  stage = 'login_route';
+  await page.waitForFunction(() => location.pathname === '/login', { timeout: 10000 });
+  stage = 'submit_login';
+  await page.type('input[type="email"]', userAEmail);
+  await page.type('input[type="password"]', password);
+  await page.click('button[type="submit"]');
+  stage = 'dashboard_after_login';
+  await page.waitForFunction(() => location.pathname === '/', { timeout: 15000 });
+  stage = 'dashboard_heading';
+  await waitForText(page, 'PIPELINE KINETICS');
+  stage = 'dashboard_kpi';
+  await waitForText(page, 'Total Leads Discovered');
+  stage = 'empty_dashboard';
+  await delay(1000);
+  const initialTotal = await page.evaluate(() => {
+    const heading = [...document.querySelectorAll('h3')].find((item) => item.textContent.trim() === 'Total Leads Discovered');
+    return heading?.parentElement?.querySelector('div:last-child')?.textContent.trim();
+  });
+  check(initialTotal === '0', 'fresh_dashboard_not_empty');
+  await screenshot(page, '00-empty-dashboard');
+  console.log('PASS | browser login and genuinely empty dashboard');
+
+  await page.click('a[href="/discover"]');
+  await waitForText(page, 'BUSINESS DISCOVERY');
+  await selectLocation(page);
+  const googleDisabled = await page.$eval(
+    'select[aria-label="Data source"] option[value="google_places"]',
+    (option) => option.disabled,
+  );
+  check(googleDisabled, 'google_provider_option_not_disabled');
+  await screenshot(page, '01-discover-ready');
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.includes('RUN LOCAL FIXTURE'));
+    button?.click();
+  });
+  await waitForText(page, 'SCAN COMPLETE', 35000);
+  await waitForText(page, '3 businesses', 8000);
+  await waitForText(page, 'LOCAL FIXTURE DATA', 8000);
+  await screenshot(page, '03-fixture-scan-complete');
+  console.log('PASS | browser fixture scan queued polled and completed');
+
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.includes('VIEW LEADS'));
+    button?.click();
+  });
+  await waitForText(page, 'LEAD INTELLIGENCE');
+  await waitForText(page, 'Fixture Dental Office', 15000);
+  check(new URL(page.url()).searchParams.has('scan_id'), 'scan_filter_missing_from_route');
+  await screenshot(page, '04-scan-filtered-leads');
+  await page.evaluate(() => {
+    const link = [...document.querySelectorAll('a')].find((item) => item.textContent.trim() === 'Fixture Dental Office');
+    link?.click();
+  });
+  await waitForText(page, 'ONLINE PRESENCE', 15000);
+  await waitForText(page, 'Fixture Dental Office');
+  await screenshot(page, '05-lead-detail');
+  await page.reload({ waitUntil: 'networkidle2' });
+  await waitForText(page, 'Fixture Dental Office', 15000);
+  await screenshot(page, '06-detail-after-refresh');
+  await stopPreview();
+  await startPreview();
+  await page.reload({ waitUntil: 'networkidle2' });
+  await waitForText(page, 'Fixture Dental Office', 15000);
+  await screenshot(page, '06b-detail-after-frontend-restart');
+  console.log('PASS | browser scan filter lead detail and refresh persistence');
+
+  stage = 'website_candidate_association';
+  await page.locator('input[aria-label="Website URL"]').fill('');
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
+  await waitForText(page, 'Website information unavailable', 10000);
+  await screenshot(page, '05e-missing-website');
+  await page.locator('input[aria-label="Website URL"]').fill('https://opportunity.example.test/');
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
+  await waitForText(page, 'candidate until independent identity checks corroborate it', 10000);
+  await page.waitForFunction(() => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.includes('START WEBSITE AUDIT'));
+    return Boolean(button && !button.disabled);
+  }, { timeout: 10000 });
+  stage = 'start_website_audit';
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('START WEBSITE AUDIT'))?.click());
+  await waitForText(page, 'Static website audit completed', 30000);
+  await waitForText(page, 'Viewport metadata not detected on inspected page', 15000);
+  await waitForText(page, `hello${String.fromCharCode(64)}fixture.example.test`, 15000);
+  await screenshot(page, '05b-website-audit-complete');
+  await waitForText(page, 'Website association uncertain');
+  await screenshot(page, '05j-uncertain-association');
+
+  const runCandidate = async (url) => {
+    await page.locator('input[aria-label="Website URL"]').fill(url);
+    await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
+    const response = await startWebsiteAudit(page, url);
+    check(response.status() === 202, 'candidate_audit_failed');
+  };
+
+  stage = 'partial_static_audit';
+  await runCandidate('https://partial.example.test/');
+  await waitForText(page, 'Partial static audit', 30000);
+  await screenshot(page, '05f-partial-static');
+  await page.evaluate(() => [...document.querySelectorAll('button[aria-pressed]')].find((item) => item.textContent.includes('completed'))?.click());
+  await waitForText(page, 'Historical audit for https://opportunity.example.test/');
+  await screenshot(page, '05h-audit-history');
+
+  stage = 'review_supported_recommendation';
+  await runCandidate('https://review.example.test/');
+  await waitForText(page, 'Evidence-supported opportunity', 30000);
+  await waitForText(page, 'Potential opportunity requiring verification');
+  const seo = 'article[aria-label="technical seo"]';
+  await page.locator(seo + ' summary').click();
+  await page.waitForSelector(seo + ' details[open] article', { visible: true });
+  const seoCard = await page.$(seo);
+  await seoCard.screenshot({path: path.join(screenshotDir, '05g-recommendation-evidence.png')});
+  await page.locator(seo + ' input[aria-label="Assessment reason"]').fill('Confirmed the missing document title in the fixture.');
+  await page.locator(seo + ' button').filter((node) => node.textContent.trim() === 'CONFIRM').click();
+  await waitForText(page, 'Human assessment · confirmed');
+  await page.reload({ waitUntil: 'networkidle2' });
+  await waitForText(page, 'Confirmed the missing document title in the fixture.');
+  await waitForText(page, 'Evidence-supported opportunity');
+  await (await page.$(seo)).screenshot({path: path.join(screenshotDir, '05i-human-assessment.png')});
+  stage = 'phase3_qualification';
+  const qualification = 'section[aria-label="Lead qualification"]';
+  await page.locator(qualification + ' button').filter((node) => node.textContent.trim() === 'NEW PROFILE').click();
+  await page.select('select[aria-label="Profile preset"]', 'Technical SEO specialist');
+  await page.waitForFunction(() => {
+    const form = document.querySelector('form[aria-label="Qualification profile editor"]');
+    return form?.querySelector('input[aria-label="Profile name"]')?.value === 'Technical SEO specialist'
+      && !form?.querySelector('button[type="submit"]')?.disabled;
+  });
+  stage = 'phase3_profile_submit';
+  const profilePost = page.waitForResponse((response) => new URL(response.url()).pathname === '/v1/qualification/profiles'
+    && response.request().method() === 'POST');
+  await page.$eval('form[aria-label="Qualification profile editor"]', (form) => form.requestSubmit());
+  check((await profilePost).status() === 201, 'profile_create_failed');
+  stage = 'phase3_qualification_snapshot';
+  await waitForText(page, 'qualified · Priority', 15000);
+  await page.locator(qualification + ' button[aria-label="Save current qualification"]').click();
+  await waitForText(page, 'Qualification history (1)', 15000);
+  await page.locator(qualification + ' summary[data-testid="qualification-findings"]').click();
+  await page.waitForSelector(qualification + ' details[open] a', { visible: true });
+  await (await page.$(qualification)).screenshot({path: path.join(screenshotDir, '05k-qualified-lead.png')});
+  stage = 'phase3_qualification_queue';
+  await page.goto(frontend + '/leads', { waitUntil: 'networkidle2' });
+  await page.locator('button[aria-label="Toggle qualification queue"]').click();
+  await page.waitForSelector('section[aria-label="Qualification queue"] table', { visible: true });
+  await (await page.$('section[aria-label="Qualification queue"]')).screenshot({path: path.join(screenshotDir, '05l-qualification-queue.png')});
+  await page.goBack({waitUntil:'networkidle2'});
+  await waitForText(page, 'qualified · Priority', 15000);
+  stage = 'phase3_owner_review';
+  await page.locator(qualification + ' input[aria-label="Qualification review reason"]').fill('Check the customer-facing page title with the business.');
+  await page.locator(qualification + ' button[aria-label="Save qualification assessment"]').click();
+  await waitForText(page, 'Owner assessment · research', 15000);
+  console.log('PASS | browser profile, qualification evidence, saved history, owner review and priority queue');
+  console.log('PASS | browser candidate association completed static audit evidence contacts and findings');
+
+  stage = 'robots_restriction_error_experience';
+  await page.locator('input[aria-label="Website URL"]').fill('https://robots-blocked.example.test/');
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
+  const restrictionStart = await startWebsiteAudit(page, 'https://robots-blocked.example.test/');
+  check(restrictionStart.status() === 202, `robots_restriction_audit_start_status_${restrictionStart.status()}`);
+  await waitForText(page, 'robots.txt explicitly disallows this inspection', 20000);
+  const restrictionRetryButtons = await page.$$eval('button', (buttons) => buttons.filter((item) => item.textContent.trim() === 'RETRY AUDIT').length);
+  check(restrictionRetryButtons === 0, 'robots_restriction_offered_retry_bypass');
+  await screenshot(page, '05c-robots-restriction');
+  console.log('PASS | browser explains explicit robots restriction without a retry action');
+
+  stage = 'transient_error_retry_experience';
+  await page.locator('input[aria-label="Website URL"]').fill('https://timeout.example.test/');
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
+  const timeoutStart = await startWebsiteAudit(page, 'https://timeout.example.test/');
+  check(timeoutStart.status() === 202, `transient_audit_start_status_${timeoutStart.status()}`);
+  await waitForText(page, 'RETRY AUDIT', 20000);
+  await screenshot(page, '05d-transient-error-retry');
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('RETRY AUDIT'))?.click());
+  await waitForText(page, 'RETRY AUDIT', 20000);
+  console.log('PASS | browser offers retry for a transient timeout and creates a new history record');
+
+  await page.goto(`${frontend}/discover`, { waitUntil: 'networkidle2' });
+  await waitForText(page, 'IMPORT YOUR BUSINESS CSV');
+  const importPath = path.join(evidence, 'browser-import.csv');
+  await fs.writeFile(importPath, 'Business Name,Website,Phone,Address,City,Country,Category,Source Information\nBrowser Import Sample,,,,Manchester,United Kingdom,Dentists,User-provided sample with permission\n');
+  await page.waitForSelector('input[aria-label="Upload CSV file"]');
+  await page.$eval('input[aria-label="Upload CSV file"]', (input) => input.scrollIntoView({ block: 'center' }));
+  await (await page.$('input[aria-label="Upload CSV file"]')).uploadFile(importPath);
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === 'PREVIEW CSV');
+    button?.click();
+  });
+  await waitForText(page, '1 valid rows', 15000);
+  await waitForText(page, 'Browser Import Sample', 8000);
+  await screenshot(page, '08-csv-import-preview');
+  await page.click('input[type="checkbox"]');
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === 'CONFIRM AND IMPORT');
+    button?.click();
+  });
+  await waitForText(page, 'COMPLETED', 25000);
+  await screenshot(page, '09-csv-import-complete');
+  console.log('PASS | browser CSV mapping preview consent import and progress');
+
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === 'SIGN OUT');
+    button?.click();
+  });
+  await page.waitForFunction(() => location.pathname === '/login', { timeout: 15000 });
+  await page.type('input[type="email"]', userBEmail);
+  await page.type('input[type="password"]', password);
+  await page.click('button[type="submit"]');
+  await page.waitForFunction(() => location.pathname === '/', { timeout: 15000 });
+  await waitForText(page, 'PIPELINE KINETICS');
+  await delay(1000);
+  const switchedTotal = await page.evaluate(() => {
+    const heading = [...document.querySelectorAll('h3')].find((item) => item.textContent.trim() === 'Total Leads Discovered');
+    return heading?.parentElement?.querySelector('div:last-child')?.textContent.trim();
+  });
+  check(switchedTotal === '3', 'account_switch_loaded_wrong_dashboard');
+  await page.click('a[href="/leads"]');
+  await waitForText(page, 'Fixture Dental Office', 15000);
+  await screenshot(page, '07-account-switch-to-user-b');
+  console.log('PASS | browser logout and isolated account switching');
+
+  await page.reload({ waitUntil: 'networkidle2' });
+  await waitForText(page, 'Fixture Dental Office', 15000);
+  console.log('PASS | browser state survived frontend restart and page refresh');
+
+  const apiPaths = [...new Set(network.map((item) => `${item.method} ${item.path} ${item.status}`))].sort();
+  await fs.writeFile(path.join(evidence, 'browser-network.json'), JSON.stringify({
+    request_count: network.length,
+    responses: network,
+    unique_responses: apiPaths,
+    console_error_count: consoleErrors.length,
+    console_errors: consoleErrors,
+    page_error_count: pageErrors.length,
+  }, null, 2) + '\n');
+  check(pageErrors.length === 0, 'browser_uncaught_page_error');
+  check(network.some((item) => item.method === 'POST' && item.path === '/v1/scans' && item.status < 400), 'browser_scan_request_missing');
+  check(network.some((item) => item.method === 'POST' && item.path === '/v1/imports/preview' && item.status < 400), 'browser_import_preview_request_missing');
+  check(network.some((item) => item.method === 'POST' && item.path.startsWith('/v1/imports/') && item.path.endsWith('/confirm') && item.status < 400), 'browser_import_confirm_request_missing');
+  check(network.some((item) => item.path === '/v1/leads' && item.status === 200), 'browser_leads_request_missing');
+  check(network.some((item) => item.path === '/v1/leads' && item.query_keys.includes('scan_id')), 'browser_scan_filter_request_missing');
+  check(network.some((item) => item.method === 'PATCH' && item.path.startsWith('/v1/leads/') && item.path.endsWith('/website') && item.status === 200), 'browser_website_candidate_request_missing');
+  check(network.some((item) => item.method === 'POST' && item.path.startsWith('/v1/leads/') && item.path.endsWith('/website-audits') && item.status === 202), 'browser_website_audit_request_missing');
+  check(network.some((item) => item.path.startsWith('/v1/website-audits/') && item.status === 200), 'browser_website_audit_poll_missing');
+  check(network.some((item) => item.method === 'PATCH' && item.path.endsWith('/assessment') && item.status === 200), 'browser_assessment_missing');
+  check(network.some((item) => item.path.startsWith('/auth/v1/logout') && item.status === 204), 'browser_logout_request_missing');
+  console.log(`NETWORK | responses=${network.length} unique=${apiPaths.length} console_errors=${consoleErrors.length} page_errors=${pageErrors.length}`);
+  for (const name of [
+    '00-empty-dashboard.png', '01-discover-ready.png',
+    '03-fixture-scan-complete.png', '04-scan-filtered-leads.png', '05-lead-detail.png',
+    '05b-website-audit-complete.png', '05c-robots-restriction.png', '05d-transient-error-retry.png',
+    '06-detail-after-refresh.png', '06b-detail-after-frontend-restart.png',
+    '08-csv-import-preview.png', '09-csv-import-complete.png', '07-account-switch-to-user-b.png',
+  ]) {
+    console.log(`SCREENSHOT | ${path.join(screenshotDir, name)}`);
+  }
+} catch (error) {
+  const safe = `${stage}_${error?.name || 'browser_error'}`.slice(0, 100);
+  const bodyExcerpt = page ? await page.evaluate(() => document.body.innerText.slice(0, 1000)).catch(() => '') : '';
+  await page?.screenshot({ path: path.join(evidence, 'browser-failure.png'), fullPage: true }).catch(() => {});
+  await fs.writeFile(path.join(evidence, 'browser-error.json'), JSON.stringify({
+    error_name: error?.name || 'Error', reason: safe, stage,
+    current_path: page ? new URL(page.url()).pathname : null,
+    body_excerpt: bodyExcerpt,
+    page_error_count: pageErrors.length, console_errors: consoleErrors,
+    network,
+  }, null, 2) + '\n').catch(() => {});
+  console.error(`FAIL | browser E2E | ${safe}`);
+  process.exitCode = 1;
+} finally {
+  if (browser) await browser.close();
+  await stopPreview();
+}

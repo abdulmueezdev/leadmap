@@ -1,0 +1,17 @@
+Phase 2B live Overture recheck
+Date: 2026-12-16
+Command: OVERTURE_QUERY_TIMEOUT_SECONDS=90 LEADMAP_PGPORT=59662 LEADMAP_REDISPORT=59709 LEADMAP_APIPORT=58530 LEADMAP_FRONTEND_PORT=59603 LEADMAP_AUTHPORT=59604 LEADMAP_EVIDENCE_PHASE=phase2b ./scripts/run_real_overture_pilot.sh
+Result: FAIL; exit code 1
+Backend tests: 63 passed
+Frontend tests: 18 passed; lint and build passed
+Integration scenarios: 13 passed, 1 failed
+Failed scenario: Phase 1C live Overture persistence/restart pilot
+Sanitized failure code: provider_timeout after the configured one retry
+Browser scenarios: passed; 68 responses, 28 unique response signatures, zero console errors, zero page errors
+Worker log summary: three provider_timeout events; no duplicate finding-key or audit persistence error was found
+The failing Overture query stratum was not identified in the allowlisted result. No new Overture or website cohort artifacts were produced by this failed run.
+Temporary PostgreSQL, Redis, API, frontend and worker services were stopped by the runner.
+
+Separate prior successful live run: exit code 0, 14 of 14 integration/browser scenarios passed, and the sanitized Overture and website cohort artifacts in this directory were produced. The latest provider timeout did not replace those artifacts. The separate deterministic runner was subsequently run on the final analyzer code; see runner-result.txt, test-summary.txt and integration-results.json.
+
+Raw logs, provider payloads, business records and credentials are excluded.

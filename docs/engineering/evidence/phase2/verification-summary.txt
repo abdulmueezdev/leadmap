@@ -1,0 +1,11 @@
+LeadMap PHASE2 sanitized verification evidence
+Integration scenarios: passed=14 failed=0
+Celery worker: received=48 completed=46 provider_failures=5 worker_failures=0
+Google Places storage/export gate: disabled
+Browser screenshots: 11 local synthetic-fixture screenshots
+Real Overture discovery pilot: available
+Real website audit pilot: audits=12 statuses=failed=11,partial=1
+Missing website checks: 6 unknown entries correctly rejected
+Resource benchmark: available; raw network bytes unmeasured
+Only allowlisted scenario statuses, schema counts, network paths and local fixture screenshots are included.
+Credentials, auth headers, environment files, user identifiers, raw logs and browser profiles are excluded.

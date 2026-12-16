@@ -1,0 +1,35 @@
+{
+  "versions": {
+    "website_intelligence": "1.1.0",
+    "profile": "static-html-v1",
+    "recommendations": "commercial-v1",
+    "browser": "disabled_unisolated"
+  },
+  "mandatory": [
+    "website_resolution",
+    "availability",
+    "page_discovery",
+    "html_parsing",
+    "static_scope_assessment",
+    "identity_analysis",
+    "mobile_static",
+    "performance_static",
+    "technical_seo",
+    "conversion_capabilities",
+    "technology_detection",
+    "public_contacts",
+    "recommendations"
+  ],
+  "cohort_sha256": "bc2c46cbfd7cf80036ad740e528ebce401c3187273059cb8482dd2d2dd79870b",
+  "files": {
+    "backend/app/services/website_intelligence/__init__.py": "b8b10f747f7b505cd3c8147d4a9403b99d7d6e644f93e9f00638865c1dddcacb",
+    "backend/app/services/website_intelligence/analyzers.py": "8e2f49f62257e05ed0767171942f8a296d537cea41a5b603af9933103f47e4dc",
+    "backend/app/services/website_intelligence/audit.py": "72925da8d113cda25c4c44509d564834dd0bf2b5ac0b408d823fca78857e6cf4",
+    "backend/app/services/website_intelligence/parsing.py": "8c740a974e62ed7493fd096b3fe937ecd52437386042aad0e2cff09d4efec164",
+    "backend/app/services/website_intelligence/queue.py": "3e40d57937770e9bb106ac13028f0cc5d4f6f7ce82230d7c40ba75384ade26ff",
+    "backend/app/services/website_intelligence/recommendations.py": "3cb409930b7c396b20a436763c186516bb811c93a007d3ec3ec96ec3c8737370",
+    "backend/app/services/website_intelligence/safety.py": "d8d8afc5c89378d3f5b33a98ceaefc81b0038bc975aa04019850ce21b7dc292e",
+    "backend/app/tasks/website_audit_task.py": "e39036d1106e46ccca454a73c7be0985774a8235d94afefb39381eae797f290d",
+    "docs/engineering/cohorts/commercial-review-v1.json": "83f72f10c483049005c18ebd55ad19d62265de1383d2bd24dc1191461b785dac"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "baseline": {
+    "commit": "4703d2ee8414785985625130b6ebc5139932de36",
+    "command": "LEADMAP_EVIDENCE_PHASE=phase2b LEADMAP_PGPORT=59665 LEADMAP_REDISPORT=59712 LEADMAP_APIPORT=58533 LEADMAP_FRONTEND_PORT=59606 LEADMAP_AUTHPORT=59607 ./scripts/verify_local.sh",
+    "environment": "Run against a temporary archive of the baseline checkpoint linked to the existing Git metadata and local toolchain.",
+    "exit_code": 0,
+    "backend": 65,
+    "frontend": 18,
+    "scenarios": 13,
+    "live_provider": false,
+    "live_website": false,
+    "commercial_review": false
+  },
+  "regression_attempts": [
+    {
+      "command": "LEADMAP_PGPORT=58580 LEADMAP_REDISPORT=58581 LEADMAP_APIPORT=58582 LEADMAP_FRONTEND_PORT=58583 LEADMAP_AUTHPORT=58584 ./scripts/verify_local.sh",
+      "exit_code": 1,
+      "reason": "Structured Austin locality lacked the TX suffix of the search fixture. The browser workflow passed separately."
+    },
+    {
+      "command": "LEADMAP_PGPORT=58580 LEADMAP_REDISPORT=58581 LEADMAP_APIPORT=58582 LEADMAP_FRONTEND_PORT=58583 LEADMAP_AUTHPORT=58584 ./scripts/verify_local.sh",
+      "exit_code": 1,
+      "reason": "API checks passed. A second runner's frontend build had overwritten the shared dist with a different fixture auth origin. Build output now uses the isolated runtime."
+    },
+    {
+      "command": "LEADMAP_PGPORT=58610 LEADMAP_REDISPORT=58611 LEADMAP_APIPORT=58612 LEADMAP_FRONTEND_PORT=58613 LEADMAP_AUTHPORT=58614 ./scripts/verify_local.sh",
+      "exit_code": 1,
+      "reason": "All 14 application scenarios and 73 backend tests passed. The packager missed one result because asyncio diagnostics appeared before the unittest ok line. The amended packager successfully reads this runtime."
+    }
+  ],
+  "provider": {
+    "receipt": "provider/result.json",
+    "prior": "provider/initial-smoke.json",
+    "exit_code": 0
+  },
+  "pinned": {
+    "receipt": "pinned/result.json",
+    "prior": "pinned/initial-overlap-attempt.json",
+    "exit_code": 0
+  },
+  "static": {
+    "receipt": "static-accuracy.json",
+    "command": "DATABASE_URL=postgresql://localhost/unused PYTHONPATH=backend backend/.venv311/bin/python scripts/evaluate_live_analyzer_accuracy.py --phase2c",
+    "exit_code": 0,
+    "determinate": 344,
+    "ambiguous": 53,
+    "fetched": 36
+  },
+  "commercial": {
+    "receipt": "commercial-accuracy.json",
+    "command": "DATABASE_URL=postgresql://localhost/unused PYTHONPATH=backend backend/.venv311/bin/python scripts/evaluate_phase2c.py",
+    "exit_code": 0,
+    "determinate": 168,
+    "ambiguous": 12
+  },
+  "regression": {
+    "command": "LEADMAP_PGPORT=58620 LEADMAP_REDISPORT=58621 LEADMAP_APIPORT=58622 LEADMAP_FRONTEND_PORT=58623 LEADMAP_AUTHPORT=58624 ./scripts/verify_local.sh",
+    "exit_code": 0,
+    "backend": 73,
+    "frontend": 18,
+    "scenarios": 14,
+    "screenshots": 19,
+    "skips": 0
+  }
+}

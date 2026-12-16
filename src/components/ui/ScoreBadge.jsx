@@ -1,13 +1,15 @@
 import React from 'react';
 
 const ScoreBadge = ({ score, size = 'default' }) => {
-  const isHigh = score >= 75;
-  const color = isHigh ? 'var(--green)' : (score >= 50 ? 'var(--gold)' : 'var(--red)');
+  const knownScore = typeof score === 'number';
+  const isHigh = knownScore && score >= 75;
+  const color = !knownScore ? 'var(--gray-mid)' : (isHigh ? 'var(--green)' : (score >= 50 ? 'var(--gold)' : 'var(--red)'));
   
   const isLg = size === 'lg';
   const width = isLg ? '64px' : '32px';
   const height = isLg ? '48px' : '32px';
   const fontSize = isLg ? '22px' : '16px';
+  const tier = !knownScore ? 'Unknown score' : (isHigh ? 'High' : (score >= 50 ? 'Medium' : 'Low'));
 
   return (
     <div style={{
@@ -23,7 +25,12 @@ const ScoreBadge = ({ score, size = 'default' }) => {
       fontSize,
       fontWeight: 'bold',
       position: 'relative',
-    }}>
+    }}
+      className={isHigh ? 'score-badge--high' : undefined}
+      data-testid="score-badge"
+      aria-label={`${tier}${knownScore ? ` score ${score}` : ''}`}
+      title={`${tier}${knownScore ? ` score ${score}` : ''}`}
+    >
       {isHigh && (
         <div style={{
           position: 'absolute',
@@ -42,7 +49,7 @@ const ScoreBadge = ({ score, size = 'default' }) => {
           </style>
         </div>
       )}
-      <span style={{ position: 'relative', zIndex: 1 }}>{score}</span>
+      <span style={{ position: 'relative', zIndex: 1 }}>{knownScore ? score : '—'}</span>
     </div>
   );
 };

@@ -1,0 +1,8 @@
+{
+  "cases": [],
+  "cohort_sha256": "c84926a03660cd2154719130466b55a8726275ed3a4cb573ad7abd72882ed6d1",
+  "command": "LEADMAP_PGPORT=58650 LEADMAP_REDISPORT=58651 LEADMAP_APIPORT=58652 LEADMAP_FRONTEND_PORT=58653 LEADMAP_AUTHPORT=58654 ./scripts/run_commercial_validation.sh",
+  "exit_code": 1,
+  "timestamp_utc": "2026-12-16T15:26:28.882054+00:00",
+  "verification_error": "website_audit_did_not_reach_terminal_state:pending:none"
+}

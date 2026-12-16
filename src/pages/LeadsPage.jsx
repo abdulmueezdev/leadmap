@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { Search, Download, MoreHorizontal, Compass, AlertTriangle } from 'lucide-react';
+import { Search, Download, MoreHorizontal, AlertTriangle } from 'lucide-react';
 import { useLeads } from '../hooks/useLeads';
 import { useSuppressLead } from '../hooks/useSuppression';
 import Button from '../components/ui/Button';
@@ -9,6 +9,7 @@ import ScoreBadge from '../components/ui/ScoreBadge';
 import SignalChip from '../components/ui/SignalChip';
 import SkeletonRow from '../components/ui/SkeletonRow';
 import EmptyState from '../components/ui/EmptyState';
+import { QualificationQueue } from '../components/QualificationPanel';
 
 const DataError = ({ onRetry }) => (
   <div style={{ padding: '64px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
@@ -27,6 +28,8 @@ const LeadsPage = () => {
   const [debouncedTerm, setDebouncedTerm] = useState('');
   const [scoreFilter, setScoreFilter] = useState('All Scores');
   const [signalFilter, setSignalFilter] = useState('Any Signal');
+  const [auditFilter, setAuditFilter] = useState('All Audits');
+  const [findingFilter, setFindingFilter] = useState('All Findings');
   const [scanFilter, setScanFilter] = useState(urlScanId);
   const [page, setPage] = useState(1);
 
@@ -46,6 +49,8 @@ const LeadsPage = () => {
     search: debouncedTerm,
     scoreMin: scoreFilter === '≥ 75 (High)' ? 75 : scoreFilter === '≥ 50 (Med)' ? 50 : undefined,
     signal: signalFilter !== 'Any Signal' ? signalFilter : undefined,
+    websiteAuditStatus: auditFilter === 'All Audits' ? undefined : auditFilter,
+    findingCategory: findingFilter === 'All Findings' ? undefined : findingFilter,
     scanId: scanFilter !== 'All Scans' ? scanFilter : undefined,
     page,
     limit: 50,
@@ -82,7 +87,7 @@ const LeadsPage = () => {
         newSet.delete(id);
         return newSet;
       });
-    } catch (err) {
+    } catch {
       alert("Failed to suppress lead.");
       setSuppressing(prev => {
         const newSet = new Set(prev);
@@ -100,7 +105,7 @@ const LeadsPage = () => {
       if (lead) {
         try {
           await suppressLead.mutateAsync({ leadId: lead.id, businessName: lead.name });
-        } catch (err) {
+        } catch {
           console.error("Failed to bulk suppress", id);
         }
       }
@@ -133,9 +138,11 @@ const LeadsPage = () => {
         </h1>
       </header>
 
+      <QualificationQueue />
+
       {/* Filter Bar */}
       <div style={{ 
-        display: 'flex', gap: '16px', backgroundColor: 'var(--white)', padding: '16px', 
+        display: 'flex', flexWrap: 'wrap', gap: '16px', backgroundColor: 'var(--white)', padding: '16px',
         border: 'var(--border)', alignItems: 'flex-end', position: 'sticky', top: 0, zIndex: 50
       }}>
         <div style={{ flex: 1 }}>
@@ -165,8 +172,33 @@ const LeadsPage = () => {
           <select value={scanFilter} onChange={(e) => { setScanFilter(e.target.value); setPage(1); }} style={{ height: '44px', border: 'var(--border)', backgroundColor: 'var(--white)', fontFamily: 'var(--font-body)', padding: '0 12px' }}>
             <option>All Scans</option>
             {urlScanId !== 'All Scans' && <option value={urlScanId}>{urlScanId}</option>}
-            <option value="Scan-1">Scan-1</option>
-            <option value="Scan-2">Scan-2</option>
+            {urlScanId !== 'All Scans' && <option value={urlScanId}>Current scan · {urlScanId.slice(0, 8)}</option>}
+          </select>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '160px' }}>
+          <label style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold' }}>WEBSITE AUDIT</label>
+          <select value={auditFilter} onChange={(e) => { setAuditFilter(e.target.value); setPage(1); }} style={{ height: '44px', border: 'var(--border)', backgroundColor: 'var(--white)', fontFamily: 'var(--font-body)', padding: '0 12px' }}>
+            <option value="All Audits">All Audits</option>
+            <option value="not_audited">Not audited</option>
+            <option value="pending">Pending</option>
+            <option value="running">Running</option>
+            <option value="completed">Completed</option>
+            <option value="partial">Partial</option>
+            <option value="failed">Failed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '170px' }}>
+          <label style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold' }}>LATEST FINDING AREA</label>
+          <select value={findingFilter} onChange={(e) => { setFindingFilter(e.target.value); setPage(1); }} style={{ height: '44px', border: 'var(--border)', backgroundColor: 'var(--white)', fontFamily: 'var(--font-body)', padding: '0 12px' }}>
+            <option value="All Findings">All Findings</option>
+            <option value="availability">Reliability</option>
+            <option value="website_identity">Website identity</option>
+            <option value="mobile">Mobile usability</option>
+            <option value="performance">Performance</option>
+            <option value="technical_seo">Technical SEO</option>
+            <option value="conversion_capabilities">Conversion capabilities</option>
+            <option value="technology">Technologies</option>
           </select>
         </div>
         <Button variant="outline" style={{ display: 'flex', gap: '8px', height: '44px' }}>
@@ -219,7 +251,7 @@ const LeadsPage = () => {
             <thead>
               <tr>
                 <th style={{ width: '40px' }}><input type="checkbox" disabled /></th>
-                <th>Business Name</th><th>City</th><th>Rating</th><th>Reviews</th><th>Score</th><th>Signals</th><th style={{ width: '60px' }}>Actions</th>
+                <th>Business Name</th><th>City</th><th>Rating</th><th>Reviews</th><th>Legacy score</th><th>Signals</th><th style={{ width: '60px' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -254,7 +286,7 @@ const LeadsPage = () => {
                 <th>City</th>
                 <th>Rating</th>
                 <th>Reviews</th>
-                <th>Score</th>
+                <th>Legacy score</th>
                 <th>Signals</th>
                 <th style={{ width: '60px', textAlign: 'center' }}>Actions</th>
               </tr>
@@ -270,13 +302,15 @@ const LeadsPage = () => {
                     />
                   </td>
                   <td>
-                    <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
+                    <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center' }}>
                       <Link 
-                        to={`/leads/${lead.id}`}
+                        to={`/leads/${lead.id}${scanFilter !== 'All Scans' ? `?scan_id=${encodeURIComponent(scanFilter)}` : ''}`}
                         className="lead-link"
                       >
                         {lead.name}
                       </Link>
+                      <small style={{ color: 'var(--gray-mid)', whiteSpace: 'nowrap' }}>{lead.source_provider} · {lead.primary_category || 'category unknown'}</small>
+                      <small style={{ color: 'var(--gray-mid)', whiteSpace: 'nowrap' }}>Website audit: {lead.website_audit_status || 'not audited'}</small>
                     </div>
                   </td>
                   <td>
@@ -286,12 +320,12 @@ const LeadsPage = () => {
                   </td>
                   <td style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: lead.rating && lead.rating < 4.0 ? 'var(--gold)' : 'var(--black)' }}>
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
-                      {lead.rating ? `${lead.rating} ★` : 'N/A'}
+                      {lead.rating != null ? `${lead.rating} ★` : 'Not provided'}
                     </div>
                   </td>
                   <td style={{ fontFamily: 'var(--font-heading)', fontSize: '14px', fontWeight: 'bold' }}>
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center' }}>
-                      {lead.reviewCount || lead.reviews || 0}
+                      {lead.reviewCount ?? 'Not provided'}
                     </div>
                   </td>
                   <td>
@@ -318,7 +352,7 @@ const LeadsPage = () => {
                           <div style={{
                             position: 'absolute', right: '40px', top: '10px', backgroundColor: 'var(--white)', border: 'var(--border)', boxShadow: 'var(--shadow)', zIndex: 10, display: 'flex', flexDirection: 'column', width: '150px'
                           }}>
-                            <button onClick={() => navigate(`/leads/${lead.id}`)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>View Detail</button>
+                            <button onClick={() => navigate(`/leads/${lead.id}${scanFilter !== 'All Scans' ? `?scan_id=${encodeURIComponent(scanFilter)}` : ''}`)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>View Detail</button>
                             <button style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>Copy Email Draft</button>
                             <button onClick={() => handleSuppress(lead.id, lead.name)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', color: 'var(--red)', fontWeight: 'bold' }}>Suppress Lead</button>
                           </div>

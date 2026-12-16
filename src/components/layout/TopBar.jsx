@@ -9,7 +9,7 @@ const TopBar = ({ showMockBadge }) => {
 
   const handleSignOut = async () => {
     await signOut();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   return (
@@ -79,7 +79,7 @@ const TopBar = ({ showMockBadge }) => {
           borderRadius: '9999px',
           cursor: 'pointer'
         }}>
-          PROFILE
+          SIGN OUT
         </button>
       </div>
     </div>

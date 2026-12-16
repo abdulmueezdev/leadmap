@@ -26,8 +26,8 @@ async def seed_default_rules(user_id: UUID, db: AsyncSession):
             Rule(rule_set_id=rule_set.id, name="Low Review Count", type="threshold", field="user_ratings_total", operator="less_than", value="25", weight=20),
             Rule(rule_set_id=rule_set.id, name="Low Rating", type="threshold", field="rating", operator="less_than", value="4.2", weight=15),
             Rule(rule_set_id=rule_set.id, name="Category Match", type="category", field="place_types", operator="contains_any", value="restaurant,food", weight=10),
-            Rule(rule_set_id=rule_set.id, name="No Booking Form", type="boolean", field="has_booking_link", operator="is_null", weight=10),
-            Rule(rule_set_id=rule_set.id, name="Outdated Site", type="boolean", field="has_viewport_meta", operator="is_null", weight=10),
+            Rule(rule_set_id=rule_set.id, name="No Booking Form", type="boolean", field="has_booking_link", operator="equals", value="false", weight=10),
+            Rule(rule_set_id=rule_set.id, name="Outdated Site", type="boolean", field="has_viewport_meta", operator="equals", value="false", weight=10),
             Rule(rule_set_id=rule_set.id, name="No Phone", type="boolean", field="phone", operator="is_null", weight=5),
         ]
         
@@ -37,5 +37,5 @@ async def seed_default_rules(user_id: UUID, db: AsyncSession):
         logger.info("default_rules_seeded", user_id=str(user_id), rule_set_id=str(rule_set.id))
     except Exception as e:
         await db.rollback()
-        logger.error("seed_default_rules_failed", user_id=str(user_id), error=str(e))
+        logger.error("seed_default_rules_failed", user_id=str(user_id), error_type=type(e).__name__)
         raise e

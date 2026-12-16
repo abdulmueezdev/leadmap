@@ -1,0 +1,1631 @@
+{
+  "challenge": [
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "roofers",
+      "challenge_source_slot": 4,
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:37:37.573019",
+      "country": "United Kingdom",
+      "lead_ref": "lead_1356403a78c53c7ecfba879d",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Ultraflex Flat Roof Systems",
+      "primary_category": "roofing",
+      "slot": 4,
+      "source_audit": "audit_f711ac35659189637f811e26",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_c047f50c2c4760736b85a223",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_c047f50c2c4760736b85a223",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.ultraflexflatroofs.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Microsoft, Overture Maps Foundation.",
+      "category": "plumbers",
+      "challenge_source_slot": 2,
+      "city": "Manchester",
+      "collected_at": "2026-12-16T12:35:27.91462",
+      "country": "United Kingdom",
+      "lead_ref": "lead_af3037c9900ab2d0725af315",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Conclusive Property Services",
+      "primary_category": "plumbing",
+      "slot": 2,
+      "source_audit": "audit_081dd4ddfd7abfd045bfe8b8",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "microsoft",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "Microsoft",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_cf9ad096f92b7a5357926bb3",
+            "update_time": "2025-09-09T03:10:23.380Z",
+            "version": "2025-10-20"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_57b82cf81a57cbc09e0e4668",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://www.conclusiveproperty.com/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "roofers",
+      "challenge_source_slot": 12,
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:37:37.555536",
+      "country": "United Kingdom",
+      "lead_ref": "lead_6ba078dadf8700a19b43b2b5",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Adept Roofing Ltd",
+      "primary_category": "roofing",
+      "slot": 12,
+      "source_audit": "audit_808e509fcfb13b372ef7284b",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_c95835406c8be8603855b7ff",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_c95835406c8be8603855b7ff",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.adeptroofingltd.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "plumbers",
+      "challenge_source_slot": 1,
+      "city": "Manchester",
+      "collected_at": "2026-12-16T12:35:27.922612",
+      "country": "United Kingdom",
+      "lead_ref": "lead_f571b27a72b2ebb654de9cba",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Lacey Bathrooms",
+      "primary_category": "plumbing",
+      "slot": 1,
+      "source_audit": "audit_cca98e2fdf804682ccc1a5df",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_92c335d70c3ca37a5783c220",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://www.laceyplumbing.co.uk/"
+    }
+  ],
+  "challenge_rule": "Preselected historical cases with ambiguous identity, sparse evidence, and possible improvements. Deduplicated from representative records.",
+  "enrollment_rule": "Deterministic hash ordering within archived city/category strata, round-robin. No website quality or presence filter.",
+  "records_sha256": "c84926a03660cd2154719130466b55a8726275ed3a4cb573ad7abd72882ed6d1",
+  "release": "2026-11-18.0",
+  "representative": [
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "dentists",
+      "city": "Lahore",
+      "collected_at": "2026-12-16T03:22:46.430367",
+      "country": "Pakistan",
+      "discovery_ref": "scan_71e9d87af8852788611adf1f",
+      "lead_ref": "lead_32fb2a021e549398fdb86ffa",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Dental Syndicate",
+      "primary_category": "dental_clinic",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_240239172cda1a281c7d0976",
+            "update_time": "2026-10-12T00:00:00.000Z",
+            "version": "2026-10-12"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://dental-syndicate.vercel.app/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "Lahore",
+      "collected_at": "2026-12-16T12:38:58.233238",
+      "country": "Pakistan",
+      "discovery_ref": "scan_f1557e0e55eaa8a5578d4726",
+      "lead_ref": "lead_4cea67748db71aedc792f15d",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Farooq & Sons",
+      "primary_category": "plumbing",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_a3b5744996460fcf0b7d8b10",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.farooqsons.com.pk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "dentists",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T03:23:35.79491",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_b7b51a87113a911a8edbdd43",
+      "lead_ref": "lead_97b75218d206238e547cabc3",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Volition Smile Dental Clinic",
+      "primary_category": "general_dentistry",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_c4ef2e31a5cad3d7ca35c5ff",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.volitionsmile.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T12:35:27.916976",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_88f552d2d186c74dcbfafd3d",
+      "lead_ref": "lead_e3010db5f1372851d3710ce6",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Neil Davenport",
+      "primary_category": "plumbing",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_84c7f7aca644783a5b24dd7b",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_84c7f7aca644783a5b24dd7b",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": null
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "restaurants",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T03:22:12.675133",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_ada48cae6104cdf550c157ce",
+      "lead_ref": "lead_b5f3a5b8beb3e915c91cde57",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Istanbul Shawarma",
+      "primary_category": "doner_kebab_restaurant",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_ec9bb7e486e6f12847dea103",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_ec9bb7e486e6f12847dea103",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://istanbulshawarmatakeaway.com/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Microsoft, Overture Maps Foundation.",
+      "category": "roofers",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T12:37:37.535424",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_247d3de20a455700873f4096",
+      "lead_ref": "lead_84059f41a1025cfa40263168",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Ringlow Roofing",
+      "primary_category": "roofing",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "microsoft",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "Microsoft",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_91e8271b6d6457098b040c73",
+            "update_time": "2013-11-29T20:16:59.477Z",
+            "version": "2025-10-20"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_ae04d4f5a9df22a92ce5948e",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://ringlowroofing.com/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "dentists",
+      "city": "Lahore",
+      "collected_at": "2026-12-16T03:22:46.448744",
+      "country": "Pakistan",
+      "discovery_ref": "scan_71e9d87af8852788611adf1f",
+      "lead_ref": "lead_b1b6e0b44d0a7b2b96a939a6",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Dr. Ahmed Ammar Shamsi. Oral & MF Surgeon",
+      "primary_category": "dental_clinic",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_6ec130b5df584059e7dfc327",
+            "update_time": "2026-10-12T00:00:00.000Z",
+            "version": "2026-10-12"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": null
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "Lahore",
+      "collected_at": "2026-12-16T12:38:58.227326",
+      "country": "Pakistan",
+      "discovery_ref": "scan_f1557e0e55eaa8a5578d4726",
+      "lead_ref": "lead_674302960b109eb339be4349",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Farooq & Sons",
+      "primary_category": "plumbing",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_a3b5744996460fcf0b7d8b10",
+            "update_time": "2026-10-12T00:00:00.000Z",
+            "version": "2026-10-12"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.farooqsons.com.pk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "dentists",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T03:23:35.786164",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_b7b51a87113a911a8edbdd43",
+      "lead_ref": "lead_f3fff95413e13891848dd1e4",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Smile MCR",
+      "primary_category": "dental_clinic",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_499384f642085a37664884bb",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://linktr.ee/smile_manchester"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:35:27.878713",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_88f552d2d186c74dcbfafd3d",
+      "lead_ref": "lead_e0d3537df38404a58c1843e8",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Harrison Mccarthy Bathroom",
+      "primary_category": "plumbing",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_cfad8b21f5ac268c082355fc",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_cfad8b21f5ac268c082355fc",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.harrisonmccarthy.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "restaurants",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T03:22:12.700339",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_ada48cae6104cdf550c157ce",
+      "lead_ref": "lead_5f0efe09d9afc5b53f23fcb8",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Zumu X Dive",
+      "primary_category": "restaurant",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_cc908a0ef76f7a5a78f3d0fe",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://zumustreet.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "roofers",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:37:37.557807",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_247d3de20a455700873f4096",
+      "lead_ref": "lead_f4ce58217e3c500c3b5a01bc",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "T Mccreery & Sons",
+      "primary_category": "roofing",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_92723f92254a351639ce4108",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_92723f92254a351639ce4108",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.tmccreeryandsons.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "dentists",
+      "city": "Lahore",
+      "collected_at": "2026-12-16T03:22:46.455315",
+      "country": "Pakistan",
+      "discovery_ref": "scan_71e9d87af8852788611adf1f",
+      "lead_ref": "lead_cafdcb8b2697f3fcd9e67781",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Dental Avenue",
+      "primary_category": "dental_clinic",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_32fd5f2c00fd1a7fd52485e8",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": null
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Microsoft, Overture Maps Foundation.",
+      "category": "dentists",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T03:23:35.778947",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_b7b51a87113a911a8edbdd43",
+      "lead_ref": "lead_da7d647c0a5cd6c6485000fc",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Oak Mount Dental Practice",
+      "primary_category": "general_dentistry",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "microsoft",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "Microsoft",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_16f6699167b11b1393c980ec",
+            "update_time": "2016-12-25T22:52:09.630Z",
+            "version": "2025-10-20"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": null
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T12:35:27.911923",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_88f552d2d186c74dcbfafd3d",
+      "lead_ref": "lead_387f2969e8862ba9b6b5142c",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "AT Central Heating",
+      "primary_category": "plumbing",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_7303f485de2fc1cd8e00a5cc",
+            "update_time": "2026-10-12T00:00:00.000Z",
+            "version": "2026-10-12"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://sites.google.com/view/atcentralheatinggm"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "restaurants",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T03:22:12.684881",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_ada48cae6104cdf550c157ce",
+      "lead_ref": "lead_0a76c9ee063e41b10caf8498",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Yellow's Hotdogs & Loaded Fries",
+      "primary_category": "hot_dog_restaurant",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_8477bbeff0abb18aa25493af",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_8477bbeff0abb18aa25493af",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": null
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "roofers",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:37:37.532651",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_247d3de20a455700873f4096",
+      "lead_ref": "lead_568179fe5deb117941414c2d",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Roof Plus Uk Ltd",
+      "primary_category": "roofing",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_a7957a82b8b8fe525898fd6e",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_a7957a82b8b8fe525898fd6e",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": null
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "dentists",
+      "city": "Lahore",
+      "collected_at": "2026-12-16T03:22:46.444282",
+      "country": "Pakistan",
+      "discovery_ref": "scan_71e9d87af8852788611adf1f",
+      "lead_ref": "lead_b213aaa41f89612200635e59",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Saeed Memorial Dental surgery",
+      "primary_category": "cosmetic_dentistry",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_f8c43258e12f7848ca4cd906",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://www.threads.net/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Microsoft, Overture Maps Foundation.",
+      "category": "dentists",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T03:23:35.799351",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_b7b51a87113a911a8edbdd43",
+      "lead_ref": "lead_d753d1ad0ad3c4db7d23044d",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Fog Lane Dental Practice",
+      "primary_category": "general_dentistry",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "microsoft",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "Microsoft",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_6f3d50d56628848edf01dba4",
+            "update_time": "2017-05-22T12:39:04.610Z",
+            "version": "2025-10-20"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": null
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:35:27.892985",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_88f552d2d186c74dcbfafd3d",
+      "lead_ref": "lead_48525a48481b5053e8769bdd",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "City Centre Maintenance",
+      "primary_category": "plumbing",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_cc25644d66d95ac7f6d186c9",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_cc25644d66d95ac7f6d186c9",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://citycentremaintenancemcr.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "restaurants",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T03:22:12.698166",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_ada48cae6104cdf550c157ce",
+      "lead_ref": "lead_77a4c5f8fd498a93184219bd",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Orient House",
+      "primary_category": "chinese_restaurant",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_95f4eed427ce4aed8d64d75b",
+            "update_time": "2026-10-12T00:00:00.000Z",
+            "version": "2026-10-12"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": null
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "roofers",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:37:37.54612",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_247d3de20a455700873f4096",
+      "lead_ref": "lead_7b337aba01c8d0ba5e568544",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Hq Roofing & Property Development",
+      "primary_category": "roofing",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_a958c24749e6c4d9c12b29c4",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_a958c24749e6c4d9c12b29c4",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.hqroofing.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "dentists",
+      "city": "Lahore",
+      "collected_at": "2026-12-16T03:22:46.427881",
+      "country": "Pakistan",
+      "discovery_ref": "scan_71e9d87af8852788611adf1f",
+      "lead_ref": "lead_7badfcc4afa312558b8cb4a7",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Infinity Dental Lahore",
+      "primary_category": "dental_clinic",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_e21f9201f1be8e38b54ba7f5",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": null
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "dentists",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T03:23:35.776441",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_b7b51a87113a911a8edbdd43",
+      "lead_ref": "lead_2c9ed7ad61399bab62112bbe",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Made Dental",
+      "primary_category": "dental_clinic",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_2b2de4ea37d0d055d0f11088",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_2b2de4ea37d0d055d0f11088",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.madedental.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T12:35:27.882671",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_88f552d2d186c74dcbfafd3d",
+      "lead_ref": "lead_639038d879d3472b51162cc6",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Ashbridge Plumbing",
+      "primary_category": "plumbing",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_df7872b4e20e29da2c65f729",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": null
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "restaurants",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T03:22:12.693723",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_ada48cae6104cdf550c157ce",
+      "lead_ref": "lead_26a24f7601312d9ef34b3060",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Rock Lobster MCR",
+      "primary_category": "seafood_restaurant",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_a16c266d899b46fb2e171cdb",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://twitter.com/RockLobsterMCR"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Microsoft, Overture Maps Foundation.",
+      "category": "roofers",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T12:37:37.537894",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_247d3de20a455700873f4096",
+      "lead_ref": "lead_7d039671114a71c544029f2d",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Hummingbird Roofing",
+      "primary_category": "roofing",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "microsoft",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "Microsoft",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_6d8ea7d8995cffcf15b6f5bb",
+            "update_time": "2014-07-16T17:42:59.160Z",
+            "version": "2025-10-20"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_4e56880029ad50c7bb14570b",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": null
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "dentists",
+      "city": "Lahore",
+      "collected_at": "2026-12-16T03:22:46.417722",
+      "country": "Pakistan",
+      "discovery_ref": "scan_71e9d87af8852788611adf1f",
+      "lead_ref": "lead_63bc35f3b4efe26ead74967e",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Sparkling Smile Dental",
+      "primary_category": "dental_clinic",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_1e49c919c452fe07852d1785",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://wa.me/923010000775"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "dentists",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T03:23:35.788361",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_b7b51a87113a911a8edbdd43",
+      "lead_ref": "lead_4eaf9a25988bf7fa930e8382",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Whitefield Dental",
+      "primary_category": "general_dentistry",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_1bbb9227a79819fac4c7cbc6",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://www.whitefielddentalpractice.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T12:35:27.909658",
+      "country": "United Kingdom",
+      "discovery_ref": "scan_88f552d2d186c74dcbfafd3d",
+      "lead_ref": "lead_8ae06141feea6572d1011ce2",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "S & M Plumbing & Heating",
+      "primary_category": "plumbing",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Retained Phase 2 Overture discovery snapshot",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_be8b130acd09b845d3c61fac",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.sandmplumbingandheating.co.uk/"
+    }
+  ],
+  "selection_limits": "Archived query slices are a coverage sample of retained records, not a market prevalence sample.",
+  "version": "qualification-cohorts-v1"
+}

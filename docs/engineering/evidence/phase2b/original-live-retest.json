@@ -1,0 +1,3446 @@
+{
+  "audits": [
+    {
+      "analyzer_status": {
+        "analyzer_failures": [],
+        "availability": "completed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "completed",
+        "identity_analysis": "completed",
+        "mobile_static": "completed_static_only",
+        "page_discovery": "completed",
+        "performance_static": "completed_static_only",
+        "pipeline_stage": "completed",
+        "public_contacts": "completed",
+        "recommendations": "withheld_identity_unverified",
+        "static_scope_assessment": "completed",
+        "supported_static_pipeline": "completed",
+        "technical_seo": "completed",
+        "technology_detection": "completed",
+        "website_resolution": "candidate_uncertain"
+      },
+      "analyzers_attempted": [
+        "website_resolution",
+        "identity_analysis",
+        "availability",
+        "page_discovery",
+        "mobile_static",
+        "performance_static",
+        "technical_seo",
+        "conversion_capabilities",
+        "technology_detection",
+        "public_contacts",
+        "static_scope_assessment",
+        "supported_static_pipeline"
+      ],
+      "analyzers_skipped": [
+        {
+          "analyzer": "browser",
+          "reason": "disabled_unisolated"
+        },
+        {
+          "analyzer": "recommendations",
+          "reason": "withheld_identity_unverified"
+        }
+      ],
+      "application_response_bytes": 475582,
+      "business_name": "unavailable_in_sanitized_phase2_evidence",
+      "category": "dentists",
+      "city": "Manchester",
+      "contact_count": 5,
+      "dns_resolutions": [
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "www.dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 80,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "www.dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "www.dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 80,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "www.dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "www.dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "dentologychorlton.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        }
+      ],
+      "duration_ms": 40692,
+      "failure_details": {},
+      "finding_summary": [
+        {
+          "category": "availability",
+          "code": "availability.http_response.success",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "availability",
+          "code": "availability.redirect.permanent",
+          "severity": "info",
+          "source_url": "http://www.dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "availability",
+          "code": "availability.redirect.permanent",
+          "severity": "info",
+          "source_url": "https://www.dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "website_identity",
+          "code": "identity.candidate_uncertain",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "unknown"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.viewport_meta.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.fixed_width_css.indicator",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.viewport_meta.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/contact-us/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.fixed_width_css.indicator",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/contact-us/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.viewport_meta.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.fixed_width_css.indicator",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.viewport_meta.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/braces-aligners/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.fixed_width_css.indicator",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/services/braces-aligners/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.viewport_meta.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/cosmetic-dentistry/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.fixed_width_css.indicator",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/services/cosmetic-dentistry/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.static_resource_indicators",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.html_response.slow",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.static_resource_indicators",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/contact-us/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.html_response.slow",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/contact-us/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.static_resource_indicators",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.html_response.slow",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.static_resource_indicators",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/braces-aligners/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.html_response.slow",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/services/braces-aligners/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.static_resource_indicators",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/cosmetic-dentistry/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.html_response.slow",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/services/cosmetic-dentistry/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.title.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.meta_description.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.canonical.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.robots_directive.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.h1.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.local_business_schema.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.image_alt_coverage.measured",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.title.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/contact-us/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.meta_description.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/contact-us/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.canonical.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/contact-us/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.robots_directive.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/contact-us/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.h1.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/contact-us/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.local_business_schema.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/contact-us/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.image_alt_coverage.measured",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/contact-us/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.title.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.meta_description.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.canonical.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.robots_directive.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.h1.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.local_business_schema.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.image_alt_coverage.measured",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.title.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/braces-aligners/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.meta_description.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/braces-aligners/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.canonical.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/braces-aligners/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.robots_directive.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/braces-aligners/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.h1.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/braces-aligners/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.local_business_schema.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/braces-aligners/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.image_alt_coverage.measured",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/services/braces-aligners/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.title.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/cosmetic-dentistry/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.meta_description.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/cosmetic-dentistry/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.canonical.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/cosmetic-dentistry/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.robots_directive.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/cosmetic-dentistry/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.h1.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/cosmetic-dentistry/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.local_business_schema.present",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/services/cosmetic-dentistry/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.image_alt_coverage.measured",
+          "severity": "low",
+          "source_url": "https://dentologychorlton.co.uk/services/cosmetic-dentistry/",
+          "status": "observed_present"
+        },
+        {
+          "category": "conversion_capabilities",
+          "code": "capability.contact_page.detected",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "conversion_capabilities",
+          "code": "capability.form.detected",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "conversion_capabilities",
+          "code": "capability.booking_link.detected",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technology",
+          "code": "technology.wordpress.detected",
+          "severity": "info",
+          "source_url": "https://dentologychorlton.co.uk/",
+          "status": "observed_present"
+        }
+      ],
+      "html_response_bytes": 473912,
+      "http_requests": [
+        {
+          "error_code": null,
+          "failure_category": null,
+          "failure_details": {},
+          "redirects": [
+            {
+              "from_url": "http://www.dentologychorlton.co.uk/",
+              "kind": "permanent",
+              "status_code": 301,
+              "to_url": "https://www.dentologychorlton.co.uk/"
+            },
+            {
+              "from_url": "https://www.dentologychorlton.co.uk/",
+              "kind": "permanent",
+              "status_code": 301,
+              "to_url": "https://dentologychorlton.co.uk/"
+            }
+          ],
+          "stage": null,
+          "status": 200,
+          "url": "http://www.dentologychorlton.co.uk/"
+        },
+        {
+          "error_code": null,
+          "failure_category": null,
+          "failure_details": {},
+          "redirects": [],
+          "stage": null,
+          "status": 200,
+          "url": "https://dentologychorlton.co.uk/contact-us/"
+        },
+        {
+          "error_code": null,
+          "failure_category": null,
+          "failure_details": {},
+          "redirects": [],
+          "stage": null,
+          "status": 200,
+          "url": "https://dentologychorlton.co.uk/our-team/"
+        },
+        {
+          "error_code": null,
+          "failure_category": null,
+          "failure_details": {},
+          "redirects": [],
+          "stage": null,
+          "status": 200,
+          "url": "https://dentologychorlton.co.uk/services/braces-aligners/"
+        },
+        {
+          "error_code": null,
+          "failure_category": null,
+          "failure_details": {},
+          "redirects": [],
+          "stage": null,
+          "status": 200,
+          "url": "https://dentologychorlton.co.uk/services/cosmetic-dentistry/"
+        }
+      ],
+      "identity_evidence_types": [
+        "city_match"
+      ],
+      "identity_status": "candidate_uncertain",
+      "lead_id": "unavailable_in_sanitized_phase2_evidence",
+      "location_id": "manchester_gb",
+      "original_entry_index": 1,
+      "pages": [
+        {
+          "content_type": "text/html",
+          "final_url": "https://dentologychorlton.co.uk/",
+          "http_status": 200,
+          "ordinal": 0,
+          "outcome": "success",
+          "page_role": "homepage",
+          "page_url": "http://www.dentologychorlton.co.uk/",
+          "redirect_count": 2,
+          "response_bytes": 155592,
+          "response_time_ms": 7621,
+          "robots_allowed": true,
+          "tls_verified": true
+        },
+        {
+          "content_type": "text/html",
+          "final_url": "https://dentologychorlton.co.uk/contact-us/",
+          "http_status": 200,
+          "ordinal": 1,
+          "outcome": "success",
+          "page_role": "contact",
+          "page_url": "https://dentologychorlton.co.uk/contact-us/",
+          "redirect_count": 0,
+          "response_bytes": 72615,
+          "response_time_ms": 5733,
+          "robots_allowed": true,
+          "tls_verified": true
+        },
+        {
+          "content_type": "text/html",
+          "final_url": "https://dentologychorlton.co.uk/our-team/",
+          "http_status": 200,
+          "ordinal": 2,
+          "outcome": "success",
+          "page_role": "about",
+          "page_url": "https://dentologychorlton.co.uk/our-team/",
+          "redirect_count": 0,
+          "response_bytes": 81593,
+          "response_time_ms": 4135,
+          "robots_allowed": true,
+          "tls_verified": true
+        },
+        {
+          "content_type": "text/html",
+          "final_url": "https://dentologychorlton.co.uk/services/braces-aligners/",
+          "http_status": 200,
+          "ordinal": 3,
+          "outcome": "success",
+          "page_role": "services",
+          "page_url": "https://dentologychorlton.co.uk/services/braces-aligners/",
+          "redirect_count": 0,
+          "response_bytes": 81369,
+          "response_time_ms": 4138,
+          "robots_allowed": true,
+          "tls_verified": true
+        },
+        {
+          "content_type": "text/html",
+          "final_url": "https://dentologychorlton.co.uk/services/cosmetic-dentistry/",
+          "http_status": 200,
+          "ordinal": 4,
+          "outcome": "success",
+          "page_role": "services",
+          "page_url": "https://dentologychorlton.co.uk/services/cosmetic-dentistry/",
+          "redirect_count": 0,
+          "response_bytes": 82743,
+          "response_time_ms": 3421,
+          "robots_allowed": true,
+          "tls_verified": true
+        }
+      ],
+      "previous_audit_id": "unavailable_in_sanitized_phase2_evidence",
+      "previous_failure_code": "availability.access_blocked",
+      "previous_http_status": 301,
+      "previous_page_outcome": "access_blocked",
+      "previous_status": "failed",
+      "provider_provenance": "unavailable_in_sanitized_phase2_evidence",
+      "recommendation_count": 0,
+      "retest_audit_id": "not_persisted_direct_pipeline_retest",
+      "retest_error_code": null,
+      "retest_status": "completed",
+      "robots": [
+        {
+          "failure_class": null,
+          "policy": "rules_allow",
+          "redirects": [
+            {
+              "from_url": "http://www.dentologychorlton.co.uk/robots.txt",
+              "kind": "permanent",
+              "scope_url": "http://www.dentologychorlton.co.uk/",
+              "status_code": 301,
+              "to_url": "https://www.dentologychorlton.co.uk/robots.txt"
+            },
+            {
+              "from_url": "https://www.dentologychorlton.co.uk/robots.txt",
+              "kind": "permanent",
+              "scope_url": "http://www.dentologychorlton.co.uk/",
+              "status_code": 301,
+              "to_url": "https://dentologychorlton.co.uk/robots.txt"
+            },
+            {
+              "from_url": "https://www.dentologychorlton.co.uk/robots.txt",
+              "kind": "permanent",
+              "scope_url": "https://www.dentologychorlton.co.uk/",
+              "status_code": 301,
+              "to_url": "https://dentologychorlton.co.uk/robots.txt"
+            }
+          ],
+          "status": 200
+        },
+        {
+          "failure_class": null,
+          "policy": "rules_allow",
+          "redirects": [],
+          "status": 200
+        },
+        {
+          "failure_class": null,
+          "policy": "rules_allow",
+          "redirects": [],
+          "status": 200
+        },
+        {
+          "failure_class": null,
+          "policy": "rules_allow",
+          "redirects": [],
+          "status": 200
+        },
+        {
+          "failure_class": null,
+          "policy": "rules_allow",
+          "redirects": [],
+          "status": 200
+        }
+      ],
+      "sample": 1,
+      "static_markup_incomplete": false,
+      "website_url": "http://www.dentologychorlton.co.uk/"
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "pipeline_stage": "failed",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "analyzers_attempted": [
+        "website_resolution",
+        "availability"
+      ],
+      "analyzers_skipped": [
+        {
+          "analyzer": "page_discovery",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "mobile_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "browser",
+          "reason": "disabled_unisolated"
+        },
+        {
+          "analyzer": "performance_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technical_seo",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "conversion_capabilities",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technology_detection",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "public_contacts",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "recommendations",
+          "reason": "not_run"
+        }
+      ],
+      "application_response_bytes": 0,
+      "business_name": "unavailable_in_sanitized_phase2_evidence",
+      "category": "dentists",
+      "city": "Manchester",
+      "contact_count": 0,
+      "dns_resolutions": [
+        {
+          "address_classification": "resolution_failed",
+          "error_code": "dns_failure",
+          "host": "www.foggwhittinghamandcasserley.com",
+          "outcome": "failed",
+          "port": 80,
+          "resolver_error_code": "EAI_NONAME",
+          "resolver_error_number": 8,
+          "resolver_exception_type": "gaierror",
+          "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+        }
+      ],
+      "duration_ms": 303,
+      "failure_details": {
+        "address_classification": "resolution_failed",
+        "dns_resolutions": [
+          {
+            "address_classification": "resolution_failed",
+            "error_code": "dns_failure",
+            "host": "www.foggwhittinghamandcasserley.com",
+            "outcome": "failed",
+            "port": 80,
+            "resolver_error_code": "EAI_NONAME",
+            "resolver_error_number": 8,
+            "resolver_exception_type": "gaierror",
+            "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+          }
+        ],
+        "elapsed_ms": 303,
+        "error_code": "dns_failure",
+        "failure_category": "dns_failure",
+        "inspection_timestamp": "2026-12-16T10:59:11.287070",
+        "original_url": "http://www.foggwhittinghamandcasserley.com/",
+        "resolver_error_code": "EAI_NONAME",
+        "resolver_error_number": 8,
+        "resolver_exception_type": "gaierror",
+        "resolver_message": "[Errno 8] nodename nor servname provided, or not known",
+        "robots_redirects": [],
+        "robots_url": "http://www.foggwhittinghamandcasserley.com/robots.txt",
+        "stage": "robots_dns_resolution"
+      },
+      "finding_summary": [
+        {
+          "category": "availability",
+          "code": "availability.dns_failure",
+          "severity": "info",
+          "source_url": "http://www.foggwhittinghamandcasserley.com/",
+          "status": "inspection_failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "http_requests": [
+        {
+          "error_code": "dns_failure",
+          "failure_category": null,
+          "failure_details": {
+            "address_classification": "resolution_failed",
+            "dns_resolutions": [
+              {
+                "address_classification": "resolution_failed",
+                "error_code": "dns_failure",
+                "host": "www.foggwhittinghamandcasserley.com",
+                "outcome": "failed",
+                "port": 80,
+                "resolver_error_code": "EAI_NONAME",
+                "resolver_error_number": 8,
+                "resolver_exception_type": "gaierror",
+                "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+              }
+            ],
+            "resolver_error_code": "EAI_NONAME",
+            "resolver_error_number": 8,
+            "resolver_exception_type": "gaierror",
+            "resolver_message": "[Errno 8] nodename nor servname provided, or not known",
+            "robots_redirects": [],
+            "robots_url": "http://www.foggwhittinghamandcasserley.com/robots.txt",
+            "stage": "robots_dns_resolution"
+          },
+          "redirects": [],
+          "stage": "robots_dns_resolution",
+          "status": null,
+          "url": "http://www.foggwhittinghamandcasserley.com/"
+        }
+      ],
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "lead_id": "unavailable_in_sanitized_phase2_evidence",
+      "location_id": "manchester_gb",
+      "original_entry_index": 2,
+      "pages": [
+        {
+          "content_type": null,
+          "final_url": null,
+          "http_status": null,
+          "ordinal": 0,
+          "outcome": "dns_failure",
+          "page_role": "homepage",
+          "page_url": "http://www.foggwhittinghamandcasserley.com/",
+          "redirect_count": 0,
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": null,
+          "tls_verified": null
+        }
+      ],
+      "previous_audit_id": "unavailable_in_sanitized_phase2_evidence",
+      "previous_failure_code": "availability.dns_failure",
+      "previous_http_status": null,
+      "previous_page_outcome": "dns_failure",
+      "previous_status": "failed",
+      "provider_provenance": "unavailable_in_sanitized_phase2_evidence",
+      "recommendation_count": 0,
+      "retest_audit_id": "not_persisted_direct_pipeline_retest",
+      "retest_error_code": "dns_failure",
+      "retest_status": "failed",
+      "robots": [],
+      "sample": 2,
+      "static_markup_incomplete": null,
+      "website_url": "http://www.foggwhittinghamandcasserley.com/"
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "pipeline_stage": "failed",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "analyzers_attempted": [
+        "website_resolution",
+        "availability"
+      ],
+      "analyzers_skipped": [
+        {
+          "analyzer": "page_discovery",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "mobile_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "browser",
+          "reason": "disabled_unisolated"
+        },
+        {
+          "analyzer": "performance_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technical_seo",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "conversion_capabilities",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technology_detection",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "public_contacts",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "recommendations",
+          "reason": "not_run"
+        }
+      ],
+      "application_response_bytes": 0,
+      "business_name": "unavailable_in_sanitized_phase2_evidence",
+      "category": "dentists",
+      "city": "Manchester",
+      "contact_count": 0,
+      "dns_resolutions": [],
+      "duration_ms": 454,
+      "failure_details": {
+        "attempt_count": 1,
+        "connection_exception_type": "ConnectError",
+        "elapsed_ms": 454,
+        "error_code": "tls_handshake_failure",
+        "failure_category": "tls_handshake_failure",
+        "inspection_timestamp": "2026-12-16T10:59:11.745928",
+        "original_url": "https://mostondentalsurgery.co.uk/",
+        "sanitized_error_message": "TLS negotiation failed before an HTTP response was received.",
+        "stage": "robots",
+        "tls_exception_type": "SSLError"
+      },
+      "finding_summary": [
+        {
+          "category": "availability",
+          "code": "availability.tls_handshake_failure",
+          "severity": "info",
+          "source_url": "https://mostondentalsurgery.co.uk/",
+          "status": "inspection_failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "http_requests": [
+        {
+          "error_code": "tls_handshake_failure",
+          "failure_category": null,
+          "failure_details": {
+            "attempt_count": 1,
+            "connection_exception_type": "ConnectError",
+            "sanitized_error_message": "TLS negotiation failed before an HTTP response was received.",
+            "stage": "robots",
+            "tls_exception_type": "SSLError"
+          },
+          "redirects": [],
+          "stage": "robots",
+          "status": null,
+          "url": "https://mostondentalsurgery.co.uk/"
+        }
+      ],
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "lead_id": "unavailable_in_sanitized_phase2_evidence",
+      "location_id": "manchester_gb",
+      "original_entry_index": 3,
+      "pages": [
+        {
+          "content_type": null,
+          "final_url": null,
+          "http_status": null,
+          "ordinal": 0,
+          "outcome": "tls_handshake_failure",
+          "page_role": "homepage",
+          "page_url": "https://mostondentalsurgery.co.uk/",
+          "redirect_count": 0,
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": null,
+          "tls_verified": null
+        }
+      ],
+      "previous_audit_id": "unavailable_in_sanitized_phase2_evidence",
+      "previous_failure_code": "availability.certificate_error",
+      "previous_http_status": null,
+      "previous_page_outcome": "certificate_error",
+      "previous_status": "failed",
+      "provider_provenance": "unavailable_in_sanitized_phase2_evidence",
+      "recommendation_count": 0,
+      "retest_audit_id": "not_persisted_direct_pipeline_retest",
+      "retest_error_code": "tls_handshake_failure",
+      "retest_status": "failed",
+      "robots": [],
+      "sample": 3,
+      "static_markup_incomplete": null,
+      "website_url": "https://mostondentalsurgery.co.uk/"
+    },
+    {
+      "analyzer_status": {
+        "analyzer_failures": [],
+        "availability": "completed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "completed",
+        "identity_analysis": "completed",
+        "mobile_static": "completed_static_only",
+        "page_discovery": "completed",
+        "performance_static": "completed_static_only",
+        "pipeline_stage": "completed",
+        "public_contacts": "completed",
+        "recommendations": "withheld_identity_unverified",
+        "static_scope_assessment": "completed",
+        "supported_static_pipeline": "completed",
+        "technical_seo": "completed",
+        "technology_detection": "completed",
+        "website_resolution": "candidate_uncertain"
+      },
+      "analyzers_attempted": [
+        "website_resolution",
+        "identity_analysis",
+        "availability",
+        "page_discovery",
+        "mobile_static",
+        "performance_static",
+        "technical_seo",
+        "conversion_capabilities",
+        "technology_detection",
+        "public_contacts",
+        "static_scope_assessment",
+        "supported_static_pipeline"
+      ],
+      "analyzers_skipped": [
+        {
+          "analyzer": "browser",
+          "reason": "disabled_unisolated"
+        },
+        {
+          "analyzer": "recommendations",
+          "reason": "withheld_identity_unverified"
+        }
+      ],
+      "application_response_bytes": 2185560,
+      "business_name": "unavailable_in_sanitized_phase2_evidence",
+      "category": "dentists",
+      "city": "Manchester",
+      "contact_count": 6,
+      "dns_resolutions": [
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "www.joyfulortho.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "joyfulortho.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "www.joyfulortho.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "joyfulortho.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "joyfulortho.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "joyfulortho.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "joyfulortho.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "joyfulortho.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "joyfulortho.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "joyfulortho.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "joyfulortho.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "joyfulortho.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "joyfulortho.co.uk",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 1
+        }
+      ],
+      "duration_ms": 12510,
+      "failure_details": {},
+      "finding_summary": [
+        {
+          "category": "availability",
+          "code": "availability.http_response.success",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "availability",
+          "code": "availability.redirect.permanent",
+          "severity": "info",
+          "source_url": "https://www.joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "website_identity",
+          "code": "identity.candidate_uncertain",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "unknown"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.viewport_meta.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.fixed_width_css.indicator",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.viewport_meta.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/contact/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.fixed_width_css.indicator",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/contact/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.viewport_meta.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.fixed_width_css.indicator",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.viewport_meta.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/aboutjoyfulortho/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.fixed_width_css.indicator",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/aboutjoyfulortho/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.viewport_meta.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/join-our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.fixed_width_css.indicator",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/join-our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.static_resource_indicators",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.html_document.large",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.static_resource_indicators",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/contact/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.html_document.large",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/contact/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.static_resource_indicators",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.html_document.large",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.static_resource_indicators",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/aboutjoyfulortho/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.html_document.large",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/aboutjoyfulortho/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.static_resource_indicators",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/join-our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.title.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.meta_description.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.canonical.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.robots_directive.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.multiple_h1.detected",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.local_business_schema.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.image_alt_coverage.measured",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.title.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/contact/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.meta_description.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/contact/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.canonical.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/contact/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.robots_directive.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/contact/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.multiple_h1.detected",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/contact/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.local_business_schema.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/contact/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.image_alt_coverage.measured",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/contact/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.title.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.meta_description.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.canonical.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.robots_directive.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.multiple_h1.detected",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.local_business_schema.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.image_alt_coverage.measured",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.title.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/aboutjoyfulortho/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.meta_description.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/aboutjoyfulortho/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.canonical.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/aboutjoyfulortho/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.robots_directive.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/aboutjoyfulortho/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.multiple_h1.detected",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/aboutjoyfulortho/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.local_business_schema.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/aboutjoyfulortho/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.image_alt_coverage.measured",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/aboutjoyfulortho/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.title.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/join-our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.meta_description.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/join-our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.canonical.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/join-our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.robots_directive.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/join-our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.h1.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/join-our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.local_business_schema.present",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/join-our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.image_alt_coverage.measured",
+          "severity": "low",
+          "source_url": "https://joyfulortho.co.uk/join-our-team/",
+          "status": "observed_present"
+        },
+        {
+          "category": "conversion_capabilities",
+          "code": "capability.contact_page.detected",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "conversion_capabilities",
+          "code": "capability.form.detected",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "conversion_capabilities",
+          "code": "capability.booking_link.detected",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technology",
+          "code": "technology.wordpress.detected",
+          "severity": "info",
+          "source_url": "https://joyfulortho.co.uk/",
+          "status": "observed_present"
+        }
+      ],
+      "html_response_bytes": 2184834,
+      "http_requests": [
+        {
+          "error_code": null,
+          "failure_category": null,
+          "failure_details": {},
+          "redirects": [
+            {
+              "from_url": "https://www.joyfulortho.co.uk/",
+              "kind": "permanent",
+              "status_code": 301,
+              "to_url": "https://joyfulortho.co.uk/"
+            }
+          ],
+          "stage": null,
+          "status": 200,
+          "url": "https://www.joyfulortho.co.uk/"
+        },
+        {
+          "error_code": null,
+          "failure_category": null,
+          "failure_details": {},
+          "redirects": [],
+          "stage": null,
+          "status": 200,
+          "url": "https://joyfulortho.co.uk/contact/"
+        },
+        {
+          "error_code": null,
+          "failure_category": null,
+          "failure_details": {},
+          "redirects": [],
+          "stage": null,
+          "status": 200,
+          "url": "https://joyfulortho.co.uk/"
+        },
+        {
+          "error_code": null,
+          "failure_category": null,
+          "failure_details": {},
+          "redirects": [],
+          "stage": null,
+          "status": 200,
+          "url": "https://joyfulortho.co.uk/aboutjoyfulortho/"
+        },
+        {
+          "error_code": null,
+          "failure_category": null,
+          "failure_details": {},
+          "redirects": [],
+          "stage": null,
+          "status": 200,
+          "url": "https://joyfulortho.co.uk/join-our-team/"
+        }
+      ],
+      "identity_evidence_types": [
+        "city_match"
+      ],
+      "identity_status": "candidate_uncertain",
+      "lead_id": "unavailable_in_sanitized_phase2_evidence",
+      "location_id": "manchester_gb",
+      "original_entry_index": 4,
+      "pages": [
+        {
+          "content_type": "text/html",
+          "final_url": "https://joyfulortho.co.uk/",
+          "http_status": 200,
+          "ordinal": 0,
+          "outcome": "success",
+          "page_role": "homepage",
+          "page_url": "https://www.joyfulortho.co.uk/",
+          "redirect_count": 1,
+          "response_bytes": 682671,
+          "response_time_ms": 1176,
+          "robots_allowed": true,
+          "tls_verified": true
+        },
+        {
+          "content_type": "text/html",
+          "final_url": "https://joyfulortho.co.uk/contact/",
+          "http_status": 200,
+          "ordinal": 1,
+          "outcome": "success",
+          "page_role": "contact",
+          "page_url": "https://joyfulortho.co.uk/contact/",
+          "redirect_count": 0,
+          "response_bytes": 221099,
+          "response_time_ms": 999,
+          "robots_allowed": true,
+          "tls_verified": true
+        },
+        {
+          "content_type": "text/html",
+          "final_url": "https://joyfulortho.co.uk/",
+          "http_status": 200,
+          "ordinal": 2,
+          "outcome": "success",
+          "page_role": "about",
+          "page_url": "https://joyfulortho.co.uk/",
+          "redirect_count": 0,
+          "response_bytes": 682671,
+          "response_time_ms": 1148,
+          "robots_allowed": true,
+          "tls_verified": true
+        },
+        {
+          "content_type": "text/html",
+          "final_url": "https://joyfulortho.co.uk/aboutjoyfulortho/",
+          "http_status": 200,
+          "ordinal": 3,
+          "outcome": "success",
+          "page_role": "about",
+          "page_url": "https://joyfulortho.co.uk/aboutjoyfulortho/",
+          "redirect_count": 0,
+          "response_bytes": 413654,
+          "response_time_ms": 1005,
+          "robots_allowed": true,
+          "tls_verified": true
+        },
+        {
+          "content_type": "text/html",
+          "final_url": "https://joyfulortho.co.uk/join-our-team/",
+          "http_status": 200,
+          "ordinal": 4,
+          "outcome": "success",
+          "page_role": "about",
+          "page_url": "https://joyfulortho.co.uk/join-our-team/",
+          "redirect_count": 0,
+          "response_bytes": 184739,
+          "response_time_ms": 1002,
+          "robots_allowed": true,
+          "tls_verified": true
+        }
+      ],
+      "previous_audit_id": "unavailable_in_sanitized_phase2_evidence",
+      "previous_failure_code": "availability.access_blocked",
+      "previous_http_status": 301,
+      "previous_page_outcome": "access_blocked",
+      "previous_status": "failed",
+      "provider_provenance": "unavailable_in_sanitized_phase2_evidence",
+      "recommendation_count": 0,
+      "retest_audit_id": "not_persisted_direct_pipeline_retest",
+      "retest_error_code": null,
+      "retest_status": "completed",
+      "robots": [
+        {
+          "failure_class": null,
+          "policy": "rules_allow",
+          "redirects": [
+            {
+              "from_url": "https://www.joyfulortho.co.uk/robots.txt",
+              "kind": "permanent",
+              "scope_url": "https://www.joyfulortho.co.uk/",
+              "status_code": 301,
+              "to_url": "https://joyfulortho.co.uk/robots.txt"
+            }
+          ],
+          "status": 200
+        },
+        {
+          "failure_class": null,
+          "policy": "rules_allow",
+          "redirects": [],
+          "status": 200
+        },
+        {
+          "failure_class": null,
+          "policy": "rules_allow",
+          "redirects": [],
+          "status": 200
+        },
+        {
+          "failure_class": null,
+          "policy": "rules_allow",
+          "redirects": [],
+          "status": 200
+        },
+        {
+          "failure_class": null,
+          "policy": "rules_allow",
+          "redirects": [],
+          "status": 200
+        }
+      ],
+      "sample": 4,
+      "static_markup_incomplete": false,
+      "website_url": "https://www.joyfulortho.co.uk/"
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "pipeline_stage": "failed",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "analyzers_attempted": [
+        "website_resolution",
+        "availability"
+      ],
+      "analyzers_skipped": [
+        {
+          "analyzer": "page_discovery",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "mobile_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "browser",
+          "reason": "disabled_unisolated"
+        },
+        {
+          "analyzer": "performance_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technical_seo",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "conversion_capabilities",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technology_detection",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "public_contacts",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "recommendations",
+          "reason": "not_run"
+        }
+      ],
+      "application_response_bytes": 0,
+      "business_name": "unavailable_in_sanitized_phase2_evidence",
+      "category": "restaurants",
+      "city": "Manchester",
+      "contact_count": 0,
+      "dns_resolutions": [
+        {
+          "address_classification": "resolution_failed",
+          "error_code": "dns_failure",
+          "host": "haldiloungespicegrill.com",
+          "outcome": "failed",
+          "port": 80,
+          "resolver_error_code": "EAI_NONAME",
+          "resolver_error_number": 8,
+          "resolver_exception_type": "gaierror",
+          "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+        }
+      ],
+      "duration_ms": 182,
+      "failure_details": {
+        "address_classification": "resolution_failed",
+        "dns_resolutions": [
+          {
+            "address_classification": "resolution_failed",
+            "error_code": "dns_failure",
+            "host": "haldiloungespicegrill.com",
+            "outcome": "failed",
+            "port": 80,
+            "resolver_error_code": "EAI_NONAME",
+            "resolver_error_number": 8,
+            "resolver_exception_type": "gaierror",
+            "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+          }
+        ],
+        "elapsed_ms": 182,
+        "error_code": "dns_failure",
+        "failure_category": "dns_failure",
+        "inspection_timestamp": "2026-12-16T10:59:15.934785",
+        "original_url": "http://haldiloungespicegrill.com/",
+        "resolver_error_code": "EAI_NONAME",
+        "resolver_error_number": 8,
+        "resolver_exception_type": "gaierror",
+        "resolver_message": "[Errno 8] nodename nor servname provided, or not known",
+        "robots_redirects": [],
+        "robots_url": "http://haldiloungespicegrill.com/robots.txt",
+        "stage": "robots_dns_resolution"
+      },
+      "finding_summary": [
+        {
+          "category": "availability",
+          "code": "availability.dns_failure",
+          "severity": "info",
+          "source_url": "http://haldiloungespicegrill.com/",
+          "status": "inspection_failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "http_requests": [
+        {
+          "error_code": "dns_failure",
+          "failure_category": null,
+          "failure_details": {
+            "address_classification": "resolution_failed",
+            "dns_resolutions": [
+              {
+                "address_classification": "resolution_failed",
+                "error_code": "dns_failure",
+                "host": "haldiloungespicegrill.com",
+                "outcome": "failed",
+                "port": 80,
+                "resolver_error_code": "EAI_NONAME",
+                "resolver_error_number": 8,
+                "resolver_exception_type": "gaierror",
+                "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+              }
+            ],
+            "resolver_error_code": "EAI_NONAME",
+            "resolver_error_number": 8,
+            "resolver_exception_type": "gaierror",
+            "resolver_message": "[Errno 8] nodename nor servname provided, or not known",
+            "robots_redirects": [],
+            "robots_url": "http://haldiloungespicegrill.com/robots.txt",
+            "stage": "robots_dns_resolution"
+          },
+          "redirects": [],
+          "stage": "robots_dns_resolution",
+          "status": null,
+          "url": "http://haldiloungespicegrill.com/"
+        }
+      ],
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "lead_id": "unavailable_in_sanitized_phase2_evidence",
+      "location_id": "manchester_gb",
+      "original_entry_index": 5,
+      "pages": [
+        {
+          "content_type": null,
+          "final_url": null,
+          "http_status": null,
+          "ordinal": 0,
+          "outcome": "dns_failure",
+          "page_role": "homepage",
+          "page_url": "http://haldiloungespicegrill.com/",
+          "redirect_count": 0,
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": null,
+          "tls_verified": null
+        }
+      ],
+      "previous_audit_id": "unavailable_in_sanitized_phase2_evidence",
+      "previous_failure_code": "availability.dns_failure",
+      "previous_http_status": null,
+      "previous_page_outcome": "dns_failure",
+      "previous_status": "failed",
+      "provider_provenance": "unavailable_in_sanitized_phase2_evidence",
+      "recommendation_count": 0,
+      "retest_audit_id": "not_persisted_direct_pipeline_retest",
+      "retest_error_code": "dns_failure",
+      "retest_status": "failed",
+      "robots": [],
+      "sample": 1,
+      "static_markup_incomplete": null,
+      "website_url": "http://haldiloungespicegrill.com/"
+    },
+    {
+      "analyzer_status": {
+        "analyzer_failures": [],
+        "availability": "completed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "partial_static_markup",
+        "identity_analysis": "completed",
+        "mobile_static": "partial_static_markup",
+        "page_discovery": "partial_static_markup",
+        "performance_static": "completed_static_only",
+        "pipeline_stage": "completed",
+        "public_contacts": "partial_static_markup",
+        "recommendations": "withheld_identity_unverified",
+        "static_scope_assessment": "completed",
+        "supported_static_pipeline": "partial",
+        "technical_seo": "partial_static_markup",
+        "technology_detection": "completed",
+        "website_resolution": "candidate_uncertain"
+      },
+      "analyzers_attempted": [
+        "website_resolution",
+        "identity_analysis",
+        "availability",
+        "page_discovery",
+        "mobile_static",
+        "performance_static",
+        "technical_seo",
+        "conversion_capabilities",
+        "technology_detection",
+        "public_contacts",
+        "static_scope_assessment",
+        "supported_static_pipeline"
+      ],
+      "analyzers_skipped": [
+        {
+          "analyzer": "browser",
+          "reason": "disabled_unisolated"
+        },
+        {
+          "analyzer": "recommendations",
+          "reason": "withheld_identity_unverified"
+        }
+      ],
+      "application_response_bytes": 9426,
+      "business_name": "unavailable_in_sanitized_phase2_evidence",
+      "category": "restaurants",
+      "city": "Manchester",
+      "contact_count": 0,
+      "dns_resolutions": [
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "www.dixyoxfordroad.com",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 2
+        },
+        {
+          "address_families": [
+            "IPv4"
+          ],
+          "connected_address_pinned": true,
+          "host": "www.dixyoxfordroad.com",
+          "outcome": "validated_public",
+          "port": 443,
+          "resolved_address_count": 2
+        }
+      ],
+      "duration_ms": 1695,
+      "failure_details": {},
+      "finding_summary": [
+        {
+          "category": "availability",
+          "code": "availability.http_response.success",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "status": "observed_present"
+        },
+        {
+          "category": "website_identity",
+          "code": "identity.candidate_uncertain",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "status": "unknown"
+        },
+        {
+          "category": "mobile",
+          "code": "mobile.viewport_meta.present",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "status": "observed_present"
+        },
+        {
+          "category": "performance",
+          "code": "performance.static_resource_indicators",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.title.present",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.meta_description.present",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.robots_directive.present",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "status": "observed_present"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.h1.unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "status": "unknown"
+        },
+        {
+          "category": "technical_seo",
+          "code": "seo.local_business_schema.unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "status": "unknown"
+        },
+        {
+          "category": "conversion_capabilities",
+          "code": "capability.contact_page.unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "status": "unknown"
+        },
+        {
+          "category": "conversion_capabilities",
+          "code": "capability.form.unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "status": "unknown"
+        },
+        {
+          "category": "conversion_capabilities",
+          "code": "capability.booking_link.unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "status": "unknown"
+        },
+        {
+          "category": "conversion_capabilities",
+          "code": "capability.menu.unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "status": "unknown"
+        },
+        {
+          "category": "technology",
+          "code": "technology.unknown",
+          "severity": "info",
+          "source_url": "https://www.dixyoxfordroad.com/",
+          "status": "unknown"
+        }
+      ],
+      "html_response_bytes": 9344,
+      "http_requests": [
+        {
+          "error_code": null,
+          "failure_category": null,
+          "failure_details": {},
+          "redirects": [],
+          "stage": null,
+          "status": 200,
+          "url": "https://www.dixyoxfordroad.com/"
+        }
+      ],
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "lead_id": "unavailable_in_sanitized_phase2_evidence",
+      "location_id": "manchester_gb",
+      "original_entry_index": 6,
+      "pages": [
+        {
+          "content_type": "text/html",
+          "final_url": "https://www.dixyoxfordroad.com/",
+          "http_status": 200,
+          "ordinal": 0,
+          "outcome": "success",
+          "page_role": "homepage",
+          "page_url": "https://www.dixyoxfordroad.com/",
+          "redirect_count": 0,
+          "response_bytes": 9344,
+          "response_time_ms": 472,
+          "robots_allowed": true,
+          "tls_verified": true
+        }
+      ],
+      "previous_audit_id": "unavailable_in_sanitized_phase2_evidence",
+      "previous_failure_code": "availability.http_response.success",
+      "previous_http_status": 200,
+      "previous_page_outcome": "success",
+      "previous_status": "partial",
+      "provider_provenance": "unavailable_in_sanitized_phase2_evidence",
+      "recommendation_count": 0,
+      "retest_audit_id": "not_persisted_direct_pipeline_retest",
+      "retest_error_code": "static_markup_incomplete",
+      "retest_status": "partial",
+      "robots": [
+        {
+          "failure_class": null,
+          "policy": "rules_allow",
+          "redirects": [],
+          "status": 200
+        }
+      ],
+      "sample": 2,
+      "static_markup_incomplete": true,
+      "website_url": "https://www.dixyoxfordroad.com/"
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "pipeline_stage": "failed",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "analyzers_attempted": [
+        "website_resolution",
+        "availability"
+      ],
+      "analyzers_skipped": [
+        {
+          "analyzer": "page_discovery",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "mobile_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "browser",
+          "reason": "disabled_unisolated"
+        },
+        {
+          "analyzer": "performance_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technical_seo",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "conversion_capabilities",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technology_detection",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "public_contacts",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "recommendations",
+          "reason": "not_run"
+        }
+      ],
+      "application_response_bytes": 0,
+      "business_name": "unavailable_in_sanitized_phase2_evidence",
+      "category": "restaurants",
+      "city": "Manchester",
+      "contact_count": 0,
+      "dns_resolutions": [],
+      "duration_ms": 158,
+      "failure_details": {
+        "elapsed_ms": 158,
+        "error_code": "robots_unavailable",
+        "failure_category": "robots_unavailable",
+        "inspection_timestamp": "2026-12-16T10:59:17.799561",
+        "original_url": "http://www.woknmaki.co.uk/",
+        "robots_failure_class": "unavailable_fail_closed",
+        "robots_redirects": [],
+        "robots_status": 403,
+        "robots_url": "http://www.woknmaki.co.uk/robots.txt",
+        "stage": "robots"
+      },
+      "finding_summary": [
+        {
+          "category": "availability",
+          "code": "availability.robots_unavailable",
+          "severity": "info",
+          "source_url": "http://www.woknmaki.co.uk/",
+          "status": "inspection_failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "http_requests": [
+        {
+          "error_code": "robots_unavailable",
+          "failure_category": null,
+          "failure_details": {
+            "robots_failure_class": "unavailable_fail_closed",
+            "robots_redirects": [],
+            "robots_status": 403,
+            "robots_url": "http://www.woknmaki.co.uk/robots.txt",
+            "stage": "robots"
+          },
+          "redirects": [],
+          "stage": "robots",
+          "status": null,
+          "url": "http://www.woknmaki.co.uk/"
+        }
+      ],
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "lead_id": "unavailable_in_sanitized_phase2_evidence",
+      "location_id": "manchester_gb",
+      "original_entry_index": 7,
+      "pages": [
+        {
+          "content_type": null,
+          "final_url": null,
+          "http_status": 403,
+          "ordinal": 0,
+          "outcome": "robots_unavailable",
+          "page_role": "homepage",
+          "page_url": "http://www.woknmaki.co.uk/",
+          "redirect_count": 0,
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": null,
+          "tls_verified": null
+        }
+      ],
+      "previous_audit_id": "unavailable_in_sanitized_phase2_evidence",
+      "previous_failure_code": "availability.access_blocked",
+      "previous_http_status": 403,
+      "previous_page_outcome": "access_blocked",
+      "previous_status": "failed",
+      "provider_provenance": "unavailable_in_sanitized_phase2_evidence",
+      "recommendation_count": 0,
+      "retest_audit_id": "not_persisted_direct_pipeline_retest",
+      "retest_error_code": "robots_unavailable",
+      "retest_status": "failed",
+      "robots": [
+        {
+          "failure_class": "unavailable_fail_closed",
+          "policy": null,
+          "redirects": [],
+          "status": 403
+        }
+      ],
+      "sample": 3,
+      "static_markup_incomplete": null,
+      "website_url": "http://www.woknmaki.co.uk/"
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "pipeline_stage": "failed",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "analyzers_attempted": [
+        "website_resolution",
+        "availability"
+      ],
+      "analyzers_skipped": [
+        {
+          "analyzer": "page_discovery",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "mobile_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "browser",
+          "reason": "disabled_unisolated"
+        },
+        {
+          "analyzer": "performance_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technical_seo",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "conversion_capabilities",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technology_detection",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "public_contacts",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "recommendations",
+          "reason": "not_run"
+        }
+      ],
+      "application_response_bytes": 0,
+      "business_name": "unavailable_in_sanitized_phase2_evidence",
+      "category": "restaurants",
+      "city": "Manchester",
+      "contact_count": 0,
+      "dns_resolutions": [
+        {
+          "address_classification": "resolution_failed",
+          "error_code": "dns_failure",
+          "host": "zumustreet.co.uk",
+          "outcome": "failed",
+          "port": 80,
+          "resolver_error_code": "EAI_NONAME",
+          "resolver_error_number": 8,
+          "resolver_exception_type": "gaierror",
+          "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+        }
+      ],
+      "duration_ms": 4,
+      "failure_details": {
+        "address_classification": "resolution_failed",
+        "dns_resolutions": [
+          {
+            "address_classification": "resolution_failed",
+            "error_code": "dns_failure",
+            "host": "zumustreet.co.uk",
+            "outcome": "failed",
+            "port": 80,
+            "resolver_error_code": "EAI_NONAME",
+            "resolver_error_number": 8,
+            "resolver_exception_type": "gaierror",
+            "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+          }
+        ],
+        "elapsed_ms": 4,
+        "error_code": "dns_failure",
+        "failure_category": "dns_failure",
+        "inspection_timestamp": "2026-12-16T10:59:17.809324",
+        "original_url": "http://zumustreet.co.uk/",
+        "resolver_error_code": "EAI_NONAME",
+        "resolver_error_number": 8,
+        "resolver_exception_type": "gaierror",
+        "resolver_message": "[Errno 8] nodename nor servname provided, or not known",
+        "robots_redirects": [],
+        "robots_url": "http://zumustreet.co.uk/robots.txt",
+        "stage": "robots_dns_resolution"
+      },
+      "finding_summary": [
+        {
+          "category": "availability",
+          "code": "availability.dns_failure",
+          "severity": "info",
+          "source_url": "http://zumustreet.co.uk/",
+          "status": "inspection_failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "http_requests": [
+        {
+          "error_code": "dns_failure",
+          "failure_category": null,
+          "failure_details": {
+            "address_classification": "resolution_failed",
+            "dns_resolutions": [
+              {
+                "address_classification": "resolution_failed",
+                "error_code": "dns_failure",
+                "host": "zumustreet.co.uk",
+                "outcome": "failed",
+                "port": 80,
+                "resolver_error_code": "EAI_NONAME",
+                "resolver_error_number": 8,
+                "resolver_exception_type": "gaierror",
+                "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+              }
+            ],
+            "resolver_error_code": "EAI_NONAME",
+            "resolver_error_number": 8,
+            "resolver_exception_type": "gaierror",
+            "resolver_message": "[Errno 8] nodename nor servname provided, or not known",
+            "robots_redirects": [],
+            "robots_url": "http://zumustreet.co.uk/robots.txt",
+            "stage": "robots_dns_resolution"
+          },
+          "redirects": [],
+          "stage": "robots_dns_resolution",
+          "status": null,
+          "url": "http://zumustreet.co.uk/"
+        }
+      ],
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "lead_id": "unavailable_in_sanitized_phase2_evidence",
+      "location_id": "manchester_gb",
+      "original_entry_index": 8,
+      "pages": [
+        {
+          "content_type": null,
+          "final_url": null,
+          "http_status": null,
+          "ordinal": 0,
+          "outcome": "dns_failure",
+          "page_role": "homepage",
+          "page_url": "http://zumustreet.co.uk/",
+          "redirect_count": 0,
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": null,
+          "tls_verified": null
+        }
+      ],
+      "previous_audit_id": "unavailable_in_sanitized_phase2_evidence",
+      "previous_failure_code": "availability.dns_failure",
+      "previous_http_status": null,
+      "previous_page_outcome": "dns_failure",
+      "previous_status": "failed",
+      "provider_provenance": "unavailable_in_sanitized_phase2_evidence",
+      "recommendation_count": 0,
+      "retest_audit_id": "not_persisted_direct_pipeline_retest",
+      "retest_error_code": "dns_failure",
+      "retest_status": "failed",
+      "robots": [],
+      "sample": 4,
+      "static_markup_incomplete": null,
+      "website_url": "http://zumustreet.co.uk/"
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "pipeline_stage": "failed",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "analyzers_attempted": [
+        "website_resolution",
+        "availability"
+      ],
+      "analyzers_skipped": [
+        {
+          "analyzer": "page_discovery",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "mobile_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "browser",
+          "reason": "disabled_unisolated"
+        },
+        {
+          "analyzer": "performance_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technical_seo",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "conversion_capabilities",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technology_detection",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "public_contacts",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "recommendations",
+          "reason": "not_run"
+        }
+      ],
+      "application_response_bytes": 0,
+      "business_name": "unavailable_in_sanitized_phase2_evidence",
+      "category": "dentists",
+      "city": "Lahore",
+      "contact_count": 0,
+      "dns_resolutions": [
+        {
+          "address_classification": "resolution_failed",
+          "error_code": "dns_failure",
+          "host": "www.punjabdentalprofessionals.com",
+          "outcome": "failed",
+          "port": 80,
+          "resolver_error_code": "EAI_NONAME",
+          "resolver_error_number": 8,
+          "resolver_exception_type": "gaierror",
+          "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+        }
+      ],
+      "duration_ms": 164,
+      "failure_details": {
+        "address_classification": "resolution_failed",
+        "dns_resolutions": [
+          {
+            "address_classification": "resolution_failed",
+            "error_code": "dns_failure",
+            "host": "www.punjabdentalprofessionals.com",
+            "outcome": "failed",
+            "port": 80,
+            "resolver_error_code": "EAI_NONAME",
+            "resolver_error_number": 8,
+            "resolver_exception_type": "gaierror",
+            "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+          }
+        ],
+        "elapsed_ms": 164,
+        "error_code": "dns_failure",
+        "failure_category": "dns_failure",
+        "inspection_timestamp": "2026-12-16T10:59:17.977529",
+        "original_url": "http://www.punjabdentalprofessionals.com/",
+        "resolver_error_code": "EAI_NONAME",
+        "resolver_error_number": 8,
+        "resolver_exception_type": "gaierror",
+        "resolver_message": "[Errno 8] nodename nor servname provided, or not known",
+        "robots_redirects": [],
+        "robots_url": "http://www.punjabdentalprofessionals.com/robots.txt",
+        "stage": "robots_dns_resolution"
+      },
+      "finding_summary": [
+        {
+          "category": "availability",
+          "code": "availability.dns_failure",
+          "severity": "info",
+          "source_url": "http://www.punjabdentalprofessionals.com/",
+          "status": "inspection_failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "http_requests": [
+        {
+          "error_code": "dns_failure",
+          "failure_category": null,
+          "failure_details": {
+            "address_classification": "resolution_failed",
+            "dns_resolutions": [
+              {
+                "address_classification": "resolution_failed",
+                "error_code": "dns_failure",
+                "host": "www.punjabdentalprofessionals.com",
+                "outcome": "failed",
+                "port": 80,
+                "resolver_error_code": "EAI_NONAME",
+                "resolver_error_number": 8,
+                "resolver_exception_type": "gaierror",
+                "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+              }
+            ],
+            "resolver_error_code": "EAI_NONAME",
+            "resolver_error_number": 8,
+            "resolver_exception_type": "gaierror",
+            "resolver_message": "[Errno 8] nodename nor servname provided, or not known",
+            "robots_redirects": [],
+            "robots_url": "http://www.punjabdentalprofessionals.com/robots.txt",
+            "stage": "robots_dns_resolution"
+          },
+          "redirects": [],
+          "stage": "robots_dns_resolution",
+          "status": null,
+          "url": "http://www.punjabdentalprofessionals.com/"
+        }
+      ],
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "lead_id": "unavailable_in_sanitized_phase2_evidence",
+      "location_id": "lahore_pk",
+      "original_entry_index": 9,
+      "pages": [
+        {
+          "content_type": null,
+          "final_url": null,
+          "http_status": null,
+          "ordinal": 0,
+          "outcome": "dns_failure",
+          "page_role": "homepage",
+          "page_url": "http://www.punjabdentalprofessionals.com/",
+          "redirect_count": 0,
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": null,
+          "tls_verified": null
+        }
+      ],
+      "previous_audit_id": "unavailable_in_sanitized_phase2_evidence",
+      "previous_failure_code": "availability.dns_failure",
+      "previous_http_status": null,
+      "previous_page_outcome": "dns_failure",
+      "previous_status": "failed",
+      "provider_provenance": "unavailable_in_sanitized_phase2_evidence",
+      "recommendation_count": 0,
+      "retest_audit_id": "not_persisted_direct_pipeline_retest",
+      "retest_error_code": "dns_failure",
+      "retest_status": "failed",
+      "robots": [],
+      "sample": 1,
+      "static_markup_incomplete": null,
+      "website_url": "http://www.punjabdentalprofessionals.com/"
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "pipeline_stage": "failed",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "analyzers_attempted": [
+        "website_resolution",
+        "availability"
+      ],
+      "analyzers_skipped": [
+        {
+          "analyzer": "page_discovery",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "mobile_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "browser",
+          "reason": "disabled_unisolated"
+        },
+        {
+          "analyzer": "performance_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technical_seo",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "conversion_capabilities",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technology_detection",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "public_contacts",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "recommendations",
+          "reason": "not_run"
+        }
+      ],
+      "application_response_bytes": 0,
+      "business_name": "unavailable_in_sanitized_phase2_evidence",
+      "category": "dentists",
+      "city": "Lahore",
+      "contact_count": 0,
+      "dns_resolutions": [
+        {
+          "address_classification": "resolution_failed",
+          "error_code": "dns_failure",
+          "host": "www.idealsmile.pk",
+          "outcome": "failed",
+          "port": 80,
+          "resolver_error_code": "EAI_NONAME",
+          "resolver_error_number": 8,
+          "resolver_exception_type": "gaierror",
+          "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+        }
+      ],
+      "duration_ms": 3,
+      "failure_details": {
+        "address_classification": "resolution_failed",
+        "dns_resolutions": [
+          {
+            "address_classification": "resolution_failed",
+            "error_code": "dns_failure",
+            "host": "www.idealsmile.pk",
+            "outcome": "failed",
+            "port": 80,
+            "resolver_error_code": "EAI_NONAME",
+            "resolver_error_number": 8,
+            "resolver_exception_type": "gaierror",
+            "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+          }
+        ],
+        "elapsed_ms": 3,
+        "error_code": "dns_failure",
+        "failure_category": "dns_failure",
+        "inspection_timestamp": "2026-12-16T10:59:17.987624",
+        "original_url": "http://www.idealsmile.pk/",
+        "resolver_error_code": "EAI_NONAME",
+        "resolver_error_number": 8,
+        "resolver_exception_type": "gaierror",
+        "resolver_message": "[Errno 8] nodename nor servname provided, or not known",
+        "robots_redirects": [],
+        "robots_url": "http://www.idealsmile.pk/robots.txt",
+        "stage": "robots_dns_resolution"
+      },
+      "finding_summary": [
+        {
+          "category": "availability",
+          "code": "availability.dns_failure",
+          "severity": "info",
+          "source_url": "http://www.idealsmile.pk/",
+          "status": "inspection_failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "http_requests": [
+        {
+          "error_code": "dns_failure",
+          "failure_category": null,
+          "failure_details": {
+            "address_classification": "resolution_failed",
+            "dns_resolutions": [
+              {
+                "address_classification": "resolution_failed",
+                "error_code": "dns_failure",
+                "host": "www.idealsmile.pk",
+                "outcome": "failed",
+                "port": 80,
+                "resolver_error_code": "EAI_NONAME",
+                "resolver_error_number": 8,
+                "resolver_exception_type": "gaierror",
+                "resolver_message": "[Errno 8] nodename nor servname provided, or not known"
+              }
+            ],
+            "resolver_error_code": "EAI_NONAME",
+            "resolver_error_number": 8,
+            "resolver_exception_type": "gaierror",
+            "resolver_message": "[Errno 8] nodename nor servname provided, or not known",
+            "robots_redirects": [],
+            "robots_url": "http://www.idealsmile.pk/robots.txt",
+            "stage": "robots_dns_resolution"
+          },
+          "redirects": [],
+          "stage": "robots_dns_resolution",
+          "status": null,
+          "url": "http://www.idealsmile.pk/"
+        }
+      ],
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "lead_id": "unavailable_in_sanitized_phase2_evidence",
+      "location_id": "lahore_pk",
+      "original_entry_index": 10,
+      "pages": [
+        {
+          "content_type": null,
+          "final_url": null,
+          "http_status": null,
+          "ordinal": 0,
+          "outcome": "dns_failure",
+          "page_role": "homepage",
+          "page_url": "http://www.idealsmile.pk/",
+          "redirect_count": 0,
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": null,
+          "tls_verified": null
+        }
+      ],
+      "previous_audit_id": "unavailable_in_sanitized_phase2_evidence",
+      "previous_failure_code": "availability.dns_failure",
+      "previous_http_status": null,
+      "previous_page_outcome": "dns_failure",
+      "previous_status": "failed",
+      "provider_provenance": "unavailable_in_sanitized_phase2_evidence",
+      "recommendation_count": 0,
+      "retest_audit_id": "not_persisted_direct_pipeline_retest",
+      "retest_error_code": "dns_failure",
+      "retest_status": "failed",
+      "robots": [],
+      "sample": 2,
+      "static_markup_incomplete": null,
+      "website_url": "http://www.idealsmile.pk/"
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "pipeline_stage": "failed",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "analyzers_attempted": [
+        "website_resolution",
+        "availability"
+      ],
+      "analyzers_skipped": [
+        {
+          "analyzer": "page_discovery",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "mobile_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "browser",
+          "reason": "disabled_unisolated"
+        },
+        {
+          "analyzer": "performance_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technical_seo",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "conversion_capabilities",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technology_detection",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "public_contacts",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "recommendations",
+          "reason": "not_run"
+        }
+      ],
+      "application_response_bytes": 0,
+      "business_name": "unavailable_in_sanitized_phase2_evidence",
+      "category": "dentists",
+      "city": "Lahore",
+      "contact_count": 0,
+      "dns_resolutions": [],
+      "duration_ms": 3007,
+      "failure_details": {
+        "content_type": "text/html",
+        "elapsed_ms": 3007,
+        "error_code": "robots_invalid_content_type",
+        "failure_category": "robots_unavailable",
+        "inspection_timestamp": "2026-12-16T10:59:20.999232",
+        "original_url": "http://www.confidental.com.pk/",
+        "robots_failure_class": "invalid_robots_response",
+        "robots_redirects": [
+          {
+            "from_url": "http://www.confidental.com.pk/robots.txt",
+            "kind": "permanent",
+            "status_code": 301,
+            "to_url": "http://confidental.com.pk/robots.txt"
+          }
+        ],
+        "robots_status": 200,
+        "robots_url": "http://confidental.com.pk/robots.txt",
+        "stage": "robots"
+      },
+      "finding_summary": [
+        {
+          "category": "availability",
+          "code": "availability.robots_unavailable",
+          "severity": "info",
+          "source_url": "http://www.confidental.com.pk/",
+          "status": "inspection_failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "http_requests": [
+        {
+          "error_code": "robots_invalid_content_type",
+          "failure_category": null,
+          "failure_details": {
+            "content_type": "text/html",
+            "robots_failure_class": "invalid_robots_response",
+            "robots_redirects": [
+              {
+                "from_url": "http://www.confidental.com.pk/robots.txt",
+                "kind": "permanent",
+                "status_code": 301,
+                "to_url": "http://confidental.com.pk/robots.txt"
+              }
+            ],
+            "robots_status": 200,
+            "robots_url": "http://confidental.com.pk/robots.txt",
+            "stage": "robots"
+          },
+          "redirects": [],
+          "stage": "robots",
+          "status": null,
+          "url": "http://www.confidental.com.pk/"
+        }
+      ],
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "lead_id": "unavailable_in_sanitized_phase2_evidence",
+      "location_id": "lahore_pk",
+      "original_entry_index": 11,
+      "pages": [
+        {
+          "content_type": "text/html",
+          "final_url": null,
+          "http_status": 200,
+          "ordinal": 0,
+          "outcome": "robots_unavailable",
+          "page_role": "homepage",
+          "page_url": "http://www.confidental.com.pk/",
+          "redirect_count": 0,
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": null,
+          "tls_verified": null
+        }
+      ],
+      "previous_audit_id": "unavailable_in_sanitized_phase2_evidence",
+      "previous_failure_code": "availability.access_blocked",
+      "previous_http_status": 301,
+      "previous_page_outcome": "access_blocked",
+      "previous_status": "failed",
+      "provider_provenance": "unavailable_in_sanitized_phase2_evidence",
+      "recommendation_count": 0,
+      "retest_audit_id": "not_persisted_direct_pipeline_retest",
+      "retest_error_code": "robots_invalid_content_type",
+      "retest_status": "failed",
+      "robots": [
+        {
+          "failure_class": "invalid_robots_response",
+          "policy": null,
+          "redirects": [
+            {
+              "from_url": "http://www.confidental.com.pk/robots.txt",
+              "kind": "permanent",
+              "status_code": 301,
+              "to_url": "http://confidental.com.pk/robots.txt"
+            }
+          ],
+          "status": 200
+        }
+      ],
+      "sample": 3,
+      "static_markup_incomplete": null,
+      "website_url": "http://www.confidental.com.pk/"
+    },
+    {
+      "analyzer_status": {
+        "availability": "inspection_failed",
+        "browser": "disabled_unisolated",
+        "conversion_capabilities": "not_run",
+        "mobile_static": "not_run",
+        "page_discovery": "not_run",
+        "performance_static": "not_run",
+        "pipeline_stage": "failed",
+        "public_contacts": "not_run",
+        "recommendations": "not_run",
+        "technical_seo": "not_run",
+        "technology_detection": "not_run",
+        "website_resolution": "candidate_inspection_failed"
+      },
+      "analyzers_attempted": [
+        "website_resolution",
+        "availability"
+      ],
+      "analyzers_skipped": [
+        {
+          "analyzer": "page_discovery",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "mobile_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "browser",
+          "reason": "disabled_unisolated"
+        },
+        {
+          "analyzer": "performance_static",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technical_seo",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "conversion_capabilities",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "technology_detection",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "public_contacts",
+          "reason": "not_run"
+        },
+        {
+          "analyzer": "recommendations",
+          "reason": "not_run"
+        }
+      ],
+      "application_response_bytes": 0,
+      "business_name": "unavailable_in_sanitized_phase2_evidence",
+      "category": "dentists",
+      "city": "Lahore",
+      "contact_count": 0,
+      "dns_resolutions": [],
+      "duration_ms": 821,
+      "failure_details": {
+        "elapsed_ms": 821,
+        "error_code": "robots_disallowed",
+        "failure_category": "robots_disallowed",
+        "inspection_timestamp": "2026-12-16T10:59:21.827781",
+        "original_url": "https://www.threads.net/",
+        "robots_failure_class": "explicit_disallow",
+        "robots_redirects": [
+          {
+            "from_url": "https://www.threads.net/robots.txt",
+            "kind": "permanent",
+            "status_code": 301,
+            "to_url": "https://www.threads.com/robots.txt"
+          }
+        ],
+        "robots_status": 200,
+        "robots_url": "https://www.threads.com/robots.txt",
+        "stage": "robots"
+      },
+      "finding_summary": [
+        {
+          "category": "availability",
+          "code": "availability.robots_disallowed",
+          "severity": "info",
+          "source_url": "https://www.threads.net/",
+          "status": "inspection_failed"
+        }
+      ],
+      "html_response_bytes": 0,
+      "http_requests": [
+        {
+          "error_code": "robots_disallowed",
+          "failure_category": null,
+          "failure_details": {
+            "robots_failure_class": "explicit_disallow",
+            "robots_redirects": [
+              {
+                "from_url": "https://www.threads.net/robots.txt",
+                "kind": "permanent",
+                "status_code": 301,
+                "to_url": "https://www.threads.com/robots.txt"
+              }
+            ],
+            "robots_status": 200,
+            "robots_url": "https://www.threads.com/robots.txt",
+            "stage": "robots"
+          },
+          "redirects": [],
+          "stage": "robots",
+          "status": null,
+          "url": "https://www.threads.net/"
+        }
+      ],
+      "identity_evidence_types": [],
+      "identity_status": "candidate_uncertain",
+      "lead_id": "unavailable_in_sanitized_phase2_evidence",
+      "location_id": "lahore_pk",
+      "original_entry_index": 12,
+      "pages": [
+        {
+          "content_type": null,
+          "final_url": null,
+          "http_status": 200,
+          "ordinal": 0,
+          "outcome": "robots_disallowed",
+          "page_role": "homepage",
+          "page_url": "https://www.threads.net/",
+          "redirect_count": 0,
+          "response_bytes": null,
+          "response_time_ms": null,
+          "robots_allowed": false,
+          "tls_verified": null
+        }
+      ],
+      "previous_audit_id": "unavailable_in_sanitized_phase2_evidence",
+      "previous_failure_code": "availability.access_blocked",
+      "previous_http_status": 301,
+      "previous_page_outcome": "access_blocked",
+      "previous_status": "failed",
+      "provider_provenance": "unavailable_in_sanitized_phase2_evidence",
+      "recommendation_count": 0,
+      "retest_audit_id": "not_persisted_direct_pipeline_retest",
+      "retest_error_code": "robots_disallowed",
+      "retest_status": "failed",
+      "robots": [
+        {
+          "failure_class": "explicit_disallow",
+          "policy": null,
+          "redirects": [
+            {
+              "from_url": "https://www.threads.net/robots.txt",
+              "kind": "permanent",
+              "status_code": 301,
+              "to_url": "https://www.threads.com/robots.txt"
+            }
+          ],
+          "status": 200
+        }
+      ],
+      "sample": 4,
+      "static_markup_incomplete": null,
+      "website_url": "https://www.threads.net/"
+    }
+  ],
+  "cohort": "original_phase2_twelve",
+  "complete": true,
+  "environment": "approved execution; SafeWebsiteClient through inspect_website; strict system trust; transparent LeadMap user agent; no browser; no production credentials",
+  "identity_limit": "Sanitized Phase 2 evidence lacks lead IDs, business names, audit IDs and provider provenance. Retest identity remains uncertain because those business facts were unavailable.",
+  "persistence_limit": "This direct pipeline rerun did not create database audit rows; original database records and worker logs were unavailable in the sanitized bundle.",
+  "phase": "2B",
+  "run_at_utc": "2026-12-16T11:02:02.585817+00:00"
+}

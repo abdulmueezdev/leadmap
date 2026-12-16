@@ -1,9 +1,17 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Boolean, DateTime, Integer, Float, ForeignKey, JSON, Text, Table
+from sqlalchemy import Column, String, Boolean, DateTime, Index, Integer, Float, ForeignKey, ForeignKeyConstraint, LargeBinary, Text, Table, UniqueConstraint, CheckConstraint, text
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import relationship
 from app.core.database import Base
+
+search_session_places = Table(
+    "search_session_places",
+    Base.metadata,
+    Column("session_id", UUID(as_uuid=True), ForeignKey("search_sessions.id", ondelete="CASCADE"), primary_key=True),
+    Column("place_id", UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), primary_key=True),
+    Column("created_at", DateTime, default=datetime.utcnow, nullable=False),
+)
 
 class User(Base):
     __tablename__ = "users"
@@ -28,10 +36,12 @@ class Settings(Base):
     google_api_key_encrypted = Column(String, nullable=True)
     niche = Column(String, nullable=True)
     target_city = Column(String, nullable=True)
-    mock_data_mode = Column(Boolean, default=False)
+    mock_data_mode = Column(Boolean, default=False, nullable=False)
     score_display_minimum = Column(Integer, default=40)
     high_intent_threshold = Column(Integer, default=70)
+    default_max_results = Column(Integer, default=20, nullable=False)
     outreach_tone = Column(String, default="friendly_professional")
+    outreach_signature = Column(Text, nullable=True)
     user_first_name = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -41,6 +51,7 @@ class Settings(Base):
 
 class RuleSet(Base):
     __tablename__ = "rule_sets"
+    __table_args__ = (Index("uq_rule_sets_one_default_per_user", "user_id", unique=True, postgresql_where=text("is_default IS TRUE")),)
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
@@ -60,16 +71,27 @@ class SearchSession(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     rule_set_id = Column(UUID(as_uuid=True), ForeignKey("rule_sets.id", ondelete="SET NULL"), nullable=True)
-    status = Column(String, default="pending")  # pending, running, completed, failed
+    status = Column(String, default="pending", nullable=False)
     query = Column(String, nullable=False)
     city = Column(String, nullable=False)
-    places_fetched = Column(Integer, default=0)
-    places_enriched = Column(Integer, default=0)
-    places_scored = Column(Integer, default=0)
+    max_results = Column(Integer, default=20, nullable=False)
+    mock_data_mode = Column(Boolean, default=False, nullable=False)
+    provider = Column(String, default="google_places", nullable=False)
+    category = Column(String, nullable=True)
+    location_id = Column(String, nullable=True)
+    provider_metadata = Column(JSONB, nullable=True)
+    cancel_requested = Column(Boolean, default=False, nullable=False)
+    error_code = Column(String, nullable=True)
+    rule_snapshot = Column(JSONB, nullable=True)
+    places_fetched = Column(Integer, default=0, nullable=False)
+    places_enriched = Column(Integer, default=0, nullable=False)
+    places_scored = Column(Integer, default=0, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
+    started_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
 
     user = relationship("User", back_populates="search_sessions")
+    places = relationship("Place", secondary=search_session_places, back_populates="search_sessions")
 
 
 class Rule(Base):
@@ -92,27 +114,227 @@ class Rule(Base):
 
 class Place(Base):
     __tablename__ = "places"
+    __table_args__ = (
+        UniqueConstraint("user_id", "source_provider", "google_place_id", name="uq_places_user_provider_record"),
+        Index("uq_places_user_provider_external", "user_id", "source_provider", "external_provider_id", unique=True, postgresql_where=text("external_provider_id IS NOT NULL")),
+        CheckConstraint("website_status IN ('absent', 'present', 'unknown')", name="ck_places_website_status"),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    google_place_id = Column(String, nullable=False, index=True)
+    # Kept as a nullable compatibility field for legacy clients. New identities
+    # use provider-qualified external_provider_id.
+    google_place_id = Column(String, nullable=True, index=True)
+    source_provider = Column(String, nullable=False, default="google_places")
+    external_provider_id = Column(String, nullable=True)
     name = Column(String, nullable=False)
     formatted_address = Column(String, nullable=True)
     city = Column(String, nullable=True)
+    country = Column(String, nullable=True)
     phone = Column(String, nullable=True)
     website = Column(String, nullable=True)
+    website_status = Column(String, nullable=False, default="unknown", server_default="unknown")
+    website_source = Column(String, nullable=True)
+    website_association_status = Column(String, nullable=False, default="unavailable", server_default="unavailable")
+    website_identity_evidence = Column(JSONB, nullable=False, default=dict, server_default="{}")
+    website_associated_at = Column(DateTime, nullable=True)
     rating = Column(Float, nullable=True)
     user_ratings_total = Column(Integer, nullable=True)
     place_types = Column(JSONB, nullable=True)
+    primary_category = Column(String, nullable=True)
+    secondary_categories = Column(JSONB, nullable=True)
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
+    provider_confidence = Column(Float, nullable=True)
+    operating_status = Column(String, nullable=False, default="unknown", server_default="unknown")
+    source_data_version = Column(String, nullable=True)
+    source_provenance = Column(JSONB, nullable=True)
+    applicable_licenses = Column(JSONB, nullable=True)
+    license_id = Column(String, nullable=True)
+    attribution = Column(Text, nullable=True)
+    retention_allowed = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    analysis_allowed = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    export_allowed = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    field_states = Column(JSONB, nullable=True)
+    collected_at = Column(DateTime, nullable=True)
+    website_inspected_at = Column(DateTime, nullable=True)
+    status = Column(String, default="new", nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     user = relationship("User", back_populates="places")
     enrichment = relationship("EnrichmentResult", back_populates="place", uselist=False, cascade="all, delete-orphan")
-    score = relationship("LeadScore", back_populates="place", uselist=False, cascade="all, delete-orphan")
+    scores = relationship("LeadScore", back_populates="place", cascade="all, delete-orphan")
     outreach_drafts = relationship("OutreachDraft", back_populates="place")
     campaign_leads = relationship("CampaignLead", back_populates="place")
+    search_sessions = relationship("SearchSession", secondary=search_session_places, back_populates="places")
+    website_audits = relationship("WebsiteAudit", back_populates="place", cascade="all, delete-orphan")
+
+
+class WebsiteAudit(Base):
+    __tablename__ = "website_audits"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending', 'running', 'completed', 'partial', 'failed', 'cancelled')", name="ck_website_audits_status"),
+        CheckConstraint("identity_status IN ('verified_official', 'candidate_uncertain')", name="ck_website_audits_identity_status"),
+        CheckConstraint("identity_confidence IN ('high', 'medium', 'low')", name="ck_website_audits_identity_confidence"),
+        UniqueConstraint("id", "user_id", name="uq_website_audits_id_user"),
+        UniqueConstraint("id", "user_id", "place_id", name="uq_website_audits_id_user_place"),
+        Index("ix_website_audits_user_created", "user_id", "created_at"),
+        Index("ix_website_audits_place_created", "place_id", "created_at"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), nullable=False)
+    previous_audit_id = Column(UUID(as_uuid=True), ForeignKey("website_audits.id", ondelete="SET NULL"), nullable=True)
+    status = Column(String, nullable=False, default="pending", server_default="pending")
+    cancel_requested = Column(Boolean, nullable=False, default=False, server_default="false")
+    progress_current = Column(Integer, nullable=False, default=0, server_default="0")
+    progress_total = Column(Integer, nullable=False, default=0, server_default="0")
+    task_id = Column(String, nullable=True)
+    dispatched_at = Column(DateTime, nullable=True)
+    received_at = Column(DateTime, nullable=True)
+    heartbeat_at = Column(DateTime, nullable=True)
+    attempt_id = Column(UUID(as_uuid=True), nullable=True)
+    website_url = Column(String, nullable=True)
+    website_source = Column(String, nullable=True)
+    identity_status = Column(String, nullable=False, default="candidate_uncertain", server_default="candidate_uncertain")
+    identity_confidence = Column(String, nullable=False, default="low", server_default="low")
+    identity_evidence = Column(JSONB, nullable=False, default=list, server_default="[]")
+    analyzer_versions = Column(JSONB, nullable=False, default=dict, server_default="{}")
+    analyzer_status = Column(JSONB, nullable=False, default=dict, server_default="{}")
+    metrics = Column(JSONB, nullable=False, default=dict, server_default="{}")
+    error_code = Column(String, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    started_at = Column(DateTime, nullable=True)
+    completed_at = Column(DateTime, nullable=True)
+
+    place = relationship("Place", back_populates="website_audits")
+    pages = relationship("WebsiteAuditPage", back_populates="audit", cascade="all, delete-orphan", order_by="WebsiteAuditPage.ordinal")
+    findings = relationship("WebsiteFinding", back_populates="audit", cascade="all, delete-orphan", order_by="WebsiteFinding.created_at")
+    contacts = relationship("WebsiteContact", back_populates="audit", cascade="all, delete-orphan", order_by="WebsiteContact.contact_type")
+    recommendations = relationship("WebsiteRecommendation", back_populates="audit", cascade="all, delete-orphan", order_by="WebsiteRecommendation.service_category")
+
+
+class WebsiteAuditPage(Base):
+    __tablename__ = "website_audit_pages"
+    __table_args__ = (
+        ForeignKeyConstraint(["audit_id", "user_id"], ["website_audits.id", "website_audits.user_id"], ondelete="CASCADE", name="fk_website_audit_pages_tenant_audit"),
+        UniqueConstraint("audit_id", "page_url", name="uq_website_audit_page_url"),
+        Index("ix_website_audit_pages_audit_ordinal", "audit_id", "ordinal"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    audit_id = Column(UUID(as_uuid=True), nullable=False)
+    ordinal = Column(Integer, nullable=False)
+    page_role = Column(String, nullable=False)
+    page_url = Column(String, nullable=False)
+    final_url = Column(String, nullable=True)
+    outcome = Column(String, nullable=False)
+    http_status = Column(Integer, nullable=True)
+    redirect_count = Column(Integer, nullable=False, default=0)
+    content_type = Column(String, nullable=True)
+    response_time_ms = Column(Integer, nullable=True)
+    response_bytes = Column(Integer, nullable=True)
+    tls_verified = Column(Boolean, nullable=True)
+    robots_allowed = Column(Boolean, nullable=True)
+    inspected_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    audit = relationship("WebsiteAudit", back_populates="pages")
+
+
+class WebsiteFinding(Base):
+    __tablename__ = "website_findings"
+    __table_args__ = (
+        ForeignKeyConstraint(["audit_id", "user_id", "place_id"], ["website_audits.id", "website_audits.user_id", "website_audits.place_id"], ondelete="CASCADE", name="fk_website_findings_tenant_audit_place"),
+        UniqueConstraint("audit_id", "finding_key", name="uq_website_findings_audit_key"),
+        CheckConstraint("observation_status IN ('observed_present', 'observed_absent', 'unknown', 'inspection_failed', 'not_applicable')", name="ck_website_findings_observation_status"),
+        CheckConstraint("severity IN ('info', 'low', 'medium', 'high', 'critical')", name="ck_website_findings_severity"),
+        CheckConstraint("evidence_confidence IN ('high', 'medium', 'low')", name="ck_website_findings_evidence_confidence"),
+        Index("ix_website_findings_audit_category", "audit_id", "category"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    audit_id = Column(UUID(as_uuid=True), nullable=False)
+    place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), nullable=False)
+    finding_key = Column(String(160), nullable=False)
+    finding_code = Column(String(100), nullable=False)
+    category = Column(String(80), nullable=False)
+    title = Column(String(240), nullable=False)
+    observation = Column(Text, nullable=False)
+    observation_status = Column(String(40), nullable=False)
+    severity = Column(String(20), nullable=False)
+    evidence_confidence = Column(String(20), nullable=False)
+    source_url = Column(String, nullable=True)
+    inspection_method = Column(String(60), nullable=False)
+    measurement_values = Column(JSONB, nullable=False, default=dict, server_default="{}")
+    scope_limitations = Column(Text, nullable=True)
+    suggested_next_action = Column(Text, nullable=True)
+    analyzer_name = Column(String(80), nullable=False)
+    analyzer_version = Column(String(40), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    audit = relationship("WebsiteAudit", back_populates="findings")
+
+
+class WebsiteContact(Base):
+    __tablename__ = "website_contacts"
+    __table_args__ = (
+        ForeignKeyConstraint(["audit_id", "user_id", "place_id"], ["website_audits.id", "website_audits.user_id", "website_audits.place_id"], ondelete="CASCADE", name="fk_website_contacts_tenant_audit_place"),
+        UniqueConstraint("audit_id", "contact_type", "normalized_value", name="uq_website_contacts_audit_identity"),
+        Index("ix_website_contacts_audit_type", "audit_id", "contact_type"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    audit_id = Column(UUID(as_uuid=True), nullable=False)
+    place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), nullable=False)
+    contact_type = Column(String(40), nullable=False)
+    value = Column(String(500), nullable=False)
+    normalized_value = Column(String(500), nullable=False)
+    source_url = Column(String, nullable=False)
+    discovery_method = Column(String(80), nullable=False)
+    published = Column(Boolean, nullable=False, default=True, server_default="true")
+    deliverability_verified = Column(Boolean, nullable=True)
+    provider_provenance = Column(JSONB, nullable=False, default=dict, server_default="{}")
+    discovered_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    audit = relationship("WebsiteAudit", back_populates="contacts")
+
+
+class WebsiteRecommendation(Base):
+    __tablename__ = "website_recommendations"
+    __table_args__ = (
+        ForeignKeyConstraint(["audit_id", "user_id", "place_id"], ["website_audits.id", "website_audits.user_id", "website_audits.place_id"], ondelete="CASCADE", name="fk_website_recommendations_tenant_audit_place"),
+        UniqueConstraint("audit_id", "service_category", name="uq_website_recommendations_audit_service"),
+        CheckConstraint("evidence_confidence IN ('high', 'medium', 'low')", name="ck_website_recommendations_evidence_confidence"),
+        CheckConstraint("classification IS NULL OR classification IN ('evidence_supported', 'requires_verification', 'minor_improvement')", name="ck_recommendation_class"),
+        CheckConstraint(
+            "(review_state IS NULL AND review_reason IS NULL AND reviewed_at IS NULL) OR "
+            "(review_state IS NOT NULL AND review_state IN ('confirmed','dismissed') AND review_reason IS NOT NULL "
+            "AND length(btrim(review_reason)) > 0 AND reviewed_at IS NOT NULL)", name="ck_recommendation_review"),
+        Index("ix_website_recommendations_audit", "audit_id"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    audit_id = Column(UUID(as_uuid=True), nullable=False)
+    place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), nullable=False)
+    service_category = Column(String(80), nullable=False)
+    classification = Column(String(32))
+    observation = Column(Text)
+    human_verification_required = Column(Boolean)
+    review_state = Column(String(12))
+    review_reason = Column(String(500))
+    reviewed_at = Column(DateTime)
+    rationale = Column(Text, nullable=False)
+    evidence_finding_ids = Column(JSONB, nullable=False, default=list, server_default="[]")
+    evidence_confidence = Column(String(20), nullable=False)
+    inspection_limitations = Column(JSONB, nullable=False, default=list, server_default="[]")
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    audit = relationship("WebsiteAudit", back_populates="recommendations")
 
 
 class EnrichmentResult(Base):
@@ -139,16 +361,18 @@ class EnrichmentResult(Base):
 
 class LeadScore(Base):
     __tablename__ = "lead_scores"
+    __table_args__ = (UniqueConstraint("place_id", "rule_set_id", name="uq_lead_scores_place_rule_set"),)
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), unique=True, nullable=False)
+    place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), nullable=False)
     rule_set_id = Column(UUID(as_uuid=True), ForeignKey("rule_sets.id", ondelete="SET NULL"), nullable=True)
     raw_score = Column(Integer, default=0)
     normalized_score = Column(Integer, default=0)
+    max_possible = Column(Integer, default=0, nullable=False)
     fired_rules = Column(JSONB, nullable=True)  # List of fired rule info
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    place = relationship("Place", back_populates="score")
+    place = relationship("Place", back_populates="scores")
 
 
 class OutreachDraft(Base):
@@ -181,6 +405,7 @@ class Campaign(Base):
 
 class CampaignLead(Base):
     __tablename__ = "campaign_leads"
+    __table_args__ = (UniqueConstraint("campaign_id", "place_id", name="uq_campaign_lead_campaign_place"),)
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     campaign_id = Column(UUID(as_uuid=True), ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False)
@@ -195,10 +420,16 @@ class CampaignLead(Base):
 
 class SuppressionEntry(Base):
     __tablename__ = "suppression_entries"
+    __table_args__ = (
+        UniqueConstraint("user_id", "google_place_id", name="uq_suppression_user_place"),
+        Index("uq_suppression_user_provider_external", "user_id", "source_provider", "external_provider_id", unique=True, postgresql_where=text("external_provider_id IS NOT NULL")),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     google_place_id = Column(String, nullable=True)  # Can suppress by ID
+    source_provider = Column(String, nullable=True)
+    external_provider_id = Column(String, nullable=True)
     business_name = Column(String, nullable=True)    # Or by name
     reason = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -211,8 +442,33 @@ class ExportJob(Base):
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     status = Column(String, default="pending")  # pending, running, completed, failed
     file_url = Column(String, nullable=True)
+    file_content = Column(LargeBinary, nullable=True)
+    record_count = Column(Integer, nullable=True)
     filter_criteria = Column(JSONB, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+    completed_at = Column(DateTime, nullable=True)
+
+
+class ImportJob(Base):
+    __tablename__ = "import_jobs"
+    __table_args__ = (
+        CheckConstraint("status IN ('preview', 'pending', 'running', 'completed', 'failed', 'cancelled', 'expired')", name="ck_import_jobs_status"),
+        Index("ix_import_jobs_user_created", "user_id", "created_at"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    session_id = Column(UUID(as_uuid=True), ForeignKey("search_sessions.id", ondelete="SET NULL"), nullable=True)
+    status = Column(String, nullable=False, default="preview")
+    rows_json = Column(JSONB, nullable=False, default=list)
+    invalid_rows = Column(JSONB, nullable=False, default=list)
+    total_rows = Column(Integer, nullable=False, default=0)
+    processed_rows = Column(Integer, nullable=False, default=0)
+    duplicate_rows = Column(Integer, nullable=False, default=0)
+    error_code = Column(String, nullable=True)
+    permission_confirmed = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    expires_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
 
 
@@ -224,3 +480,83 @@ class AuditLog(Base):
     action = Column(String, nullable=False)
     details = Column(JSONB, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class QualificationProfile(Base):
+    __tablename__ = "qualification_profiles"
+    __table_args__ = (UniqueConstraint("id", "user_id", name="uq_qualification_profiles_tenant"),)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(120), nullable=False)
+    config = Column(JSONB, nullable=False)
+    revision = Column(Integer, nullable=False, default=1)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class QualificationResult(Base):
+    __tablename__ = "qualification_results"
+    __table_args__ = (
+        ForeignKeyConstraint(["profile_id", "user_id"], ["qualification_profiles.id", "qualification_profiles.user_id"],
+                             ondelete="CASCADE", name="fk_qualification_results_profile"),
+        UniqueConstraint("id", "user_id", name="uq_qualification_results_tenant"),
+        UniqueConstraint("user_id", "profile_id", "place_id", "input_digest", name="uq_qualification_result_input"),
+        CheckConstraint("priority BETWEEN 0 AND 100 AND status = 'qualified' OR priority IS NULL",
+                        name="ck_qualification_priority_eligible"),
+        Index("ix_qualification_profile_place_history", "user_id", "profile_id", "place_id", "calculated_at"),
+    )
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    profile_id = Column(UUID(as_uuid=True), nullable=False)
+    place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), nullable=False)
+    # Historical reference remains printable if normal audit retention prunes the source.
+    audit_id = Column(UUID(as_uuid=True), nullable=True)
+    model_version = Column(String(30), nullable=False)
+    profile_revision = Column(Integer, nullable=False)
+    input_digest = Column(String(64), nullable=False)
+    status = Column(String(30), nullable=False)
+    priority = Column(Integer, nullable=True)
+    result = Column(JSONB, nullable=False)
+    calculated_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    expires_at = Column(DateTime, nullable=True)
+
+
+class QualificationReview(Base):
+    __tablename__ = "qualification_reviews"
+    __table_args__ = (
+        ForeignKeyConstraint(["result_id", "user_id"], ["qualification_results.id", "qualification_results.user_id"],
+                             ondelete="CASCADE", name="fk_qualification_reviews_result"),
+        CheckConstraint("state IN ('confirmed', 'dismissed', 'research')", name="ck_qualification_review_state"),
+        Index("ix_qualification_review_lookup", "user_id", "result_id", "created_at"),
+    )
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    result_id = Column(UUID(as_uuid=True), nullable=False)
+    service = Column(String(80), nullable=False)
+    state = Column(String(20), nullable=False)
+    reason = Column(String(500), nullable=False)
+    observation = Column(String(500), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class QualificationBatch(Base):
+    __tablename__ = "qualification_batches"
+    __table_args__ = (
+        ForeignKeyConstraint(["profile_id", "user_id"], ["qualification_profiles.id", "qualification_profiles.user_id"],
+                             ondelete="CASCADE", name="fk_qualification_batches_profile"),
+        UniqueConstraint("user_id", "request_key", name="uq_qualification_batch_request"),
+        CheckConstraint("status IN ('pending', 'running', 'completed', 'failed', 'cancelled')",
+                        name="ck_qualification_batch_status"),
+    )
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    profile_id = Column(UUID(as_uuid=True), nullable=False)
+    profile_revision = Column(Integer, nullable=False)
+    request_key = Column(UUID(as_uuid=True), nullable=False)
+    place_ids = Column(JSONB, nullable=False)
+    items = Column(JSONB, nullable=False, default=list)
+    status = Column(String(20), nullable=False, default="pending")
+    cancel_requested = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    started_at = Column(DateTime, nullable=True)
+    completed_at = Column(DateTime, nullable=True)
+    error_code = Column(String(50), nullable=True)

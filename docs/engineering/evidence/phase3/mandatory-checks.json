@@ -1,0 +1,159 @@
+{
+  "checks": [
+    [
+      1,
+      "Material scoped qualification",
+      "test_qualified_with_linked_title_and_bounds"
+    ],
+    [
+      2,
+      "Healthy scope",
+      "test_healthy_scoped_inspection"
+    ],
+    [
+      3,
+      "Missing candidate",
+      "test_unknown_website_identity_failed_and_expired; commercial serial cohort"
+    ],
+    [
+      4,
+      "Uncertain identity",
+      "test_unknown_website_identity_failed_and_expired"
+    ],
+    [
+      5,
+      "Partial with valid service evidence",
+      "test_partial_service_specific_evidence"
+    ],
+    [
+      6,
+      "Insufficient partial audit",
+      "test_partial_service_specific_evidence"
+    ],
+    [
+      7,
+      "Failed audit",
+      "test_unknown_website_identity_failed_and_expired"
+    ],
+    [
+      8,
+      "Suppression",
+      "test_policy_suppression_and_profile_target"
+    ],
+    [
+      9,
+      "Outside target",
+      "test_policy_suppression_and_profile_target; profile revision integration"
+    ],
+    [
+      10,
+      "Missing contactability",
+      "test_contact_unknown_keeps_priority_unavailable"
+    ],
+    [
+      11,
+      "Duplicate service capability",
+      "test_existing_booking_defeats_suggestion"
+    ],
+    [
+      12,
+      "Duplicate finding",
+      "test_duplicate_findings_do_not_amplify_priority"
+    ],
+    [
+      13,
+      "Unknown rather than numeric zero",
+      "test_unknown_website_identity_failed_and_expired"
+    ],
+    [
+      14,
+      "Disabled legacy rule",
+      "retained Phase 2C core scoring and rule tests"
+    ],
+    [
+      15,
+      "Invalid weights",
+      "test_invalid_weights_and_sensitivity"
+    ],
+    [
+      16,
+      "Formula bounds",
+      "test_qualified_with_linked_title_and_bounds; DB constraint"
+    ],
+    [
+      17,
+      "Confidence eligibility",
+      "test_partial_service_specific_evidence"
+    ],
+    [
+      18,
+      "Service separation",
+      "test_existing_booking_defeats_suggestion"
+    ],
+    [
+      19,
+      "Profile revision",
+      "Phase 3 qualification history profile isolation and durable batches"
+    ],
+    [
+      20,
+      "Immutable qualification history",
+      "Phase 3 qualification history profile isolation and durable batches"
+    ],
+    [
+      21,
+      "Freshness and recalculation",
+      "test_unknown_website_identity_failed_and_expired; profile revision integration"
+    ],
+    [
+      22,
+      "Owner confirmation",
+      "test_confirmation_and_dismissal_preserve_observations; Phase 2C browser assessment"
+    ],
+    [
+      23,
+      "Owner dismissal",
+      "Phase 3 qualification history profile isolation and durable batches"
+    ],
+    [
+      24,
+      "Cross-tenant denial",
+      "Phase 3 qualification history profile isolation and durable batches"
+    ],
+    [
+      25,
+      "Competing audit requests and lifecycle",
+      "Phase 3 simultaneous audit intake serial claims and stale queue recovery"
+    ],
+    [
+      26,
+      "Stale queued job",
+      "Phase 3 simultaneous audit intake serial claims and stale queue recovery"
+    ],
+    [
+      27,
+      "Worker interruption",
+      "Phase 2 audit restart scenario and Scenario G worker redelivery"
+    ],
+    [
+      28,
+      "Bulk cancellation",
+      "Phase 3 qualification history profile isolation and durable batches tests pending cancellation"
+    ],
+    [
+      29,
+      "Bulk persistence",
+      "Phase 3 qualification history profile isolation and durable batches"
+    ],
+    [
+      30,
+      "Browser qualification workflow",
+      "Scenario H and screenshots 05k and 05l"
+    ],
+    [
+      31,
+      "Prior deterministic regression",
+      "baseline and Phase 3 regression inventories"
+    ]
+  ]
+}

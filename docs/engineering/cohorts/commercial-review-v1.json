@@ -1,0 +1,255 @@
+{
+  "reviewer": "Codex developer self-review",
+  "timestamp_utc": "2026-12-16 14:54:54 UTC",
+  "cohort": "manchester-static-v1",
+  "method": "Labels assigned from the earlier public HTML diagnostic and association observations before the Phase 2C live replay. Timing judged ambiguous without repeat measurements. Current page scope and evidence may change.",
+  "services": [
+    "new_website_development",
+    "website_redesign",
+    "mobile_optimization",
+    "website_performance_optimization",
+    "technical_seo",
+    "booking_system_integration",
+    "contact_inquiry_improvements",
+    "online_ordering",
+    "website_maintenance"
+  ],
+  "labels": {
+    "I": "insufficient_evidence",
+    "U": "ambiguous",
+    "M": "minor_improvement",
+    "N": "not_applicable",
+    "P": "requires_verification",
+    "S": "evidence_supported"
+  },
+  "rows": [
+    {
+      "slot": 1,
+      "lead_ref": "lead_f571b27a72b2ebb654de9cba",
+      "category": "plumbers",
+      "identity": "candidate_uncertain",
+      "identity_reason": "Published phone and locality match an apparently related plumbing brand. An official link to the retained bathroom business is unclear.",
+      "labels": [
+        "I",
+        "I",
+        "I",
+        "U",
+        "I",
+        "N",
+        "I",
+        "N",
+        "I"
+      ],
+      "seo_reason": "The diagnostic pages supply insufficient verified evidence for metadata work."
+    },
+    {
+      "slot": 2,
+      "lead_ref": "lead_af3037c9900ab2d0725af315",
+      "category": "plumbers",
+      "identity": "verified_official",
+      "identity_reason": "Company title and Manchester detail corroborate the retained name. The public phone matched in the diagnostics.",
+      "labels": [
+        "I",
+        "I",
+        "I",
+        "U",
+        "M",
+        "N",
+        "N",
+        "N",
+        "I"
+      ],
+      "seo_reason": "A selected page omitted its description in the diagnostic HTML. The suggested work is limited to metadata."
+    },
+    {
+      "slot": 3,
+      "lead_ref": "lead_387f2969e8862ba9b6b5142c",
+      "category": "plumbers",
+      "identity": "verified_official",
+      "identity_reason": "The title spells the initials A&T. The retained spelling omits the ampersand. The published phone matched.",
+      "labels": [
+        "I",
+        "I",
+        "I",
+        "U",
+        "M",
+        "N",
+        "N",
+        "N",
+        "I"
+      ],
+      "seo_reason": "A selected page omitted its description in the diagnostic HTML. The suggested work is limited to metadata."
+    },
+    {
+      "slot": 4,
+      "lead_ref": "lead_1356403a78c53c7ecfba879d",
+      "category": "roofers",
+      "identity": "candidate_uncertain",
+      "identity_reason": "The public brand shortens the retained name, with no matching phone observed. Ownership remains ambiguous.",
+      "labels": [
+        "I",
+        "I",
+        "I",
+        "U",
+        "I",
+        "N",
+        "I",
+        "N",
+        "I"
+      ],
+      "seo_reason": "The diagnostic pages supply insufficient verified evidence for metadata work."
+    },
+    {
+      "slot": 5,
+      "lead_ref": "lead_fc9ffc741b89288f9b5ec84e",
+      "category": "roofers",
+      "identity": "verified_official",
+      "identity_reason": "The spelling differs by spacing only. Greater Manchester and the public phone corroborate the name.",
+      "labels": [
+        "I",
+        "I",
+        "I",
+        "U",
+        "I",
+        "N",
+        "N",
+        "N",
+        "I"
+      ],
+      "seo_reason": "The diagnostic pages supply insufficient verified evidence for metadata work."
+    },
+    {
+      "slot": 6,
+      "lead_ref": "lead_e342fcb6c1a35173277aeb12",
+      "category": "roofers",
+      "identity": "verified_official",
+      "identity_reason": "Brand, public locality and matching phone agree.",
+      "labels": [
+        "I",
+        "I",
+        "I",
+        "U",
+        "I",
+        "N",
+        "N",
+        "N",
+        "I"
+      ],
+      "seo_reason": "The diagnostic pages supply insufficient verified evidence for metadata work."
+    },
+    {
+      "slot": 7,
+      "lead_ref": "lead_8ae06141feea6572d1011ce2",
+      "category": "plumbers",
+      "identity": "verified_official",
+      "identity_reason": "The secondary contact page provides the trade name, locality and matching published phone.",
+      "labels": [
+        "I",
+        "I",
+        "I",
+        "U",
+        "I",
+        "N",
+        "N",
+        "N",
+        "I"
+      ],
+      "seo_reason": "The diagnostic pages supply insufficient verified evidence for metadata work."
+    },
+    {
+      "slot": 8,
+      "lead_ref": "lead_d030aeba1728686e8aee052a",
+      "category": "plumbers",
+      "identity": "verified_official",
+      "identity_reason": "Structured organization name and published phone corroborate the retained name.",
+      "labels": [
+        "I",
+        "I",
+        "I",
+        "U",
+        "M",
+        "N",
+        "N",
+        "N",
+        "I"
+      ],
+      "seo_reason": "A selected page omitted its description in the diagnostic HTML. The suggested work is limited to metadata."
+    },
+    {
+      "slot": 9,
+      "lead_ref": "lead_2ab0beedb7022999da882119",
+      "category": "plumbers",
+      "identity": "verified_official",
+      "identity_reason": "Structured organization name and matching contact information corroborate the Manchester business.",
+      "labels": [
+        "I",
+        "I",
+        "I",
+        "U",
+        "I",
+        "N",
+        "N",
+        "N",
+        "I"
+      ],
+      "seo_reason": "The diagnostic pages supply insufficient verified evidence for metadata work."
+    },
+    {
+      "slot": 10,
+      "lead_ref": "lead_48525a48481b5053e8769bdd",
+      "category": "plumbers",
+      "identity": "verified_official",
+      "identity_reason": "Structured name adds a geographic suffix. The public phone matched across selected pages.",
+      "labels": [
+        "I",
+        "I",
+        "I",
+        "U",
+        "I",
+        "N",
+        "N",
+        "N",
+        "I"
+      ],
+      "seo_reason": "The diagnostic pages supply insufficient verified evidence for metadata work."
+    },
+    {
+      "slot": 11,
+      "lead_ref": "lead_f4ce58217e3c500c3b5a01bc",
+      "category": "roofers",
+      "identity": "candidate_uncertain",
+      "identity_reason": "A sparse page and domain spelling provide insufficient independent corroboration.",
+      "labels": [
+        "I",
+        "I",
+        "I",
+        "U",
+        "I",
+        "N",
+        "I",
+        "N",
+        "I"
+      ],
+      "seo_reason": "The diagnostic pages supply insufficient verified evidence for metadata work."
+    },
+    {
+      "slot": 12,
+      "lead_ref": "lead_6ba078dadf8700a19b43b2b5",
+      "category": "roofers",
+      "identity": "verified_official",
+      "identity_reason": "Page title, structured business name and matching phone support the provider association.",
+      "labels": [
+        "I",
+        "I",
+        "I",
+        "U",
+        "M",
+        "N",
+        "N",
+        "N",
+        "I"
+      ],
+      "seo_reason": "A selected page omitted its description in the diagnostic HTML. The suggested work is limited to metadata."
+    }
+  ]
+}

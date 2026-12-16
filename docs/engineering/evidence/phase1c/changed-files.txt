@@ -1,0 +1,81 @@
+# Phase 1C changed-file inventory
+
+Implementation, documentation and evidence paths changed from `098f17aaf3cb29d39f104d0dd526e040a6c49aab`:
+
+- `README.md`
+- `backend/.env.example`
+- `backend/alembic/versions/c84a1df33b21_provider_provenance_csv_import.py`
+- `backend/app/api/v1/campaigns.py`
+- `backend/app/api/v1/dashboard.py`
+- `backend/app/api/v1/discovery.py`
+- `backend/app/api/v1/exports.py`
+- `backend/app/api/v1/imports.py`
+- `backend/app/api/v1/leads.py`
+- `backend/app/api/v1/rule_sets.py`
+- `backend/app/api/v1/scans.py`
+- `backend/app/api/v1/suppression.py`
+- `backend/app/core/config.py`
+- `backend/app/main.py`
+- `backend/app/models/all_models.py`
+- `backend/app/services/data_policy.py`
+- `backend/app/services/discovery_locations.py`
+- `backend/app/services/enrichment.py`
+- `backend/app/services/overture_places.py`
+- `backend/app/services/places_api.py`
+- `backend/app/services/scoring.py`
+- `backend/app/tasks/celery_app.py`
+- `backend/app/tasks/import_task.py`
+- `backend/app/tasks/scan_task.py`
+- `backend/requirements.txt`
+- `backend/tests/integration_e2e.py`
+- `backend/tests/test_core_recovery.py`
+- `docs/engineering/API_CONTRACT.md`
+- `docs/engineering/ARCHITECTURE_CURRENT.md`
+- `docs/engineering/CSV_IMPORT.md`
+- `docs/engineering/DATA_POLICY_MATRIX.md`
+- `docs/engineering/DATA_PROVIDER_STRATEGY.md`
+- `docs/engineering/OVERTURE_PROVIDER.md`
+- `docs/engineering/PHASE_1C_REPORT.md`
+- `docs/engineering/REAL_DATA_PILOT.md`
+- `docs/engineering/SECURITY_INCIDENT.md`
+- `docs/engineering/evidence/phase1c/browser-network.json`
+- `docs/engineering/evidence/phase1c/browser-screenshots/00-empty-dashboard.png`
+- `docs/engineering/evidence/phase1c/browser-screenshots/01-discover-ready.png`
+- `docs/engineering/evidence/phase1c/browser-screenshots/03-fixture-scan-complete.png`
+- `docs/engineering/evidence/phase1c/browser-screenshots/04-scan-filtered-leads.png`
+- `docs/engineering/evidence/phase1c/browser-screenshots/05-lead-detail.png`
+- `docs/engineering/evidence/phase1c/browser-screenshots/06-detail-after-refresh.png`
+- `docs/engineering/evidence/phase1c/browser-screenshots/06b-detail-after-frontend-restart.png`
+- `docs/engineering/evidence/phase1c/browser-screenshots/07-account-switch-to-user-b.png`
+- `docs/engineering/evidence/phase1c/browser-screenshots/08-csv-import-preview.png`
+- `docs/engineering/evidence/phase1c/browser-screenshots/09-csv-import-complete.png`
+- `docs/engineering/evidence/phase1c/database-catalog.txt`
+- `docs/engineering/evidence/phase1c/database-schema.txt`
+- `docs/engineering/evidence/phase1c/exact-command.txt`
+- `docs/engineering/evidence/phase1c/integration-results.json`
+- `docs/engineering/evidence/phase1c/manifest.json`
+- `docs/engineering/evidence/phase1c/real-overture-pilot.json`
+- `docs/engineering/evidence/phase1c/runner-result.txt`
+- `docs/engineering/evidence/phase1c/runtime-versions.txt`
+- `docs/engineering/evidence/phase1c/schema-catalog.txt`
+- `docs/engineering/evidence/phase1c/secret-audit-summary.txt`
+- `docs/engineering/evidence/phase1c/test-summary.txt`
+- `docs/engineering/evidence/phase1c/upgrade-inspection.txt`
+- `docs/engineering/evidence/phase1c/verification-summary.txt`
+- `docs/licenses/CDLA-Permissive-2.0.txt`
+- `scripts/browser_e2e.mjs`
+- `scripts/create_test_runtime.py`
+- `scripts/package_evidence.py`
+- `scripts/run_real_overture_pilot.sh`
+- `scripts/verify_local.sh`
+- `src/components/CSVImportPanel.jsx`
+- `src/hooks/useExports.js`
+- `src/hooks/useScan.js`
+- `src/pages/DiscoverPage.jsx`
+- `src/pages/ExportsPage.jsx`
+- `src/pages/LeadDetailPage.jsx`
+- `src/pages/LeadsPage.jsx`
+
+Review artifacts added after this inventory was generated:
+- `docs/engineering/evidence/phase1c/changed-files.txt` (this inventory)
+- `/Users/macbook/Documents/ChatGPT/leadmap/phase1c-review.patch` (sanitized text patch; screenshots are in the evidence bundle)

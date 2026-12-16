@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Check, X, Star, Phone, ArrowLeft } from 'lucide-react';
 import { useLeadDetail, useGenerateEmail } from '../hooks/useLeads';
 import { useSuppressLead } from '../hooks/useSuppression';
 import ScoreBadge from '../components/ui/ScoreBadge';
 import SignalChip from '../components/ui/SignalChip';
 import Button from '../components/ui/Button';
+import WebsiteAuditPanel from '../components/WebsiteAuditPanel';
+import { LeadQualification } from '../components/QualificationPanel';
 
 const SectionLabel = ({ children }) => (
   <h3 style={{
@@ -105,7 +107,9 @@ const Modal = ({ isOpen, onClose, onConfirm, title, body, isPending }) => {
 const LeadDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { data, isLoading, isError } = useLeadDetail(id);
+  const [searchParams] = useSearchParams();
+  const scanId = searchParams.get('scan_id');
+  const { data, isLoading, isError } = useLeadDetail(id, scanId);
   const generateEmail = useGenerateEmail();
   const suppressLead = useSuppressLead();
 
@@ -125,7 +129,7 @@ const LeadDetailPage = () => {
     try {
       const res = await generateEmail.mutateAsync(id);
       setDraft(res.draft);
-    } catch (err) {
+    } catch {
       alert("Failed to generate draft.");
     }
   };
@@ -134,8 +138,8 @@ const LeadDetailPage = () => {
     try {
       await suppressLead.mutateAsync({ leadId: data.id, businessName: data.name });
       setIsModalOpen(false);
-      navigate('/leads');
-    } catch (err) {
+      navigate(`/leads${scanId ? `?scan_id=${encodeURIComponent(scanId)}` : ''}`);
+    } catch {
       alert("Failed to suppress lead.");
     }
   };
@@ -161,7 +165,7 @@ const LeadDetailPage = () => {
     return (
       <div style={{ textAlign: 'center', padding: '64px 0' }}>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', fontWeight: 'bold', marginBottom: '24px' }}>LEAD NOT FOUND</h1>
-        <Button onClick={() => navigate('/leads')}>BACK TO LEADS</Button>
+        <Button onClick={() => navigate(`/leads${scanId ? `?scan_id=${encodeURIComponent(scanId)}` : ''}`)}>BACK TO LEADS</Button>
       </div>
     );
   }
@@ -170,7 +174,7 @@ const LeadDetailPage = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1000px', margin: '0 auto' }}>
       
       <div>
-        <Link to="/leads" style={{
+        <Link to={`/leads${scanId ? `?scan_id=${encodeURIComponent(scanId)}` : ''}`} style={{
           display: 'inline-flex', alignItems: 'center', gap: '8px', fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold',
           color: 'var(--black)', textDecoration: 'none', textTransform: 'uppercase'
         }}>
@@ -183,10 +187,10 @@ const LeadDetailPage = () => {
           <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', fontWeight: '800' }}>{data.name}</h1>
           <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-mid)', display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
             <span>{data.city}</span>
-            {data.rating && (
+            {data.rating != null && (
               <>
                 <span>&middot;</span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Star size={14} fill="currentColor" color="var(--gold)" /> {data.rating} ({data.reviewCount || 0} reviews)</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Star size={14} fill="currentColor" color="var(--gold)" /> {data.rating} ({data.reviewCount == null ? 'review count not provided' : `${data.reviewCount} reviews`})</span>
               </>
             )}
             {data.phone && (
@@ -197,7 +201,7 @@ const LeadDetailPage = () => {
             )}
           </div>
         </div>
-        <ScoreBadge score={data.score} size="lg" />
+        <div title="Historical rules-based score"><small>Legacy score</small> <ScoreBadge score={data.score} size="lg" /></div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
@@ -206,10 +210,14 @@ const LeadDetailPage = () => {
           <div>
             <SectionLabel>CONTACT</SectionLabel>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontFamily: 'var(--font-body)', fontSize: '14px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Phone</span><span style={{ fontFamily: 'var(--font-mono, monospace)' }}>{data.phone || 'N/A'}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Email</span><span style={{ color: !data.email ? 'var(--gray-mid)' : 'inherit' }}>{data.email || 'Not found'}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Website</span><span style={{ color: !data.website ? 'var(--gray-mid)' : 'inherit' }}>{data.website || 'Not found'}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Address</span><span style={{ textAlign: 'right' }}>{data.address || 'N/A'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Phone</span><span style={{ fontFamily: 'var(--font-mono, monospace)' }}>{data.phone || 'Not provided'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Email</span><span style={{ color: !data.email ? 'var(--gray-mid)' : 'inherit' }}>{data.email || 'Not observed in inspected website links'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Website</span><span style={{ color: !data.website ? 'var(--gray-mid)' : 'inherit' }}>{data.website || (data.website_status === 'absent' ? 'Verified absent within inspection scope' : 'Not provided; status unknown')}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Address</span><span style={{ textAlign: 'right' }}>{data.address || 'Not provided'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Rating / reviews</span><span>{data.rating == null ? 'Not provided' : `${data.rating} / ${data.reviewCount == null ? 'review count not provided' : `${data.reviewCount} reviews`}`}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Provider</span><span>{data.source_provider || 'Unknown'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Category</span><span>{data.primary_category || 'Not provided'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Verification</span><span>{data.website_inspected_at ? `Website inspected ${new Date(data.website_inspected_at).toLocaleDateString()}` : 'Provider data not independently verified'}</span></div>
             </div>
           </div>
 
@@ -227,44 +235,52 @@ const LeadDetailPage = () => {
 
           <div>
             <SectionLabel>TECH STACK</SectionLabel>
-            {!data.website ? (
+            {data.website ? (
+              <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>
+                {data.enrichment?.success ? (data.techStack?.join(', ') || 'No technologies detected in this inspection') : 'No discovery-stage technology observations available'}
+              </div>
+            ) : data.website_status === 'absent' ? (
               <div style={{ display: 'inline-block', padding: '4px 8px', backgroundColor: 'var(--gray-light)', fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--gray-dark)' }}>
-                [No Website Detected]
+                [No website verified]
               </div>
             ) : (
               <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>
-                {data.techStack?.join(', ') || 'None detected'}
+                Website status unknown
               </div>
             )}
           </div>
         </Card>
 
         <Card style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        {data.attribution && <div><SectionLabel>DATA ATTRIBUTION</SectionLabel><p style={{ margin: 0, fontFamily: 'var(--font-body)', fontSize: '13px' }}>{data.attribution}</p><small style={{ color: 'var(--gray-mid)' }}>{data.license_id || 'License not provided'} · release {data.source_data_version || 'not provided'}</small></div>}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <SectionLabel>SCORE BREAKDOWN</SectionLabel>
-            <span style={{ fontFamily: 'var(--font-heading)', fontSize: '22px', fontWeight: 'bold' }}>{data.score}/100</span>
+            <SectionLabel>LEGACY SCORE BREAKDOWN</SectionLabel>
+            <span style={{ fontFamily: 'var(--font-heading)', fontSize: '22px', fontWeight: 'bold' }}>{typeof data.score === 'number' ? `${data.score}/100` : 'Unavailable'}</span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontFamily: 'var(--font-ui)', fontSize: '14px' }}>
             {data.scoreBreakdown?.map((item, i) => (
               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gray-dark)' }}><X size={14} color="var(--red)" /> {item.rule}</span>
-                <span style={{ color: 'var(--gold)', fontFamily: 'var(--font-mono, monospace)', fontWeight: 'bold' }}>+{item.points} pts</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gray-dark)' }}><X size={14} color="var(--red)" /> {item.name || item.rule}</span>
+                <span style={{ color: 'var(--gold)', fontFamily: 'var(--font-mono, monospace)', fontWeight: 'bold' }}>+{item.weight ?? item.points} raw points</span>
               </div>
             ))}
             <div style={{ height: '2px', backgroundColor: 'var(--black)', margin: '8px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '16px' }}>
-              <span>TOTAL</span><span style={{ color: 'var(--red)' }}>+{data.score} pts</span>
+              <span>NORMALIZED LEGACY SCORE</span><span style={{ color: 'var(--red)' }}>{data.score ?? 'Unavailable'}</span>
             </div>
           </div>
 
           <div>
-            <SectionLabel>SIGNALS</SectionLabel>
+            <SectionLabel>HISTORICAL RULE SIGNALS</SectionLabel>
             <div style={{ marginTop: '8px' }}><SignalChip signals={data.signals} /></div>
           </div>
         </Card>
 
       </div>
+
+      <LeadQualification lead={data} />
+      <WebsiteAuditPanel lead={data} />
 
       <Card style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

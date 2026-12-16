@@ -1,0 +1,612 @@
+{
+  "cohort": "manchester-static-v1",
+  "notice": "docs/licenses/CDLA-Permissive-2.0.txt",
+  "notice_sha256": "80cf835a4dc0df1a9ca68175781aa575352204b82071c7b3f936c2354478869d",
+  "provider": "overture_places",
+  "records": [
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T12:35:27.922612",
+      "lead_ref": "lead_f571b27a72b2ebb654de9cba",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Lacey Bathrooms",
+      "primary_category": "plumbing",
+      "slot": 1,
+      "source_audit": "audit_cca98e2fdf804682ccc1a5df",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_92c335d70c3ca37a5783c220",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://www.laceyplumbing.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Microsoft, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T12:35:27.91462",
+      "lead_ref": "lead_af3037c9900ab2d0725af315",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Conclusive Property Services",
+      "primary_category": "plumbing",
+      "slot": 2,
+      "source_audit": "audit_081dd4ddfd7abfd045bfe8b8",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "microsoft",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "Microsoft",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_cf9ad096f92b7a5357926bb3",
+            "update_time": "2025-09-09T03:10:23.380Z",
+            "version": "2025-10-20"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_57b82cf81a57cbc09e0e4668",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://www.conclusiveproperty.com/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T12:35:27.911923",
+      "lead_ref": "lead_387f2969e8862ba9b6b5142c",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "AT Central Heating",
+      "primary_category": "plumbing",
+      "slot": 3,
+      "source_audit": "audit_b1a9023785f7385b77424e39",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_7303f485de2fc1cd8e00a5cc",
+            "update_time": "2026-10-12T00:00:00.000Z",
+            "version": "2026-10-12"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://sites.google.com/view/atcentralheatinggm"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "roofers",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:37:37.573019",
+      "lead_ref": "lead_1356403a78c53c7ecfba879d",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Ultraflex Flat Roof Systems",
+      "primary_category": "roofing",
+      "slot": 4,
+      "source_audit": "audit_f711ac35659189637f811e26",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_c047f50c2c4760736b85a223",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_c047f50c2c4760736b85a223",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.ultraflexflatroofs.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "roofers",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:37:37.570758",
+      "lead_ref": "lead_fc9ffc741b89288f9b5ec84e",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Prs Homeimprovements",
+      "primary_category": "roofing",
+      "slot": 5,
+      "source_audit": "audit_56f1d77f37046ca089bb765c",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_d5558ddf416257dc2e3fd366",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_d5558ddf416257dc2e3fd366",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://www.prshomeimprovements.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "roofers",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:37:37.560479",
+      "lead_ref": "lead_e342fcb6c1a35173277aeb12",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Roof Fix Manchester",
+      "primary_category": "roofing",
+      "slot": 6,
+      "source_audit": "audit_97707ee2593b024b34733754",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_32c0a2990dfcb909f71b4c96",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_32c0a2990dfcb909f71b4c96",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://rooffixmanchester.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "Manchester",
+      "collected_at": "2026-12-16T12:35:27.909658",
+      "lead_ref": "lead_8ae06141feea6572d1011ce2",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "S & M Plumbing & Heating",
+      "primary_category": "plumbing",
+      "slot": 7,
+      "source_audit": "audit_bb9098a634ad7d589cb31a95",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "meta",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "meta",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_be8b130acd09b845d3c61fac",
+            "update_time": "2026-11-02T00:00:00.000Z",
+            "version": "2026-11-02"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.sandmplumbingandheating.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:35:27.897781",
+      "lead_ref": "lead_d030aeba1728686e8aee052a",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "North West Renewables",
+      "primary_category": "plumbing",
+      "slot": 8,
+      "source_audit": "audit_451d6e1b1eeeb0dcef2609c5",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_c7459d2b8fa65f07c0cfa3e4",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_c7459d2b8fa65f07c0cfa3e4",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://www.northwestrenewables.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:35:27.895287",
+      "lead_ref": "lead_2ab0beedb7022999da882119",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Gas Safety Manchester",
+      "primary_category": "plumbing",
+      "slot": 9,
+      "source_audit": "audit_6eb64c95d3bca1000abc0435",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_823e4ddf75bde5a4c94baee1",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_823e4ddf75bde5a4c94baee1",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.gassafetymanchester.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "plumbers",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:35:27.892985",
+      "lead_ref": "lead_48525a48481b5053e8769bdd",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "City Centre Maintenance",
+      "primary_category": "plumbing",
+      "slot": 10,
+      "source_audit": "audit_50a01f533c06ac62b112e60b",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_cc25644d66d95ac7f6d186c9",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_cc25644d66d95ac7f6d186c9",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "https://citycentremaintenancemcr.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "roofers",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:37:37.557807",
+      "lead_ref": "lead_f4ce58217e3c500c3b5a01bc",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "T Mccreery & Sons",
+      "primary_category": "roofing",
+      "slot": 11,
+      "source_audit": "audit_4fbb04edecb5f98bcdd7a0f9",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_92723f92254a351639ce4108",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_92723f92254a351639ce4108",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.tmccreeryandsons.co.uk/"
+    },
+    {
+      "applicable_licenses": [
+        "CDLA-Permissive-2.0"
+      ],
+      "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+      "category": "roofers",
+      "city": "MANCHESTER",
+      "collected_at": "2026-12-16T12:37:37.555536",
+      "lead_ref": "lead_6ba078dadf8700a19b43b2b5",
+      "license_id": "CDLA-Permissive-2.0",
+      "name": "Adept Roofing Ltd",
+      "primary_category": "roofing",
+      "slot": 12,
+      "source_audit": "audit_808e509fcfb13b372ef7284b",
+      "source_data_version": "2026-11-18.0",
+      "source_provenance": {
+        "collection_method": "Archived Overture Places pilot, limited projection",
+        "provider": "overture_places",
+        "release": "2026-11-18.0",
+        "source_datasets": [
+          "brightquery",
+          "overture"
+        ],
+        "sources": [
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "",
+            "source_ref": "source_c95835406c8be8603855b7ff",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "BrightQuery",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/operating_status",
+            "source_ref": "source_c95835406c8be8603855b7ff",
+            "update_time": "2026-11-11T05:21:49.035Z",
+            "version": "2026-09-08"
+          },
+          {
+            "dataset": "Overture",
+            "license": "CDLA-Permissive-2.0",
+            "property": "/properties/confidence",
+            "update_time": "2026-11-11T15:48:27Z",
+            "version": "2026-11-11"
+          }
+        ]
+      },
+      "source_provider": "overture_places",
+      "website": "http://www.adeptroofingltd.co.uk/"
+    }
+  ],
+  "records_sha256": "bc2c46cbfd7cf80036ad740e528ebce401c3187273059cb8482dd2d2dd79870b",
+  "release": "2026-11-18.0",
+  "selection": "All 12 Phase 2B preflight selections in recorded order, including all three partial results."
+}

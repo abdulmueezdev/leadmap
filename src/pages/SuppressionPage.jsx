@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck } from 'lucide-react';
 import { useSuppressionList, useUnsuppressLead, useClearAllSuppressions } from '../hooks/useSuppression';
 import Button from '../components/ui/Button';
 import SkeletonRow from '../components/ui/SkeletonRow';

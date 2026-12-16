@@ -1,0 +1,13 @@
+LeadMap PHASE2C sanitized verification evidence
+Integration scenarios: passed=14 failed=0
+Celery worker: received=37 completed=35 provider_failures=5 worker_failures=0
+Google Places storage/export gate: disabled
+Browser screenshots: 19 local synthetic-fixture screenshots
+Real Overture discovery pilot: not run
+Real website audit pilot: not run
+Analyzer accuracy sample: not run
+No separate live Overture recheck summary is present.
+Missing website checks: not run
+Resource benchmark: not available
+Only allowlisted scenario statuses, schema counts, network paths and local fixture screenshots are included.
+Credentials, auth headers, environment files, user identifiers, raw logs and browser profiles are excluded.

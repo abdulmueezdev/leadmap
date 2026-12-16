@@ -1,125 +1,78 @@
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
-import { MOCK_LEAD_DETAIL } from '../lib/mockData';
-import { activeLeads } from '../lib/leadState';
 
+const mapLead = (lead) => ({
+  ...lead,
+  reviewCount: lead.review_count ?? lead.user_ratings_total,
+  signals: (lead.fired_rules || []).map((rule) => rule.name).filter(Boolean),
+  scoreBreakdown: lead.fired_rules || [],
+});
 
-export const useLeads = (filters) => {
-  const { scoreMin, scoreMax, signal, scanId, search, page = 1, limit = 50 } = filters;
-  const [localActiveLeads, setLocalActiveLeads] = useState(activeLeads);
-  
-  useEffect(() => {
-    setLocalActiveLeads([...activeLeads]);
-  }, [activeLeads.length]);
-  
-  const { data, isLoading, isError, error, refetch } = useQuery({
+export const useLeads = (filters = {}) => {
+  const { scoreMin, scoreMax, signal, scanId, search, websiteAuditStatus, findingCategory, page = 1, limit = 50 } = filters;
+  const query = useQuery({
     queryKey: ['leads', filters],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (scoreMin) params.append('score_min', scoreMin);
-      if (scoreMax) params.append('score_max', scoreMax);
-      if (signal && signal !== 'All Signals') params.append('signal', signal);
-      if (scanId && scanId !== 'All Scans') params.append('scan_id', scanId);
-      if (search) params.append('search', search);
-      params.append('page', page);
-      params.append('limit', limit);
-      
-      const res = await api.get(`/api/leads?${params.toString()}`);
-      // map backend snake_case to frontend camelCase
-      const mappedLeads = res.data.leads.map(lead => ({
-        ...lead,
-        reviewCount: lead.review_count,
-        techStack: lead.tech_stack,
-        scoreBreakdown: lead.score_breakdown
-      }));
+      if (scoreMin !== undefined) params.set('score_min', String(scoreMin));
+      if (scoreMax !== undefined) params.set('score_max', String(scoreMax));
+      if (signal && signal !== 'Any Signal') params.set('signal', signal === 'Low Reviews' ? 'Low Review Count' : signal);
+      if (scanId && scanId !== 'All Scans') params.set('scan_id', scanId);
+      if (search) params.set('search', search);
+      if (websiteAuditStatus) params.set('website_audit_status', websiteAuditStatus);
+      if (findingCategory) params.set('finding_category', findingCategory);
+      params.set('offset', String(Math.max(0, (page - 1) * limit)));
+      params.set('limit', String(limit));
+      const response = await api.get(`/v1/leads?${params.toString()}`);
+      const body = response.data;
       return {
-        ...res.data,
-        leads: mappedLeads
+        total: body.meta?.total ?? 0,
+        page,
+        limit,
+        leads: (body.data || []).map(mapLead),
       };
     },
     staleTime: 60 * 1000,
     retry: 0,
   });
-
-  const safeData = isError ? (() => {
-    let mockLeads = localActiveLeads;
-    
-    if (search) {
-      const lowerSearch = search.toLowerCase();
-      mockLeads = mockLeads.filter(l => 
-        l.name.toLowerCase().includes(lowerSearch) || 
-        (l.city && l.city.toLowerCase().includes(lowerSearch))
-      );
-    }
-    
-    if (scoreMin !== undefined) mockLeads = mockLeads.filter(l => l.score >= scoreMin);
-    if (scoreMax !== undefined) mockLeads = mockLeads.filter(l => l.score <= scoreMax);
-    
-    if (signal && signal !== 'All Signals' && signal !== 'Any Signal') {
-      const sigLower = signal.toLowerCase();
-      mockLeads = mockLeads.filter(l => l.signals.some(s => s.toLowerCase() === sigLower));
-    }
-
-    if (scanId && scanId !== 'All Scans') {
-      mockLeads = mockLeads.filter(l => l.scanId === scanId || l.scanName === scanId);
-    }
-
-    return {
-      total: mockLeads.length,
-      page: 1,
-      limit: 50,
-      leads: mockLeads
-    };
-  })() : data;
-
-  return {
-    data: safeData,
-    isLoading: isLoading && !isError,
-    isError,
-    error,
-    refetch
-  };
+  return { ...query, data: query.data };
 };
 
-export const useLeadDetail = (id) => {
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['lead', id],
+export const useLeadDetail = (id, scanId) => {
+  const query = useQuery({
+    queryKey: ['lead', id, scanId],
     queryFn: async () => {
-      const res = await api.get(`/api/leads/${id}`);
+      const params = scanId ? `?scan_id=${encodeURIComponent(scanId)}` : '';
+      const response = await api.get(`/v1/leads/${id}${params}`);
+      const lead = response.data.data;
+      const enrichment = lead.enrichment || {};
+      const techStack = Object.entries(enrichment.tech_stack || {}).filter(([, active]) => active).map(([name]) => name);
       return {
-        ...res.data,
-        reviewCount: res.data.review_count,
-        techStack: res.data.tech_stack,
-        scoreBreakdown: res.data.score_breakdown
+        ...lead,
+        address: lead.formatted_address,
+        reviewCount: lead.user_ratings_total,
+        email: enrichment.emails_found?.[0] || null,
+        social: Object.fromEntries((enrichment.social_links || []).map((url) => {
+          const host = String(url).match(/^https?:\/\/(?:www\.)?([^/]+)/i)?.[1] || 'unknown';
+          return [host.split('.')[0], true];
+        })),
+        techStack,
+        scoreBreakdown: lead.fired_rules || [],
+        signals: (lead.fired_rules || []).map((rule) => rule.name).filter(Boolean),
       };
     },
-    enabled: !!id,
+    enabled: Boolean(id),
     staleTime: 2 * 60 * 1000,
     retry: 0,
   });
-
-  const safeData = isError ? {
-    ...MOCK_LEAD_DETAIL,
-    reviewCount: MOCK_LEAD_DETAIL.review_count,
-    techStack: MOCK_LEAD_DETAIL.tech_stack,
-    scoreBreakdown: MOCK_LEAD_DETAIL.score_breakdown
-  } : data;
-
-  return {
-    data: safeData,
-    isLoading: isLoading && !isError,
-    isError,
-    error,
-    refetch
-  };
+  return { ...query, data: query.data };
 };
 
 export const useGenerateEmail = () => {
   return useMutation({
     mutationFn: async (leadId) => {
-      const res = await api.post(`/api/leads/${leadId}/generate-email`);
-      return res.data;
+      const response = await api.post(`/v1/leads/${leadId}/outreach-draft`);
+      return response.data.data;
     },
   });
 };
