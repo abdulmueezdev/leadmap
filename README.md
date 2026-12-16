@@ -86,3 +86,17 @@ This invokes the same isolated PostgreSQL/Redis/API/worker runner with four Over
     PYTHONPATH=. .venv311/bin/python -m unittest discover -s tests -v
 
 Migrations that add uniqueness requirements stop if they find duplicate legacy records; reconcile using an explicit backed-up data procedure. Downgrading removes data-bearing columns/tables and is not a backup restoration method.
+
+### Phase 2C verification
+
+Run the isolated checks independently from the repository root. Use the toolchain and port options described in the [Phase 2C report](docs/engineering/PHASE_2C_REPORT.md).
+
+| Check | Command |
+| --- | --- |
+| A · Deterministic regression | `./scripts/verify_local.sh` |
+| B · Manchester Overture smoke | `./scripts/run_provider_smoke.sh` |
+| C · Pinned website audits | `./scripts/run_pinned_audits.sh` |
+| D · Commercial review | `DATABASE_URL=postgresql://localhost/unused PYTHONPATH=backend backend/.venv311/bin/python scripts/evaluate_phase2c.py` |
+| D · Static observation comparison | `DATABASE_URL=postgresql://localhost/unused PYTHONPATH=backend backend/.venv311/bin/python scripts/evaluate_live_analyzer_accuracy.py --phase2c` |
+
+Install DuckDB's matching `httpfs` extension before running the provider check. See [Overture provider setup](docs/engineering/OVERTURE_PROVIDER.md).

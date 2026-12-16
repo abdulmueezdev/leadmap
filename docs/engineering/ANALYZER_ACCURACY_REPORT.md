@@ -49,3 +49,15 @@ The earlier review identified a systematic fixed-width CSS false-positive class:
 - **Recommendations:** all 21 persisted recommendations contain nonempty `evidence_finding_codes`, and every code resolves to a finding in the same audit. This is a 21/21 evidence-link check, not a measured 90% business-opportunity precision study.
 
 No unsupported confirmed no-website claim or fabricated contact value was present in the sanitized validation evidence. Unknown and restricted outcomes were kept distinct.
+
+## Phase 2C static observation agreement
+
+The Phase 2C command re-fetched 36 successfully inspected pages from 12 completed and reconciled audits. LeadMap and a separate static HTML parser evaluated the same allowed response body. They agreed on 344 of 344 determinate observations, with 284 true positives, 60 true negatives, zero false positives and zero false negatives. Another 53 were ambiguous or unverifiable, for 86.6% determinate coverage across 397 observations. The accepted scope includes markup, bounded HTTP and observed links. Agreement does not measure rendered usability, form functionality, ownership, real-user performance or commercially material opportunities.
+
+The previous 257/257 figure also measured developer-run static comparison. The inherited evidence field `manually_adjudicated` is a count of determinate parser comparisons in these files. Independent human accuracy is unmeasured. See the [static comparison receipt](evidence/phase2c/static-accuracy.json), [commercial recommendation accuracy](RECOMMENDATION_ACCURACY_REPORT.md) and [Phase 2C reproduction commands](PHASE_2C_REPORT.md).
+
+```sh
+DATABASE_URL=postgresql://localhost/unused PYTHONPATH=backend backend/.venv311/bin/python scripts/evaluate_live_analyzer_accuracy.py --phase2c
+```
+
+Exit 0. The comparison used current-code observations from re-fetched HTML. It was a separate evaluation from database snapshot reconciliation.

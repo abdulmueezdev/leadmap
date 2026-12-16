@@ -1,0 +1,125 @@
+{
+  "scope": "Phase 2C mandatory scenarios",
+  "checks": [
+    [
+      1,
+      "Fixed cohort reused with no discovery",
+      "pinned/result.json: records_eligible=12 and discovery_scans_in_database=0",
+      "test_cohort_reuse_and_mutation_rejection"
+    ],
+    [
+      2,
+      "Findings, pages and recommendation links verified from restricted DB after API restart",
+      "pinned/result.json: audits[].db_verification",
+      "audit_snapshot strict comparison"
+    ],
+    [
+      3,
+      "Provider timeout terminal state",
+      "regression/integration-results.json: Scenario E provider errors",
+      "test_stalled_native_child_is_reaped"
+    ],
+    [
+      4,
+      "Exhausted timeout cannot return fabricated empty success",
+      "regression/integration-results.json: Scenario E provider errors",
+      "test_retry_exhaustion_cannot_return_empty_success"
+    ],
+    [
+      5,
+      "Partial audit retains valid findings",
+      "regression/test-inventory.json",
+      "test_partial_page_failure_retains_successful_homepage_and_marks_incomplete"
+    ],
+    [
+      6,
+      "Completeness follows frozen profile",
+      "pinned/result.json: all required static stages",
+      "test_required_profile_rejects_missing_or_failed_stage"
+    ],
+    [
+      7,
+      "Uncertain identity suppresses weaknesses and recommendations",
+      "pinned/result.json: three uncertain states and zero linked recommendations for those rows",
+      "test_unrelated_candidate_has_no_recommendations"
+    ],
+    [
+      8,
+      "Unreported website cannot trigger supported development",
+      "regression/integration-results.json; commercial-accuracy.json missing website fixture",
+      "test_recommendation_grade_and_required_evidence"
+    ],
+    [
+      9,
+      "Existing booking suppresses duplicates",
+      "commercial-accuracy.json healthy fixture",
+      "test_recommendation_grade_and_required_evidence"
+    ],
+    [
+      10,
+      "Unknown technology cannot establish outdated website",
+      "commercial policy; regression/test-inventory.json",
+      "test_recommendation_grade_and_required_evidence"
+    ],
+    [
+      11,
+      "Metadata advice remains scoped",
+      "commercial-accuracy.json and pinned/result.json",
+      "test_recommendation_grade_and_required_evidence"
+    ],
+    [
+      12,
+      "Static mobile issue requires rendered verification",
+      "regression/browser-screenshots/05g-recommendation-evidence.png and commercial-accuracy.json",
+      "test_recommendation_grade_and_required_evidence"
+    ],
+    [
+      13,
+      "One location sample remains a potential performance issue",
+      "pinned/result.json",
+      "test_recommendation_grade_and_required_evidence"
+    ],
+    [
+      14,
+      "Recommendations point to same-audit persisted findings",
+      "pinned/result.json and regression/integration-results.json",
+      "audit_snapshot strict comparison"
+    ],
+    [
+      15,
+      "Classification and confidence persist",
+      "pinned/result.json and regression/integration-results.json",
+      "Phase 2C recommendation assessment case"
+    ],
+    [
+      16,
+      "Assessment preserves automation and original findings",
+      "regression/browser-screenshots/05i-human-assessment.png",
+      "Phase 2C recommendation assessment case"
+    ],
+    [
+      17,
+      "Tenant isolation for new data",
+      "regression/database-catalog.txt and integration-results.json",
+      "Phase 2C recommendation assessment and prior tenant scenarios"
+    ],
+    [
+      18,
+      "Inherited data policy enforced",
+      "provider/result.json; pinned/result.json; regression/integration-results.json",
+      "provider rights checks, Google storage gate and restricted CSV import rejection"
+    ],
+    [
+      19,
+      "Real browser runs local workflows",
+      "regression/browser-network.json and browser-screenshots",
+      "Scenario H"
+    ],
+    [
+      20,
+      "Historical tests and scenarios pass",
+      "regression/test-inventory.json and test-summary.txt",
+      "Deterministic full runner"
+    ]
+  ]
+}

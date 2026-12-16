@@ -67,3 +67,7 @@ scripts/verify_local.sh provisions its own local data directories and processes.
 Local test results do not prove production connection pooling, live Supabase keys, deployment configuration or uniform Overture coverage. The public-data pilot proves actual queries and local persistence only. Credential rotation remains a separate human-controlled incident gate. No production database was modified.
 
 See [Phase 2 architecture](WEBSITE_INTELLIGENCE_ARCHITECTURE.md), [analyzer reference](ANALYZER_REFERENCE.md), [evidence model](EVIDENCE_MODEL.md), [Phase 2 pilot](WEBSITE_AUDIT_PILOT.md), [resource benchmarks](RESOURCE_BENCHMARKS.md), [Phase 2 report](PHASE_2_REPORT.md), [Phase 1C provider details](OVERTURE_PROVIDER.md), [policy matrix](DATA_POLICY_MATRIX.md), [CSV workflow](CSV_IMPORT.md), [Phase 1C pilot evidence](REAL_DATA_PILOT.md) and the [Phase 1C report](PHASE_1C_REPORT.md).
+
+### Phase 2C intelligence verification
+
+Deterministic regression, live Overture, pinned static audits and commercial review each have independent commands. The local pilot imports a licensed projection and reads the tenant-scoped audit, pages, findings and recommendations after restart. Query subprocesses expose sanitized timing and request metrics. Static website recommendations remain constrained to the supported profile documented in the [commercial policy](COMMERCIAL_RECOMMENDATION_POLICY.md).

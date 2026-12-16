@@ -54,6 +54,7 @@ async def _set_terminal(
     expected_user_id: UUID,
     status: str,
     error_code: str | None = None,
+    provider_metadata: dict | None = None,
 ) -> None:
     async with AsyncSessionLocal() as db:
         db.info["rls_user_id"] = str(expected_user_id)
@@ -62,6 +63,8 @@ async def _set_terminal(
             return
         session.status = "cancelled" if session.cancel_requested else status
         session.error_code = None if session.status == "cancelled" else error_code
+        if provider_metadata is not None:
+            session.provider_metadata = provider_metadata
         session.completed_at = datetime.utcnow()
         await db.commit()
 
@@ -267,9 +270,9 @@ async def async_run_scan(session_id: str, expected_user_id: str) -> None:
     except OvertureProviderError as exc:
         logger.info("scan_provider_failed", scan_id=session_id, error_code=exc.code)
         if exc.code == "scan_cancelled":
-            await _set_terminal(scan_uuid, user_uuid, "cancelled")
+            await _set_terminal(scan_uuid, user_uuid, "cancelled", provider_metadata=exc.metadata)
         else:
-            await _set_terminal(scan_uuid, user_uuid, "failed", exc.code)
+            await _set_terminal(scan_uuid, user_uuid, "failed", exc.code, exc.metadata)
     except DataPolicyError as exc:
         logger.info("scan_data_policy_denied", scan_id=session_id, error_code=exc.code)
         await _set_terminal(scan_uuid, user_uuid, "failed", exc.code)

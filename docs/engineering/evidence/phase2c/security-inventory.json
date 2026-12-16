@@ -1,0 +1,283 @@
+{
+  "history_scan_exit": 1,
+  "unique_candidates": 30,
+  "candidates": [
+    {
+      "historical_path": "LEADMAP_FOUNDATION_DOCS.md",
+      "line": 1757,
+      "category": "database_url_credential",
+      "classification": "candidate credential",
+      "revocation": "required if real",
+      "owner_action_confirmed": false,
+      "uncertainty": "Private issuer, privilege and validity verification pending."
+    },
+    {
+      "historical_path": "LEADMAP_FOUNDATION_DOCS.md",
+      "line": 1763,
+      "category": "google_api_key",
+      "classification": "candidate credential",
+      "revocation": "required if real",
+      "owner_action_confirmed": false,
+      "uncertainty": "Private issuer, privilege and validity verification pending."
+    },
+    {
+      "historical_path": "LEADMAP_FOUNDATION_DOCS.md",
+      "line": 2109,
+      "category": "google_api_key",
+      "classification": "candidate credential",
+      "revocation": "required if real",
+      "owner_action_confirmed": false,
+      "uncertainty": "Private issuer, privilege and validity verification pending."
+    },
+    {
+      "historical_path": "backend/.env.example",
+      "line": 13,
+      "category": "credential_assignment",
+      "classification": "candidate credential",
+      "revocation": "required if real",
+      "owner_action_confirmed": false,
+      "uncertainty": "Private issuer, privilege and validity verification pending."
+    },
+    {
+      "historical_path": "backend/app/main.py",
+      "line": 305,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "backend/run_rls_audit.sh",
+      "line": 4,
+      "category": "credential_assignment",
+      "classification": "candidate credential",
+      "revocation": "required if real",
+      "owner_action_confirmed": false,
+      "uncertainty": "Private issuer, privilege and validity verification pending."
+    },
+    {
+      "historical_path": "backend/run_rls_audit.sh",
+      "line": 5,
+      "category": "credential_assignment",
+      "classification": "candidate credential",
+      "revocation": "required if real",
+      "owner_action_confirmed": false,
+      "uncertainty": "Private issuer, privilege and validity verification pending."
+    },
+    {
+      "historical_path": "backend/run_verify.sh",
+      "line": 3,
+      "category": "credential_assignment",
+      "classification": "candidate credential",
+      "revocation": "required if real",
+      "owner_action_confirmed": false,
+      "uncertainty": "Private issuer, privilege and validity verification pending."
+    },
+    {
+      "historical_path": "backend/run_verify.sh",
+      "line": 4,
+      "category": "credential_assignment",
+      "classification": "candidate credential",
+      "revocation": "required if real",
+      "owner_action_confirmed": false,
+      "uncertainty": "Private issuer, privilege and validity verification pending."
+    },
+    {
+      "historical_path": "backend/run_verify_gate3.sh",
+      "line": 3,
+      "category": "credential_assignment",
+      "classification": "candidate credential",
+      "revocation": "required if real",
+      "owner_action_confirmed": false,
+      "uncertainty": "Private issuer, privilege and validity verification pending."
+    },
+    {
+      "historical_path": "backend/run_verify_gate3.sh",
+      "line": 4,
+      "category": "credential_assignment",
+      "classification": "candidate credential",
+      "revocation": "required if real",
+      "owner_action_confirmed": false,
+      "uncertainty": "Private issuer, privilege and validity verification pending."
+    },
+    {
+      "historical_path": "backend/test_phase2_output.txt",
+      "line": 13,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "backend/verify_gate3.py",
+      "line": 14,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "backend/verify_output.txt",
+      "line": 24,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "create_user.js",
+      "line": 4,
+      "category": "compact_jwt",
+      "classification": "confirmed exposure in directive",
+      "revocation": "required",
+      "owner_action_confirmed": false,
+      "uncertainty": "Owner must validate affected project and retirement."
+    },
+    {
+      "historical_path": "create_user.js",
+      "line": 14,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Potential account identifier. Handle the associated password separately."
+    },
+    {
+      "historical_path": "src/lib/leadState.js",
+      "line": 34,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "src/lib/leadState.js",
+      "line": 76,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "src/lib/leadState.js",
+      "line": 97,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "src/lib/leadState.js",
+      "line": 139,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "src/lib/leadState.js",
+      "line": 181,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "src/lib/leadState.js",
+      "line": 202,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "src/lib/leadState.js",
+      "line": 244,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "src/lib/mockData.js",
+      "line": 97,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "src/lib/mockData.js",
+      "line": 114,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "src/lib/mockData.js",
+      "line": 165,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "src/lib/mockData.js",
+      "line": 182,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "src/lib/mockData.js",
+      "line": 233,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "src/pages/LoginPage.jsx",
+      "line": 137,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    },
+    {
+      "historical_path": "src/pages/ResetPasswordPage.jsx",
+      "line": 99,
+      "category": "personal_email_candidate",
+      "classification": "likely false positive as credential",
+      "revocation": "not applicable to address",
+      "owner_action_confirmed": false,
+      "uncertainty": "Address may be synthetic or identifying. No account ownership verified."
+    }
+  ],
+  "separate_incident": {
+    "category": "test-account password",
+    "classification": "confirmed exposure in directive",
+    "revocation": "required",
+    "owner_action_confirmed": false,
+    "uncertainty": "Separate from pattern scanner inventory. Reset and session handling unconfirmed."
+  }
+}

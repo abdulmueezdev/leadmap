@@ -60,3 +60,7 @@ Close this incident only when the owner has:
 - Re-run the worktree scanner after any replacement and confirmed no new literal value entered the repository.
 
 No credential value is required in this repository report or in the review bundle.
+
+## Phase 2C classification
+
+The [redacted classification inventory](evidence/phase2c/security-inventory.json) records the historical path, line, category, owner confirmation and disposition for each scanner finding. The directive identifies a privileged credential and a test-account password exposure. The password is tracked separately from scanner candidates. Address patterns are likely false positives as credentials and can still identify accounts. Other credential-shaped values need private issuer validation. Rotation, account reset, access review and retirement are unconfirmed. Production remains blocked.

@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import html
 import re
+import unicodedata
 from typing import Any
+from urllib.parse import urlsplit
 
 from .parsing import PageObservations, general_email, general_mailto, jsonld_business_records, phone_from_tel, social_platform
 
@@ -46,20 +49,21 @@ def make_finding(
 
 
 def analyze_availability(fetch: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    metrics_tls = fetch.get("tls_verified", fetch.get("https_available"))
     metrics = {
         "original_url": fetch.get("requested_url"),
         "final_url": fetch.get("final_url"),
         "http_status": fetch.get("status_code"),
         "redirect_count": fetch.get("redirect_count", 0),
         "redirects": fetch.get("redirects", []),
-        "https_available": fetch.get("tls_verified"),
+        "https_available": fetch.get("tls_verified", fetch.get("https_available")),
         "tls_validation": (
-            "verified" if fetch.get("tls_verified") is True
-            else "not_used_http" if fetch.get("tls_verified") is False
+            "verified" if metrics_tls is True
+            else "not_used_http" if metrics_tls is False
             else "not_measured"
         ),
         "content_type": fetch.get("content_type"),
-        "response_time_ms": fetch.get("elapsed_ms"),
+        "response_time_ms": fetch.get("elapsed_ms", fetch.get("response_time_ms")),
         "response_bytes": fetch.get("response_bytes"),
         "inspection_timestamp": fetch.get("inspection_timestamp"),
         "failure_category": None,
@@ -76,13 +80,14 @@ def analyze_availability(fetch: dict[str, Any]) -> tuple[dict[str, Any], list[di
         values={key: metrics[key] for key in ("http_status", "redirect_count", "https_available", "response_time_ms", "response_bytes")},
         limitations="This was a single non-invasive GET; it does not establish user-perceived uptime or business availability.",
     )]
-    if fetch.get("https_available") is False:
+    if metrics_tls is False:
         findings.append(make_finding(
-            "availability.https.not_available", "HTTPS not available for inspected homepage",
+            "availability.http_landing", "Inspected homepage served over HTTP",
             "The inspected homepage was served over HTTP and TLS was not used for this request.",
             category="availability", status=OBSERVED_PRESENT, severity="medium", confidence="high",
             source_url=fetch.get("final_url"), method="bounded_http_get",
-            limitations="This is an observed transport property, not a vulnerability scan or a conclusion about customer data handling.",
+            values={"http_status": fetch.get("status_code"), "tls_used": False},
+            limitations="An HTTPS endpoint may exist separately. Only the final response for this URL was observed.",
         ))
     for redirect in fetch.get("redirects", []):
         kind = redirect.get("kind")
@@ -153,94 +158,102 @@ def analyze_inspection_failure(url: str, code: str, details: dict[str, Any] | No
 
 
 def _name_norm(value: str) -> str:
-    return " ".join(re.findall(r"[a-z0-9]+", value.casefold()))
+    text = unicodedata.normalize("NFKC", html.unescape(value)).casefold()
+    return " ".join(re.findall(r"[^\W_]+", text))
 
 
-def _name_match(business_name: str, candidate: str) -> bool:
-    name = _name_norm(business_name)
-    source = _name_norm(candidate)
-    if not name or len(name) < 4 or not source:
-        return False
-    return name == source or f" {name} " in f" {source} "
+def _brand(value: str) -> str:
+    words = _name_norm(value).split()
+    while words and words[-1] in {"ltd", "limited", "llc", "plc", "inc"}:
+        words.pop()
+    return "".join(word for word in words if word != "and")
+
+
+def _same_phone(provider: str, published: str, country: str) -> bool:
+    def normalized(value):
+        digits = re.sub(r"\D", "", value)
+        if country.casefold() in {"gb", "uk", "united kingdom", "pk", "pakistan"}:
+            code = "92" if country.casefold() in {"pk", "pakistan"} else "44"
+            if digits.startswith("00" + code):
+                digits = digits[2:]
+            if digits.startswith("0"):
+                digits = code + digits[1:]
+        return digits
+    left, right = normalized(provider), normalized(published)
+    return 9 <= len(left) <= 15 and left == right
 
 
 def likely_client_rendered(page: PageObservations) -> bool:
-    """Flag sparse HTML whose business content may appear only after scripts run."""
-    if page.client_render_root:
-        return True
+    """An app mount may enclose fully server-rendered text. Only sparse shells lack static scope."""
     fragments = [value.strip() for value in page.text_fragments if value.strip()]
     text_length = sum(len(value) for value in fragments)
+    if page.client_render_root:
+        substantive = (text_length >= 300 and len(fragments) >= 6 and
+                       (any(page.h1) or bool(page.forms) or len(page.links) >= 5))
+        return not substantive
     return bool(
         (page.script_count or page.scripts)
-        and not page.h1
-        and not page.forms
-        and len(page.links) <= 4
-        and len(fragments) <= 8
-        and text_length <= 500
+        and not any(page.h1) and not page.forms and len(page.links) <= 4
+        and len(fragments) <= 8 and text_length <= 500
     )
 
 
-def analyze_identity(
-    business: dict[str, Any],
-    pages: list[PageObservations],
-) -> dict[str, Any]:
+def analyze_identity(business: dict[str, Any], pages: list[PageObservations]) -> dict[str, Any]:
     name = str(business.get("name") or "")
-    city = str(business.get("city") or "")
-    phone_digits = re.sub(r"\D", "", str(business.get("phone") or ""))
-    identity_sources: list[tuple[str, str, bool]] = []
-    jsonld_records: list[tuple[PageObservations, dict[str, Any]]] = []
+    city = _name_norm(str(business.get("city") or ""))
+    phone = str(business.get("phone") or "")
+    country = str(business.get("country") or "")
+    target = _brand(name)
+
+    def matches(value):
+        if len(target) < 4:
+            return False
+        # Whole brand segments avoid promoting "North Dental Plus" as "North Dental".
+        segments = re.split(r"\s+[–—-]\s+|[|•:]", value)
+        return any(_brand(part) in {target, target + _brand(city)} for part in segments)
+
+    def locality(value):
+        text = _name_norm(value)
+        return bool(city and f" {city} " in f" {text} " and
+                    not (city in _name_norm(name) and _brand(value) == target))
+
+    best: list[dict[str, Any]] = []
+    verified = False
     for page in pages:
-        for value in [page.title or "", *page.h1, *[str(x) for x in page.text_fragments[:500]]]:
-            if value:
-                identity_sources.append((value, page.page_url, False))
-        for record in jsonld_business_records(page):
-            if record.get("name"):
-                identity_sources.append((str(record["name"]), page.page_url, True))
-            jsonld_records.append((page, record))
-    name_matches = [(value, url, structured) for value, url, structured in identity_sources if _name_match(name, value)]
-    city_match = False
-    city_source: str | None = None
-    if city:
-        norm_city = _name_norm(city)
-        for page in pages:
-            page_text = _name_norm(" ".join(page.text_fragments))
-            for candidate in (page_text, *[_name_norm(str(record.get("address", ""))) for source_page, record in jsonld_records if source_page is page]):
-                if norm_city and f" {norm_city} " in f" {candidate} ":
-                    city_match = True
-                    city_source = page.page_url
-                    break
-            if city_match:
-                break
-    phone_match = False
-    phone_source: str | None = None
-    if len(phone_digits) >= 7:
-        for page in pages:
-            observed = [phone_from_tel(link.get("href", "")) for link in page.links]
-            observed_digits = [re.sub(r"\D", "", value[1]) for value in observed if value]
-            observed_digits.extend(re.sub(r"\D", "", str(record.get("telephone", ""))) for source_page, record in jsonld_records if source_page is page)
-            if any(value and (value.endswith(phone_digits[-7:]) or phone_digits.endswith(value[-7:])) for value in observed_digits if len(value) >= 7):
-                phone_match = True
-                phone_source = page.page_url
-                break
-    structured_name_match = any(structured for _value, _url, structured in name_matches)
-    name_source = name_matches[0][1] if name_matches else None
-    verified = bool(name_matches and (city_match or phone_match))
-    confidence = "high" if verified and (structured_name_match or phone_match) else "medium" if verified else "low"
-    evidence = []
-    if name_matches:
-        evidence.append({"type": "business_name_match", "source_url": name_source, "structured_data": structured_name_match})
-    if city_match:
-        evidence.append({"type": "city_match", "source_url": city_source})
-    if phone_match:
-        evidence.append({"type": "published_phone_match", "source_url": phone_source})
+        records = jsonld_business_records(page)
+        matching = [record for record in records if matches(record["name"])]
+        own_name = bool(matching or any(matches(v) for v in [page.title or "", *page.h1]))
+        text_name = any(matches(value) for value in page.text_fragments[:500])
+        phone_match = any(_same_phone(phone, record["telephone"], country) for record in matching)
+        phone_match |= any(_same_phone(phone, value[1], country) for link in page.links
+                           if (value := phone_from_tel(link.get("href", ""))))
+        # A quoted customer, partner or similarly named competitor in free text is insufficient.
+        name_match = own_name or (text_name and phone_match)
+        structured_places = [record["address"] for record in matching if record["address"]]
+        city_match = (any(locality(address) for address in structured_places)
+                      if structured_places else any(locality(v) for v in page.text_fragments))
+        # A conflicting branch address needs a matching published number or a separate branch page.
+        match = name_match and (city_match or phone_match)
+        evidence = []
+        if name_match:
+            evidence.append({"type":"business_name_match", "source_url":page.page_url, "structured_data":bool(matching)})
+        if city_match:
+            evidence.append({"type":"city_match", "source_url":page.page_url})
+        if phone_match:
+            evidence.append({"type":"published_phone_match", "source_url":page.page_url})
+        if (match, len(evidence)) > (verified, len(best)):
+            best, verified = evidence, match
+    kinds = {item["type"] for item in best}
+    strong = "published_phone_match" in kinds or any(item.get("structured_data") for item in best)
     return {
         "status": "verified_official" if verified else "candidate_uncertain",
-        "confidence": confidence,
-        "evidence": evidence,
-        "business_name_match": bool(name_matches),
-        "city_match": city_match,
-        "phone_match": phone_match,
-        "limitation": None if verified else "The inspected pages did not contain a sufficiently specific business identity match; treat this URL as an uncertain candidate.",
+        "confidence": ("high" if strong else "medium") if verified else "low",
+        "evidence": best,
+        "business_name_match": "business_name_match" in kinds,
+        "city_match": "city_match" in kinds,
+        "phone_match": "published_phone_match" in kinds,
+        "limitation": ("A name and local detail agree on one page. Ownership was not independently certified."
+                       if verified else "The page did not corroborate the business name and local details together."),
     }
 
 
@@ -331,7 +344,7 @@ def analyze_technical_seo(pages: list[PageObservations]) -> list[dict[str, Any]]
         if page.title:
             findings.append(make_finding("seo.title.present", "Page title observed", "A document title was present on this inspected page.", category="technical_seo", status=OBSERVED_PRESENT, source_url=page.page_url, values={"title": page.title[:300]}))
         else:
-            findings.append(make_finding("seo.title.unknown" if dynamic_shell else "seo.title.missing", "Page title not observable in static HTML" if dynamic_shell else "Page title not detected", "The initial HTML did not contain a document title; client-side rendering may supply it." if dynamic_shell else "No document title was detected on this inspected page.", category="technical_seo", status=UNKNOWN if dynamic_shell else OBSERVED_ABSENT, severity="info" if dynamic_shell else "low", confidence="low" if dynamic_shell else "high", source_url=page.page_url, limitations="The page appears to rely on client-side rendering; only the initial HTML was parsed." if dynamic_shell else "Only inspected pages are covered."))
+            findings.append(make_finding("seo.title.unknown" if dynamic_shell else "seo.title.missing", "Page title not observable in static HTML" if dynamic_shell else "Page title not detected", "The initial HTML did not contain a document title; client-side rendering may supply it." if dynamic_shell else "No document title was detected on this inspected page.", category="technical_seo", status=UNKNOWN if dynamic_shell else OBSERVED_ABSENT, severity="info" if dynamic_shell else "low", confidence="low" if dynamic_shell else "high", source_url=page.page_url, values={"head_present": page.head_present}, limitations="The page appears to rely on client-side rendering. Only the initial HTML was parsed." if dynamic_shell else "Only inspected pages are covered."))
         if page.description:
             findings.append(make_finding("seo.meta_description.present", "Meta description observed", "A meta description was present on this inspected page.", category="technical_seo", status=OBSERVED_PRESENT, source_url=page.page_url, values={"description": page.description[:300]}))
         else:
@@ -339,8 +352,8 @@ def analyze_technical_seo(pages: list[PageObservations]) -> list[dict[str, Any]]
         if page.canonical_url:
             findings.append(make_finding("seo.canonical.present", "Canonical URL observed", "The page declares a canonical URL.", category="technical_seo", status=OBSERVED_PRESENT, source_url=page.page_url, values={"canonical_url": page.canonical_url}))
         if page.robots_directive:
-            noindex = "noindex" in page.robots_directive.casefold()
-            finding = make_finding("seo.robots_directive.noindex" if noindex else "seo.robots_directive.present", "Homepage explicitly marked noindex" if noindex else "Robots meta directive observed", f"The page declares robots directive: {page.robots_directive}.", category="technical_seo", status=OBSERVED_PRESENT, severity="medium" if noindex else "info", source_url=page.page_url, values={"robots_directive": page.robots_directive}, limitations="This is the page's HTML directive; external search indexing state was not checked.")
+            noindex = "noindex" in re.split(r"[,\s]+", page.robots_directive.casefold())
+            finding = make_finding("seo.robots_directive.noindex" if noindex else "seo.robots_directive.present", "Inspected page declares noindex" if noindex else "Robots meta directive observed", f"The page declares robots directive: {page.robots_directive}.", category="technical_seo", status=OBSERVED_PRESENT, severity="medium" if noindex else "info", source_url=page.page_url, values={"robots_directive": page.robots_directive}, limitations="This is the page's HTML directive; external search indexing state was not checked.")
             findings.append(finding)
         if len(page.h1) > 1:
             findings.append(make_finding("seo.multiple_h1.detected", "Multiple primary headings detected", f"{len(page.h1)} H1 elements were observed on this page.", category="technical_seo", status=OBSERVED_PRESENT, severity="low", confidence="medium", source_url=page.page_url, values={"h1_count": len(page.h1)}, limitations="Heading count alone does not establish an SEO ranking issue."))
@@ -360,35 +373,58 @@ def analyze_technical_seo(pages: list[PageObservations]) -> list[dict[str, Any]]
 
 
 def analyze_capabilities(pages: list[PageObservations], root_url: str, business_category: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    links = [link for page in pages for link in page.links]
-    lower = " ".join([business_category, *[link.get("text", "") + " " + link.get("href", "") for link in links], *[page.page_url for page in pages], *[text for page in pages for text in page.text_fragments[:500]]]).casefold()
-    contact_page = any(re.search(r"contact|inquir|enquir", page.page_url, re.I) for page in pages)
-    contact_link = any(re.search(r"contact|inquir|enquir|get in touch", link.get("href", "") + " " + link.get("text", ""), re.I) for link in links)
-    from .parsing import is_external_booking_link
-    booking_links = [link for link in links if re.search(r"\b(?:book(?:\s+now)?|booking|appointments?|reservations?|reserve|order\s+online|online\s+ordering)\b", link.get("href", "") + " " + link.get("text", ""), re.I)]
-    external_booking = [link for link in booking_links if is_external_booking_link(link, root_url)]
-    forms = [form for page in pages for form in page.forms]
-    dynamic_shell = bool(pages) and all(likely_client_rendered(page) for page in pages)
-    missing_status = UNKNOWN if dynamic_shell else OBSERVED_ABSENT
-    findings = [make_finding(
-        "capability.contact_page.detected" if contact_page or contact_link else "capability.contact_page.unknown" if dynamic_shell else "capability.contact_page.not_detected",
-        "Contact page or contact link observed" if contact_page or contact_link else "Contact page not observable in static HTML" if dynamic_shell else "Contact page not detected in inspected pages",
-        "A contact-oriented page or link was observed." if contact_page or contact_link else "The initial HTML did not expose a contact page or link; client-side rendering may supply it." if dynamic_shell else "No contact-oriented page or link appeared in the inspected scope.",
-        category="conversion_capabilities", status=OBSERVED_PRESENT if contact_page or contact_link else missing_status,
-        confidence="high", source_url=pages[0].page_url if pages else None,
-        limitations="The page appears to rely on client-side rendering; only the initial HTML was parsed." if dynamic_shell else "The site map is bounded to the homepage and up to four relevant same-site pages.",
-    )]
-    if forms:
-        findings.append(make_finding("capability.form.detected", "HTML form observed", f"{len(forms)} HTML form(s) were present on inspected pages.", category="conversion_capabilities", status=OBSERVED_PRESENT, source_url=pages[0].page_url, values={"form_count": len(forms)}, limitations="A form is not evidence of appointment booking, successful submission or a working backend."))
-    else:
-        findings.append(make_finding("capability.form.unknown" if dynamic_shell else "capability.form.not_detected", "HTML form not observable in static HTML" if dynamic_shell else "HTML form not detected in inspected pages", "The initial HTML did not expose a form; client-side rendering may supply it." if dynamic_shell else "No HTML form was observed in the inspected pages.", category="conversion_capabilities", status=missing_status, severity="info", confidence="low" if dynamic_shell else "high", source_url=pages[0].page_url if pages else None, limitations="The page appears to rely on client-side rendering; only forms in the initial HTML were parsed." if dynamic_shell else "A form may be embedded dynamically or on a page outside the inspected scope."))
-    if booking_links:
-        findings.append(make_finding("capability.booking_link.detected", "Booking or reservation link observed", f"{len(booking_links)} booking-oriented link(s) were observed.", category="conversion_capabilities", status=OBSERVED_PRESENT, source_url=pages[0].page_url if pages else None, values={"booking_link_count": len(booking_links), "external_link_count": len(external_booking)}, limitations="Links are recorded as capabilities; external booking services are not crawled and links are not submitted."))
-    elif pages:
-        findings.append(make_finding("capability.booking_link.unknown" if dynamic_shell else "capability.booking_link.not_detected", "Booking link not observable in static HTML" if dynamic_shell else "Booking link not detected in inspected pages", "The initial HTML did not expose a booking link; client-side rendering may supply it." if dynamic_shell else "No booking-oriented link was observed in the inspected scope.", category="conversion_capabilities", status=missing_status, severity="info", confidence="low" if dynamic_shell else "medium", source_url=pages[0].page_url, limitations="The page appears to rely on client-side rendering; this does not establish business need or the presence of capabilities outside the inspected static markup." if dynamic_shell else "This does not establish that the business needs online booking or that no booking system exists outside the inspected pages."))
-    if re.search(r"restaurant|cafe|food|dining", business_category, re.I) and pages:
-        menu_observed = "menu" in lower or "order online" in lower or "ordering" in lower
-        findings.append(make_finding("capability.menu.detected" if menu_observed else "capability.menu.unknown" if dynamic_shell else "capability.menu.not_detected", "Menu or ordering capability observed" if menu_observed else "Menu or ordering not observable in static HTML" if dynamic_shell else "Menu or ordering link not detected in inspected pages", "A menu or online ordering indicator was observed." if menu_observed else "The initial HTML did not expose a menu or ordering indicator; client-side rendering may supply it." if dynamic_shell else "No menu or online ordering indicator was found in the inspected scope.", category="conversion_capabilities", status=OBSERVED_PRESENT if menu_observed else missing_status, severity="info", confidence="medium" if menu_observed else "low" if dynamic_shell else "medium", source_url=pages[0].page_url, limitations="The page appears to rely on client-side rendering; dynamic controls are not tested." if dynamic_shell else "Visible links and text only; dynamic controls are not tested."))
+    if not pages:
+        return [], []
+    dynamic_shell = any(likely_client_rendered(page) for page in pages)
+    findings = []
+
+    def capability(key, label, matches, values=None):
+        present = bool(matches)
+        suffix = "detected" if present else "unknown" if dynamic_shell else "not_detected"
+        findings.append(make_finding(
+            f"capability.{key}.{suffix}",
+            f"{label} observed" if present else f"{label} unconfirmed" if dynamic_shell else f"{label} not detected",
+            f"The inspected HTML contains {label.lower()}." if present else
+            f"The inspected HTML did not establish {label.lower()}.",
+            category="conversion_capabilities",
+            status=OBSERVED_PRESENT if present else UNKNOWN if dynamic_shell else OBSERVED_ABSENT,
+            confidence="low" if dynamic_shell and not present else "medium",
+            source_url=(matches or pages)[0].page_url, values=values,
+            limitations="Only selected public pages were inspected. No transaction or form was submitted.",
+        ))
+
+    def web_links(pattern):
+        return [(p, link) for p in pages for link in p.links
+                if link["href"].casefold().startswith(("https://", "http://"))
+                and re.search(pattern, link["href"] + " " + link.get("text", ""), re.I)]
+
+    def instructions(pattern):
+        return [p for p in pages if re.search(pattern, " ".join(p.text_fragments), re.I)]
+
+    from .safety import same_site_candidate
+
+    contacts = [p for p in pages if re.search(r"contact|inquir|enquir", urlsplit(p.page_url).path, re.I)]
+    contacts.extend(p for p, _ in web_links(r"contact|inquir|enquir|get in touch"))
+    capability("contact_page", "Contact page or contact link", contacts)
+    forms = [p for p in pages if p.forms]
+    capability("form", "HTML form", forms, {"form_count": sum(len(p.forms) for p in forms)})
+
+    # A telephone action labelled "book" is not an online scheduling link.
+    booking = web_links(r"\b(?:book(?:\s+now)?|bookings?|appointments?|reservations?|reserve|calendly|opentable)\b")
+    capability("booking_link", "Booking or reservation link", [p for p, _ in booking], {
+        "booking_link_count": len(booking),
+        "external_link_count": sum(not same_site_candidate(link["href"], root_url) for _, link in booking),
+    })
+    by_phone = instructions(r"\b(?:call (?:us )?to (?:book|schedule|reserve)|book by phone|phone for (?:an )?appointment)\b")
+    if by_phone:
+        capability("phone_booking", "Telephone booking instructions", by_phone)
+    if re.search(r"restaurant|cafe|food|dining|takeaway|pizzeria", business_category, re.I):
+        orders = web_links(r"\b(?:orders?|ordering|deliveroo|just[- ]?eat|ubereats|doordash|grubhub|foodhub)\b")
+        capability("menu", "Menu link", [p for p, _ in web_links(r"\bmenu\b")])
+        capability("order_link", "Online ordering link", [p for p, _ in orders], {"order_link_count": len(orders)})
+        call_orders = instructions(r"\b(?:call (?:us )?to order|phone orders?|order by phone|telephone orders?)\b")
+        if call_orders:
+            capability("phone_order", "Telephone ordering instructions", call_orders)
     contacts = []
     for page in pages:
         for link in page.links:
@@ -417,6 +453,12 @@ def analyze_capabilities(pages: list[PageObservations], root_url: str, business_
     for item in contacts:
         key = (item["contact_type"], item["normalized_value"])
         deduplicated.setdefault(key, item)
+    # Plain text can suppress a suggestion without creating a new contact value.
+    direct = {row["source_url"] for row in contacts if row["contact_type"] != "social_profile"}
+    channel_pages = [p for p in pages if p.page_url in direct or any(
+        re.search(r"\b[\w.+-]+@[\w.-]+\.\w+|(?<!\w)\+?\d(?:[ ().-]*\d){8,14}(?!\w)", text)
+        for text in p.text_fragments)]
+    capability("direct_channel", "Direct contact channel", channel_pages, {"channel_count": len(channel_pages)})
     return findings, list(deduplicated.values())
 
 

@@ -36,3 +36,15 @@ No raw contact values or private identifiers are reproduced here. Analyzer names
 - [Sanitized persisted validation cohort](evidence/phase2b/website-audit-pilot.json)
 - [Host and project-runtime network probes](evidence/phase2b/host-runtime-preflight.json)
 - [Phase 2B integration results](evidence/phase2b/integration-results.json)
+
+## Phase 2C historical readback
+
+The original twelve and the twelve validation audits were matched to database snapshots, saved API receipts and worker task records. One early shell result has no recorded failure stage. The reconciliation preserves that gap. See [historical readback](evidence/phase2c/historical-readback.json).
+
+| Phase 2B partial | Required check affected | Cause and repair | Evidence retained |
+| --- | --- | --- | --- |
+| Slot 1, Lacey | Page selection and static scope | A boiler service PDF was selected from HTML links and exceeded the byte cap. Three HTML pages also triggered the old application-root heuristic despite thousands of visible characters. Exclude known non-HTML documents and check material static content under the root. | The previous audit retained its successful HTML and an explicit failed page. The frontend now distinguishes partial audits and candidate scope. |
+| Slot 9, Gas Safety Manchester | Static scope, including SEO and mobile | Five HTML pages had readable business content and navigable links under an application mount. The old heuristic classified the mount as incomplete. | Earlier findings survived, with some absence observations suppressed as unknown. The retry checks the same candidate under the frozen profile. |
+| Slot 12, Adept Roofing | Static scope, including SEO and mobile | Five HTML pages also contained a mount and substantial static content. Disabled external rendering was expected. The initial static-scope classification was the defect. | The retained observations and page receipts are available in the historical evidence. |
+
+The [partial-audit diagnostic observations](evidence/phase2c/historical-partial-diagnostics.json) record exact page counts, text sizes, parser status and whether the old rule marked them incomplete. The Phase 2C live run preserves each pinned lead and records failed pages, access decisions and terminal status. The first run timed out with a queued task after two completions. See [initial overlap attempt](evidence/phase2c/pinned/initial-overlap-attempt.json) and [serial receipt](evidence/phase2c/pinned/result.json).

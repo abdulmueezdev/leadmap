@@ -93,6 +93,7 @@ All routes below require the authenticated caller and operate only on leads whos
 | GET | /v1/leads/{place_id}/website-audits | Lists the caller's bounded audit history for the lead. |
 | POST | /v1/leads/{place_id}/website-audits | Queues an audit and returns 202. Missing website or an active duplicate returns 409; invalid URL returns 422; per-user or global queue limits return 429; disabled audit or unavailable queue returns 503. |
 | GET | /v1/website-audits/{audit_id} | Returns owner-scoped status/progress, inspected pages, findings, contacts, recommendations and metrics. |
+| PATCH | /v1/website-audits/{audit_id}/recommendations/{recommendation_id}/assessment | Stores owner assessment. Send JSON fields `state` (`confirmed` or `dismissed`) and `reason` (1–500 non-whitespace characters after trimming). An inaccessible recommendation returns 404. |
 | POST | /v1/website-audits/{audit_id}/cancel | Requests cooperative cancellation; terminal audits are returned unchanged. |
 
 Audit states are pending, running, completed, partial, failed and cancelled. The worker persists an unexpected result-save failure as a terminal `failed` audit with `audit_persistence_error`, so it does not hold the active-audit limit indefinitely. Findings distinguish observed-present, observed-absent-within-scope, unknown, inspection-failed and not-applicable. Recommendations refer to persisted finding IDs and are omitted when website identity remains uncertain. `GET /v1/leads` accepts `website_audit_status` (`not_audited`, `pending`, `running`, `completed`, `partial`, `failed`, `cancelled`) and `finding_category` filters. Browser analysis is disabled in this release; reports expose that analyzer status rather than simulating a result. See [the evidence model](EVIDENCE_MODEL.md) and [architecture](WEBSITE_INTELLIGENCE_ARCHITECTURE.md).
@@ -100,3 +101,7 @@ Audit states are pending, running, completed, partial, failed and cancelled. The
 ## Tenant enforcement
 
 The application sends the verified subject UUID through owner-scoped queries; forced RLS policies apply to 21 application tables, including all five website-audit tables. The restricted integration role is not superuser and does not bypass RLS. API isolation and direct database RLS operations passed with local fixture users. This does not replace verification against the production database role, pool, identity provider or deployment.
+
+### Phase 2C recommendation records
+
+An audit includes the analyzer version and profile. Each recommendation includes `classification`, `observation`, `evidence_confidence`, `evidence_finding_ids`, `rationale`, `inspection_limitations`, `human_verification_required` and optional `assessment`. Older recommendations may omit Phase 2C classifications. Assessment contains state, reason and reviewed UTC timestamp. The operation preserves the original findings and automated classification.

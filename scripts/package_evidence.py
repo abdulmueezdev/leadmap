@@ -28,10 +28,12 @@ SCREENSHOTS = (
     "05b-website-audit-complete.png",
     "05c-robots-restriction.png",
     "05d-transient-error-retry.png",
+    "05e-missing-website.png", "05f-partial-static.png", "05g-recommendation-evidence.png",
+    "05h-audit-history.png", "05i-human-assessment.png", "05j-uncertain-association.png",
 )
 SAFE_PATH = re.compile(
     r"^/(?:auth/v1/(?:token|user|logout)|v1/(?:dashboard/stats|leads(?:/:id)?|"
-    r"leads/:id/(?:website|website-audits)|website-audits/:id(?:/cancel)?|"
+    r"leads/:id/(?:website|website-audits)|website-audits/:id(?:/cancel|/recommendations/:id/assessment)?|"
     r"scans(?:/:id(?:/(?:leads|cancel))?)?|settings|discovery/options|"
     r"imports(?:/preview|/template\.csv|/:id(?:/(?:confirm|cancel))?)?))$"
 )
@@ -74,7 +76,7 @@ def safe_network(value: dict | None) -> dict:
             if not isinstance(row, dict):
                 continue
             method, path, status = row.get("method"), row.get("path"), row.get("status")
-            if method not in {"GET", "POST", "OPTIONS"} or not isinstance(path, str) or not SAFE_PATH.fullmatch(path):
+            if method not in {"GET", "POST", "PATCH", "OPTIONS"} or not isinstance(path, str) or not SAFE_PATH.fullmatch(path):
                 continue
             if not isinstance(status, int):
                 continue
@@ -186,11 +188,11 @@ def safe_real_pilot(value: dict | None) -> dict | None:
         "release": value.get("release") if isinstance(value.get("release"), str) else None,
         "provider": value.get("provider") if isinstance(value.get("provider"), str) else None,
         "runs": runs,
-        "repeated_dentist_scan": {
-            key: value.get("repeated_dentist_scan", {}).get(key)
+        "repeated_plumber_scan": {
+            key: value.get("repeated_plumber_scan", {}).get(key)
             for key in ("returned", "places_before", "places_after", "distinct_provider_ids_before", "distinct_provider_ids_after", "query_seconds", "worker_rss_sampled_kib", "temporary_files_bytes_at_query_end")
-            if isinstance(value.get("repeated_dentist_scan", {}).get(key), (int, float))
-        } if isinstance(value.get("repeated_dentist_scan"), dict) else {},
+            if isinstance(value.get("repeated_plumber_scan", {}).get(key), (int, float))
+        } if isinstance(value.get("repeated_plumber_scan"), dict) else {},
         "places_relation_bytes_before": value.get("places_relation_bytes_before") if isinstance(value.get("places_relation_bytes_before"), int) else None,
         "places_relation_bytes_after": value.get("places_relation_bytes_after") if isinstance(value.get("places_relation_bytes_after"), int) else None,
         "restart_membership_counts": [
@@ -630,7 +632,10 @@ def safe_resource_benchmark(value: dict | None) -> dict | None:
 
 
 def test_summary(source: Path) -> str:
-    rows = ["npm_ci=PASS", "fresh_migrations=PASS", "upgrade_migrations=PASS", "duplicate_guard=PASS"]
+    steps = source / "verified-steps.txt"
+    completed = set(steps.read_text().splitlines()) if steps.is_file() else set()
+    rows = [name + ("=PASS" if name + "=PASS" in completed else "=UNVERIFIED")
+            for name in ("npm_ci", "fresh_migrations", "upgrade_migrations", "duplicate_guard")]
     try:
         backend = (source / "backend-unit.log").read_text(encoding="utf-8")
     except OSError:
@@ -644,7 +649,7 @@ def test_summary(source: Path) -> str:
     frontend_match = re.search(r"Tests\s+([0-9]+) passed \([0-9]+\)", frontend)
     file_match = re.search(r"Test Files\s+([0-9]+) passed \([0-9]+\)", frontend)
     rows.append(f"frontend_tests={frontend_match.group(1)} PASS across {file_match.group(1)} files" if frontend_match and file_match else "frontend_tests=UNVERIFIED")
-    rows.append("frontend_lint=PASS" if (source / "frontend-lint.log").is_file() else "frontend_lint=UNVERIFIED")
+    rows.append("frontend_lint=PASS" if "frontend_lint=PASS" in completed else "frontend_lint=UNVERIFIED")
     try:
         build = (source / "frontend-build.log").read_text(encoding="utf-8")
     except OSError:
@@ -662,7 +667,7 @@ def test_summary(source: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, type=Path, help="private runner evidence directory")
-    parser.add_argument("--phase", choices=("phase1c", "phase2", "phase2b"), default="phase1c", help="sanitized output phase")
+    parser.add_argument("--phase", choices=("phase1c", "phase2", "phase2b", "phase2c"), default="phase1c", help="sanitized output phase")
     parser.add_argument("--output", type=Path, default=None, help="sanitized bundle directory")
     args = parser.parse_args()
     source = args.source.resolve()
@@ -774,6 +779,46 @@ def main() -> int:
         ),
     })
     print(f"Sanitized evidence written: {output}")
+    if args.phase == "phase2c":
+        prior = read_json(DEFAULT_OUTPUT / "phase2b/integration-results.json")
+        expected = {row["scenario"] for row in prior["scenarios"]}
+        if len(expected) != 13:
+            raise ValueError("Historical regression inventory changed")
+        expected.add("Phase 2C persisted recommendations manual assessment and policy isolation")
+        if output.name == "extended":
+            expected.add("Phase 1C live Overture pilot queries persists deduplicates and survives API worker restart")
+        executed = [row["scenario"] for row in results["scenarios"]]
+        backend = (source / "backend-unit.log").read_text()
+        frontend = (source / "frontend-tests.log").read_text()
+        # unittest can interleave warnings or asyncio diagnostics before printing "ok".
+        test_headers = list(re.finditer(r"^(test_[a-zA-Z0-9_]+) \(test_[a-zA-Z0-9_.]+\) \.\.\. ", backend, re.M))
+        tests = []
+        for index, match in enumerate(test_headers):
+            end = test_headers[index + 1].start() if index + 1 < len(test_headers) else len(backend)
+            if re.search(r"(?:^|\s)ok$", backend[match.end():end], re.M):
+                tests.append(match[1])
+        frontend_count = re.search(r"Tests\s+(\d+) passed \((\d+)\)", frontend)
+        backend_count = re.search(r"Ran (\d+) tests", backend)
+        network = read_json(source / "browser-network.json") or {}
+        inventory = {
+            "required_scenarios": sorted(expected), "missing": sorted(expected-set(executed)),
+            "unexpected": sorted(set(executed)-expected), "passed_backend":sorted(tests),
+            "backend_skipped":len(re.findall(r"\.\.\. skipped", backend)),
+            "frontend_passed":int(frontend_count[1]) if frontend_count else None,
+            "frontend_skipped_or_todo":bool(re.search(r"\b(?:skipped|todo)\b", frontend)),
+            "screenshot_count":len(copied), "live_website_audits":False,
+            "provider_pilot":bool(pilot), "commercial_review":False,
+        }
+        write_json(output/"test-inventory.json", inventory)
+        if (len(expected) != len(executed) or set(executed) != expected or len(copied) != len(SCREENSHOTS)
+                or "UNVERIFIED" in test_summary(source) or not backend_count or len(tests) != int(backend_count[1])
+                or len(tests) < 65 or inventory["backend_skipped"] or not frontend_count
+                or int(frontend_count[1]) < 18 or frontend_count[1] != frontend_count[2]
+                or inventory["frontend_skipped_or_todo"] or not network.get("responses")
+                or not schema or not upgrade or not catalog or not schema_catalog or worker_failures or storage_gate
+                or (output.name == "extended") != bool(pilot)):
+            print("Mandatory verification inventory incomplete. See test-inventory.json and test-summary.txt")
+            return 1
     return 0 if results["scenarios"] and failed == 0 and passed == len(results["scenarios"]) else 1
 
 

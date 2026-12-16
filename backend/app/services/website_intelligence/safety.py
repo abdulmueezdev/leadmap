@@ -407,6 +407,9 @@ class SafeWebsiteClient:
         self._stage_callback = stage_callback
         self._address_map: dict[str, tuple[str, ...]] = {}
         self._resolution_history: list[dict[str, object]] = []
+        self.traffic = {"requests": 0, "robots_requests": 0, "page_requests": 0, "responses": 0,
+                        "retries": 0, "response_body_bytes": 0, "identity_bytes": 0,
+                        "encoded_bytes": 0, "decompressed_bytes": None, "network_bytes": None}
         self._uses_verified_transport = transport is None
         if transport is None:
             transport = _PinnedHTTPTransport(self._address_map)
@@ -584,6 +587,9 @@ class SafeWebsiteClient:
     async def _request_bounded(self, url: str, byte_limit: int, *, stage: str) -> BoundedResponse:
         received = 0
         for attempt in range(1, 3):
+            self.traffic["requests"] += 1
+            self.traffic["robots_requests" if stage == "robots" else "page_requests"] += 1
+            self.traffic["retries"] += int(attempt > 1)
             try:
                 status, headers, body = await asyncio.wait_for(
                     self._get_bounded(url, byte_limit),
@@ -648,6 +654,13 @@ class SafeWebsiteClient:
     async def _get_bounded(self, url: str, byte_limit: int) -> tuple[int, dict[str, str], bytes]:
         async with self._client.stream("GET", url) as response:
             headers = {key.casefold(): value for key, value in response.headers.items()}
+            self.traffic["responses"] += 1
+            identity = headers.get("content-encoding", "identity").lower() in {"", "identity"}
+
+            def count(size):
+                self.traffic["response_body_bytes"] += size
+                self.traffic["identity_bytes" if identity else "encoded_bytes"] += size
+
             declared = headers.get("content-length", "")
             if declared.isdigit() and int(declared) > byte_limit:
                 raise WebsiteInspectionError("response_too_large", http_status=response.status_code, declared_bytes=int(declared))
@@ -656,11 +669,13 @@ class SafeWebsiteClient:
             # keeps deterministic fixtures subject to the exact same byte cap.
             if response.is_stream_consumed:
                 body = response.content
+                count(len(body))
                 if len(body) > byte_limit:
                     raise WebsiteInspectionError("response_too_large", http_status=response.status_code, downloaded_bytes=len(body))
                 return response.status_code, headers, body
             body = bytearray()
             async for chunk in response.aiter_raw():
+                count(len(chunk))
                 body.extend(chunk)
                 if len(body) > byte_limit:
                     raise WebsiteInspectionError("response_too_large", http_status=response.status_code, downloaded_bytes=len(body))

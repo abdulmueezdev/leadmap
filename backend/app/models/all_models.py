@@ -305,6 +305,11 @@ class WebsiteRecommendation(Base):
         ForeignKeyConstraint(["audit_id", "user_id", "place_id"], ["website_audits.id", "website_audits.user_id", "website_audits.place_id"], ondelete="CASCADE", name="fk_website_recommendations_tenant_audit_place"),
         UniqueConstraint("audit_id", "service_category", name="uq_website_recommendations_audit_service"),
         CheckConstraint("evidence_confidence IN ('high', 'medium', 'low')", name="ck_website_recommendations_evidence_confidence"),
+        CheckConstraint("classification IS NULL OR classification IN ('evidence_supported', 'requires_verification', 'minor_improvement')", name="ck_recommendation_class"),
+        CheckConstraint(
+            "(review_state IS NULL AND review_reason IS NULL AND reviewed_at IS NULL) OR "
+            "(review_state IS NOT NULL AND review_state IN ('confirmed','dismissed') AND review_reason IS NOT NULL "
+            "AND length(btrim(review_reason)) > 0 AND reviewed_at IS NOT NULL)", name="ck_recommendation_review"),
         Index("ix_website_recommendations_audit", "audit_id"),
     )
 
@@ -313,6 +318,12 @@ class WebsiteRecommendation(Base):
     audit_id = Column(UUID(as_uuid=True), nullable=False)
     place_id = Column(UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), nullable=False)
     service_category = Column(String(80), nullable=False)
+    classification = Column(String(32))
+    observation = Column(Text)
+    human_verification_required = Column(Boolean)
+    review_state = Column(String(12))
+    review_reason = Column(String(500))
+    reviewed_at = Column(DateTime)
     rationale = Column(Text, nullable=False)
     evidence_finding_ids = Column(JSONB, nullable=False, default=list, server_default="[]")
     evidence_confidence = Column(String(20), nullable=False)

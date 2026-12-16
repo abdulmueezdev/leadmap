@@ -236,7 +236,7 @@ const LeadDetailPage = () => {
             <SectionLabel>TECH STACK</SectionLabel>
             {data.website ? (
               <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>
-                {data.enrichment?.success ? (data.techStack?.join(', ') || 'No technologies detected in this inspection') : 'Website inspection failed or did not complete'}
+                {data.enrichment?.success ? (data.techStack?.join(', ') || 'No technologies detected in this inspection') : 'No discovery-stage technology observations available'}
               </div>
             ) : data.website_status === 'absent' ? (
               <div style={{ display: 'inline-block', padding: '4px 8px', backgroundColor: 'var(--gray-light)', fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--gray-dark)' }}>

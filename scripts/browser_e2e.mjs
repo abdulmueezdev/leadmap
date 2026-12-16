@@ -32,7 +32,9 @@ function check(condition, reason) {
 
 async function startPreview() {
   previewLogFd = fsSync.openSync(previewLog, 'a');
-  preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', frontendPort, '--strictPort'], {
+  const args = ['run', 'preview', '--', '--host', '127.0.0.1', '--port', frontendPort, '--strictPort'];
+  if (process.env.LEADMAP_FRONTEND_DIST) args.push('--outDir', process.env.LEADMAP_FRONTEND_DIST);
+  preview = spawn('npm', args, {
     cwd: root,
     env: process.env,
     detached: true,
@@ -200,6 +202,10 @@ try {
   console.log('PASS | browser scan filter lead detail and refresh persistence');
 
   stage = 'website_candidate_association';
+  await page.locator('input[aria-label="Website URL"]').fill('');
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
+  await waitForText(page, 'Website information unavailable', 10000);
+  await screenshot(page, '05e-missing-website');
   await page.locator('input[aria-label="Website URL"]').fill('https://opportunity.example.test/');
   await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
   await waitForText(page, 'candidate until independent identity checks corroborate it', 10000);
@@ -213,6 +219,40 @@ try {
   await waitForText(page, 'Viewport metadata not detected on inspected page', 15000);
   await waitForText(page, `hello${String.fromCharCode(64)}fixture.example.test`, 15000);
   await screenshot(page, '05b-website-audit-complete');
+  await waitForText(page, 'Website association uncertain');
+  await screenshot(page, '05j-uncertain-association');
+
+  const runCandidate = async (url) => {
+    await page.locator('input[aria-label="Website URL"]').fill(url);
+    await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
+    const response = await startWebsiteAudit(page, url);
+    check(response.status() === 202, 'candidate_audit_failed');
+  };
+
+  stage = 'partial_static_audit';
+  await runCandidate('https://partial.example.test/');
+  await waitForText(page, 'Partial static audit', 30000);
+  await screenshot(page, '05f-partial-static');
+  await page.evaluate(() => [...document.querySelectorAll('button[aria-pressed]')].find((item) => item.textContent.includes('completed'))?.click());
+  await waitForText(page, 'Historical audit for https://opportunity.example.test/');
+  await screenshot(page, '05h-audit-history');
+
+  stage = 'review_supported_recommendation';
+  await runCandidate('https://review.example.test/');
+  await waitForText(page, 'Evidence-supported opportunity', 30000);
+  await waitForText(page, 'Potential opportunity requiring verification');
+  const seo = 'article[aria-label="technical seo"]';
+  await page.locator(seo + ' summary').click();
+  await page.waitForSelector(seo + ' details[open] article', { visible: true });
+  const seoCard = await page.$(seo);
+  await seoCard.screenshot({path: path.join(screenshotDir, '05g-recommendation-evidence.png')});
+  await page.locator(seo + ' input[aria-label="Assessment reason"]').fill('Confirmed the missing document title in the fixture.');
+  await page.locator(seo + ' button').filter((node) => node.textContent.trim() === 'CONFIRM').click();
+  await waitForText(page, 'Human assessment · confirmed');
+  await page.reload({ waitUntil: 'networkidle2' });
+  await waitForText(page, 'Confirmed the missing document title in the fixture.');
+  await waitForText(page, 'Evidence-supported opportunity');
+  await (await page.$(seo)).screenshot({path: path.join(screenshotDir, '05i-human-assessment.png')});
   console.log('PASS | browser candidate association completed static audit evidence contacts and findings');
 
   stage = 'robots_restriction_error_experience';
@@ -303,6 +343,7 @@ try {
   check(network.some((item) => item.method === 'PATCH' && item.path.startsWith('/v1/leads/') && item.path.endsWith('/website') && item.status === 200), 'browser_website_candidate_request_missing');
   check(network.some((item) => item.method === 'POST' && item.path.startsWith('/v1/leads/') && item.path.endsWith('/website-audits') && item.status === 202), 'browser_website_audit_request_missing');
   check(network.some((item) => item.path.startsWith('/v1/website-audits/') && item.status === 200), 'browser_website_audit_poll_missing');
+  check(network.some((item) => item.method === 'PATCH' && item.path.endsWith('/assessment') && item.status === 200), 'browser_assessment_missing');
   check(network.some((item) => item.path.startsWith('/auth/v1/logout') && item.status === 204), 'browser_logout_request_missing');
   console.log(`NETWORK | responses=${network.length} unique=${apiPaths.length} console_errors=${consoleErrors.length} page_errors=${pageErrors.length}`);
   for (const name of [

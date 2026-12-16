@@ -28,6 +28,23 @@ export const useAssociateWebsite = (placeId) => {
   });
 };
 
+export const useAssessRecommendation = (auditId, recommendationId) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (assessment) => (await api.patch(
+      `/v1/website-audits/${auditId}/recommendations/${recommendationId}/assessment`, assessment,
+    )).data.data,
+    onSuccess: (assessment) => {
+      queryClient.setQueryData(['websiteAudit', auditId], (previous) => previous && ({
+        ...previous,
+        recommendations: previous.recommendations.map((item) => item.id === recommendationId
+          ? { ...item, assessment }
+          : item),
+      }));
+    },
+  });
+};
+
 export const useStartWebsiteAudit = (placeId) => {
   const queryClient = useQueryClient();
   return useMutation({

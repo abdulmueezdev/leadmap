@@ -19,7 +19,7 @@ The bbox is not an official municipal boundary. Locality matching reduces spillo
 
 The query uses `bbox.xmin`/`bbox.ymin`, exact country and locality predicates, category primary/hierarchy, non-null name/category, known permitted source datasets, non-empty provenance and permanent-closure exclusion. Results are ordered by provider ID for reproducibility and deduplicated by provider ID. Coordinates are the bbox center because the projected row does not request full geometry; they are approximate, not parcel-precise.
 
-Runtime controls: DuckDB allocator limit 512 MB, temporary directory cap 128 MB, two query threads, HTTP timeout 15 seconds, one HTTP retry, adapter query timeout 45 seconds, server result cap 60, cancellation by interrupting the active DuckDB connection, and per-query temporary-directory cleanup. The 512 MB allocator setting does **not** bound total Python/native process RSS.
+Runtime controls: DuckDB allocator limit 512 MB, temporary directory cap 128 MB, two query threads, HTTP timeout 15 seconds, one HTTP retry, adapter query timeout 45 seconds, server result cap 60, cancellation by terminating and reaping the dedicated query process, and per-query temporary-directory cleanup. The 512 MB allocator setting does **not** bound total Python/native process RSS.
 
 ## Category mapping
 
@@ -64,3 +64,7 @@ These are observed values from one pilot, not a service-level promise. Query tim
 - **Full global download:** rejected because it is unnecessary and materially increases transfer, storage and license-management scope.
 - **Regional extract/index:** deferred until real request volume and transfer costs justify it. Any cache would require release pinning, source/license retention, deletion controls and cost measurements.
 - **Paid provider:** not selected; Google remains prohibited for this persistence/export workflow, and no other commercial source has an approved contract.
+
+The query process must have the matching local `httpfs` extension. Provision it once in the deployment environment with `backend/.venv311/bin/python -c "import duckdb; duckdb.connect().execute('INSTALL httpfs')"`. The live worker loads the installed extension, verifies remote certificates, sets the transport timeout in seconds, and records separate query deadline and remote I/O classifications. One eligible retry remains in the original scan and is subject to the overall deadline.
+
+A bounded extract could reduce repeated listing and remote range reads for fixed pilot areas. A future trial can materialize only the supported location and Places columns needed from the pinned release, retain attribution and license metadata, and compare its query and refresh cost to remote GeoParquet. The Phase 2C website replay already reads the twelve retained records independently of provider availability.

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timedelta
+from typing import Literal
 from uuid import UUID, uuid4
 
 import structlog
@@ -14,7 +15,8 @@ from sqlalchemy.orm import selectinload
 from app.core.auth import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
-from app.models.all_models import Place, WebsiteAudit, WebsiteFinding
+from app.models.all_models import Place, WebsiteAudit, WebsiteFinding, WebsiteRecommendation
+from app.services.website_intelligence import audit_versions
 from app.services.data_policy import can_analyze
 from app.services.website_intelligence.queue import reserve_audit, release_audit
 from app.services.website_intelligence.safety import WebsiteInspectionError, normalize_http_url
@@ -151,11 +153,18 @@ async def associate_website(
     )
     if not place or not can_analyze(place.source_provider, place.license_id, place.source_provenance):
         raise HTTPException(status_code=404, detail="Lead not found")
+    active = await db.scalar(select(WebsiteAudit.id).where(
+        WebsiteAudit.place_id == place_id, WebsiteAudit.user_id == user_id,
+        WebsiteAudit.status.in_(("pending", "running")),
+    ).limit(1))
+    if active:
+        raise HTTPException(status_code=409, detail="Finish or cancel the active audit before changing its website")
     place.website = request.website_url
     place.website_status = "present" if request.website_url else "unknown"
     place.website_source = "user" if request.website_url else None
     place.website_association_status = "user_supplied" if request.website_url else "unavailable"
     place.website_identity_evidence = {}
+    place.website_inspected_at = None
     place.website_associated_at = datetime.utcnow() if request.website_url else None
     await db.commit()
     return {"data": {
@@ -258,7 +267,7 @@ async def create_website_audit(
         website_source=place.website_source or "provider",
         identity_status="candidate_uncertain",
         identity_confidence="low",
-        analyzer_versions={"website_intelligence": "1.0.0", "browser": "disabled_unisolated"},
+        analyzer_versions=audit_versions(),
         analyzer_status={"browser": "disabled_unisolated", "pipeline_stage": "queued"},
     )
     db.add(audit)
@@ -325,10 +334,49 @@ async def get_website_audit(
         "recommendations": [{
             "id": str(item.id), "service_category": item.service_category,
             "rationale": item.rationale, "evidence_finding_ids": item.evidence_finding_ids or [],
+            "classification": item.classification, "observation": item.observation,
+            "human_verification_required": item.human_verification_required,
+            "assessment": _assessment(item),
             "evidence_confidence": item.evidence_confidence,
             "inspection_limitations": item.inspection_limitations or [],
         } for item in audit.recommendations],
     }, "meta": None, "errors": None}
+
+
+class RecommendationReview(BaseModel):
+    state: Literal["confirmed", "dismissed"]
+    reason: str = Field(min_length=1, max_length=500)
+
+    @field_validator("reason")
+    @classmethod
+    def reason_required(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Give a reason for this decision")
+        return value.strip()
+
+
+def _assessment(row):
+    if row.review_state is None:
+        return None
+    return {"state": row.review_state, "reason": row.review_reason,
+            "reviewed_at": row.reviewed_at.isoformat() + "Z"}
+
+
+@router.patch("/website-audits/{audit_id}/recommendations/{recommendation_id}/assessment")
+async def assess_recommendation(
+    audit_id: UUID, recommendation_id: UUID, request: RecommendationReview,
+    db: AsyncSession = Depends(get_db), user_id: UUID = Depends(get_current_user),
+):
+    row = await db.scalar(select(WebsiteRecommendation).where(
+        WebsiteRecommendation.id == recommendation_id, WebsiteRecommendation.audit_id == audit_id,
+        WebsiteRecommendation.user_id == user_id,
+    ).with_for_update())
+    place = await db.get(Place, row.place_id) if row else None
+    if not place or place.user_id != user_id or not can_analyze(place.source_provider, place.license_id, place.source_provenance):
+        raise HTTPException(status_code=404, detail="Recommendation not found")
+    row.review_state, row.review_reason, row.reviewed_at = request.state, request.reason, datetime.utcnow()
+    await db.commit()
+    return {"data": _assessment(row), "meta": None, "errors": None}
 
 
 @router.post("/website-audits/{audit_id}/cancel")

@@ -30,6 +30,7 @@ _ROLE_MAILBOXES = {
 class PageObservations:
     page_url: str
     title: str | None = None
+    head_present: bool = False
     description: str | None = None
     canonical_url: str | None = None
     robots_directive: str | None = None
@@ -70,11 +71,12 @@ class _LeadMapHTMLParser(HTMLParser):
             key in attr for key in ("data-reactroot", "data-v-app", "ng-app")
         ):
             self.page.client_render_root = True
-        if tag == "title":
+        if tag == "head":
+            self.page.head_present = True
+        elif tag == "title":
             self._title_depth += 1
         elif tag == "meta":
             name = attr.get("name", "").casefold()
-            prop = attr.get("property", "").casefold()
             content = attr.get("content", "").strip()
             if name == "description" and content:
                 self.page.description = content[:1000]
@@ -82,8 +84,6 @@ class _LeadMapHTMLParser(HTMLParser):
                 self.page.robots_directive = content[:300]
             elif name == "viewport" and content:
                 self.page.viewport = content[:500]
-            elif prop == "og:title" and not self.page.title and content:
-                self.page.title = content[:500]
         elif tag == "link":
             rel = {part.casefold() for part in attr.get("rel", "").split()}
             href = attr.get("href", "").strip()
@@ -95,6 +95,7 @@ class _LeadMapHTMLParser(HTMLParser):
                 self.page.sitemap_refs.append(urljoin(self.page.page_url, href)[:2048])
         elif tag == "h1":
             self._h1_depth += 1
+            self.page.h1.append("")
         elif tag == "img":
             self.page.images.append({"src": urljoin(self.page.page_url, attr.get("src", ""))[:2048], "alt": attr.get("alt")})
         elif tag == "a":
@@ -152,7 +153,7 @@ class _LeadMapHTMLParser(HTMLParser):
         if self._title_depth and not self.page.title:
             self.page.title = value[:500]
         if self._h1_depth:
-            self.page.h1.append(value[:500])
+            self.page.h1[-1] = (self.page.h1[-1] + " " + value).strip()[:500]
         if self._anchor is not None:
             self._anchor_parts.append(value)
         if self._script_type == "application/ld+json":
@@ -227,7 +228,14 @@ def jsonld_business_records(page: PageObservations) -> list[dict[str, Any]]:
 
 
 def page_priority(link: dict[str, str]) -> tuple[int, str] | None:
-    target = f"{link.get('href', '')} {link.get('text', '')}".casefold()
+    # Domain names, query parameters and file names do not identify HTML page roles.
+    try:
+        path = urlsplit(link.get("href", "")).path.casefold()
+    except ValueError:
+        return None
+    if re.search(r"\.(?:pdf|docx?|xlsx?|zip|jpe?g|png|gif|webp|avif|mp[34]|svg|css|js|xml|txt)/?$", path):
+        return None
+    target = f"{path} {link.get('text', '')}".casefold()
     patterns = (
         (0, "contact", ("contact", "get in touch", "enquir", "inquir")),
         (1, "about", ("about", "our team", "who we are")),
@@ -263,6 +271,11 @@ def choose_relevant_pages(root_url: str, links: list[dict[str, str]], limit: int
         if old is None or priority[0] < old[0]:
             selected[normalized] = priority
     ordered = sorted(selected.items(), key=lambda item: (item[1][0], item[0]))
+    # Prefer a range of customer journeys before a second page of the same role.
+    first_by_role = {}
+    for url, (_, role) in ordered:
+        first_by_role.setdefault(role, url)
+    ordered.sort(key=lambda item: item[0] != first_by_role[item[1][1]])
     return [(url, label) for url, (_rank, label) in ordered[: max(0, limit - 1)]]
 
 

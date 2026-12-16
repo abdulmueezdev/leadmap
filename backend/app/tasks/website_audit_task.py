@@ -22,7 +22,7 @@ from app.models.all_models import (
     WebsiteRecommendation,
 )
 from app.services.data_policy import can_analyze
-from app.services.website_intelligence import ANALYZER_VERSION
+from app.services.website_intelligence import ANALYZER_VERSION, audit_versions
 from app.services.website_intelligence.audit import WebsiteAuditCancelled, inspect_website
 from app.services.website_intelligence.analyzers import analyze_inspection_failure
 from app.tasks.celery_app import celery_app
@@ -137,10 +137,7 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
             audit.status = "running"
             audit.started_at = audit.started_at or datetime.utcnow()
             audit.error_code = None
-            audit.analyzer_versions = {
-                "website_intelligence": ANALYZER_VERSION,
-                "browser": "disabled_unisolated",
-            }
+            audit.analyzer_versions = audit_versions()
             audit.analyzer_status = {"browser": "disabled_unisolated", "pipeline_stage": "resolving"}
             await db.commit()
 
@@ -261,7 +258,6 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
                 db.add(WebsiteAuditPage(user_id=user_id, audit_id=audit.id, **page))
 
             finding_rows = []
-            ids_by_code: dict[str, list[str]] = {}
             finding_key_occurrences: dict[tuple[str, str], int] = {}
             for finding in result.get("findings", []):
                 finding_identity = (str(finding.get("finding_code") or "observation")[:100], str(finding.get("source_url") or ""))
@@ -289,8 +285,7 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
                 )
                 db.add(row)
                 await db.flush()
-                finding_rows.append((finding, row))
-                ids_by_code.setdefault(finding["finding_code"], []).append(str(row.id))
+                finding_rows.append(row)
 
             for contact in result.get("contacts", []):
                 db.add(WebsiteContact(
@@ -311,18 +306,18 @@ async def _run(audit_id_text: str, expected_user_id_text: str) -> dict:
                     },
                 ))
             for recommendation in result.get("recommendations", []):
-                evidence_ids = sorted({
-                    finding_id
-                    for code in recommendation.get("evidence_finding_codes", [])
-                    for finding_id in ids_by_code.get(code, [])
-                })
-                if not evidence_ids:
-                    continue
+                # Resolve exact observations. A code can occur on several different pages.
+                evidence_ids = [str(finding_rows[i].id) for i in recommendation["evidence_indices"]]
+                if not evidence_ids or audit.identity_status != "verified_official" or audit.status != "completed":
+                    raise ValueError("unsubstantiated_recommendation")
                 db.add(WebsiteRecommendation(
                     user_id=user_id,
                     audit_id=audit.id,
                     place_id=place.id,
                     service_category=recommendation["service_category"],
+                    classification=recommendation["classification"],
+                    observation=recommendation["observation"],
+                    human_verification_required=recommendation["human_verification_required"],
                     rationale=recommendation["rationale"],
                     evidence_finding_ids=evidence_ids,
                     evidence_confidence=recommendation["evidence_confidence"],

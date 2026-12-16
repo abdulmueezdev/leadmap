@@ -59,3 +59,9 @@ The browser/API contract reports `pending`, `running`, `completed`, `partial`, `
 - Contacts found in HTML/JSON-LD are publicly published but are not tested for deliverability. No SMTP, form or messaging verification is performed.
 - Recommendation rules are deterministic hypotheses for a sales conversation, not proof of business need, conversion probability, revenue or ranking impact.
 - Automated and human pilot results are reported separately in [the pilot report](WEBSITE_AUDIT_PILOT.md); resource limits and unavailable measurements are in [resource benchmarks](RESOURCE_BENCHMARKS.md).
+
+## Phase 2C
+
+The frozen static profile is defined in [pinned cohort and profile](PINNED_AUDIT_COHORT.md). A static audit can finish with an inconclusive association. The engine withholds commercial recommendations when association is uncertain or an applicable required check is incomplete. Known non-HTML documents are excluded from page selection. Fully populated static HTML under an application mount is analyzable. Browser and user-experience measurements are unavailable.
+
+Revision `72c6d40e3ab1` adds nullable recommendation classification, observed basis and manual-assessment fields to the existing tenant-scoped recommendation relation. Automated evidence links point to specific persisted findings in the same audit. Associations and the corresponding historical audits remain inspectable after a candidate change.

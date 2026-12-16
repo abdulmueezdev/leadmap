@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any, Awaitable, Callable
 
 from app.core.config import settings
-from . import ANALYZER_VERSION, BROWSER_ANALYSIS_STATUS
+from . import BROWSER_ANALYSIS_STATUS, REQUIRED_STATIC, static_complete
 from .analyzers import (
     UNKNOWN,
     analyze_availability,
@@ -116,21 +116,17 @@ async def inspect_website(
                 "contacts": [],
                 "recommendations": [],
                 "analyzer_status": {
+                    **dict.fromkeys(REQUIRED_STATIC, "not_run"),
                     "website_resolution": "candidate_inspection_failed",
                     "availability": "inspection_failed",
-                    "page_discovery": "not_run",
-                    "mobile_static": "not_run",
                     "browser": BROWSER_ANALYSIS_STATUS,
-                    "performance_static": "not_run",
-                    "technical_seo": "not_run",
-                    "conversion_capabilities": "not_run",
-                    "technology_detection": "not_run",
-                    "public_contacts": "not_run",
-                    "recommendations": "not_run",
                     "pipeline_stage": "failed",
+                    "supported_static_pipeline": "failed",
                 },
                 "metrics": {
                     "failure": metric,
+                    "traffic": dict(client.traffic),
+                    "application_response_bytes": client.traffic["response_body_bytes"],
                     "pages_inspected": 0,
                     "pages_attempted": 1,
                     "page_failures": page_failures,
@@ -159,6 +155,8 @@ async def inspect_website(
 
         try:
             homepage_page = parse_html(homepage.final_url, homepage.body)
+            if "html_parse_error" in homepage_page.parse_errors:
+                raise ValueError("incomplete_homepage_parse")
             pages.append(homepage_page)
         except Exception as exc:
             homepage_page = None
@@ -227,7 +225,9 @@ async def inspect_website(
 
         if homepage_page is not None:
             try:
-                planned.extend(choose_relevant_pages(website_url, homepage_page.links, settings.WEBSITE_MAX_PAGES))
+                planned.extend((url, role) for url, role in choose_relevant_pages(
+                    homepage.final_url, homepage_page.links, settings.WEBSITE_MAX_PAGES
+                ) if url != homepage.requested_url)
             except Exception as exc:
                 record_analyzer_failure("page_discovery", "availability", homepage.final_url, exc)
         if stage_callback:
@@ -311,6 +311,8 @@ async def inspect_website(
             sitemap_refs.extend(fetched.sitemap_refs)
             try:
                 observations = parse_html(fetched.final_url, fetched.body)
+                if "html_parse_error" in observations.parse_errors:
+                    raise ValueError("incomplete_page_parse")
             except Exception as exc:
                 page_failures.append({
                     "url": fetched.final_url,
@@ -395,7 +397,7 @@ async def inspect_website(
     ))
     capability_findings, contacts = safe_analyze(
         "conversion_capabilities", "conversion_capabilities", homepage.final_url,
-        lambda: analyze_capabilities(pages, website_url, business_category), ([], []),
+        lambda: analyze_capabilities(pages, homepage.final_url, business_category), ([], []),
     )
     findings.extend(capability_findings)
     findings.extend(safe_analyze(
@@ -416,15 +418,19 @@ async def inspect_website(
 
         recommendations = safe_analyze(
             "recommendations", "conversion_capabilities", homepage.final_url,
-            lambda: build_recommendations(findings, identity_verified=True, category=business_category), [],
+            lambda: build_recommendations(
+                findings, identity_verified=True, category=business_category,
+                complete=not (page_failures or static_markup_incomplete or analyzer_failures),
+                provider_phone=bool(business.get("phone")), homepage=homepage.final_url,
+            ), [],
         )
 
     await progress(len(planned), len(planned))
     has_page_failure = bool(page_failures)
-    status = "partial" if has_page_failure or static_markup_incomplete or analyzer_failures else "completed"
     failed_analyzers = {item["analyzer"] for item in analyzer_failures}
     analyzer_status = {
         "website_resolution": "verified_official" if identity_status == "verified_official" else "candidate_uncertain",
+        "html_parsing": "failed" if "html_parsing" in failed_analyzers else "completed",
         "identity_analysis": "failed" if "website_identity" in failed_analyzers else "completed",
         "availability": "failed" if "availability" in failed_analyzers else "completed",
         "page_discovery": (
@@ -457,8 +463,14 @@ async def inspect_website(
         "pipeline_stage": "completed",
         "analyzer_failures": analyzer_failures,
         "static_scope_assessment": "failed" if "static_scope" in failed_analyzers else "completed",
-        "supported_static_pipeline": "partial" if analyzer_failures or page_failures or static_markup_incomplete else "completed",
     }
+    if has_page_failure and analyzer_status["page_discovery"] == "completed":
+        analyzer_status["page_discovery"] = "partial_page_inspection"
+    complete = not (analyzer_failures or page_failures or static_markup_incomplete) and static_complete(
+        analyzer_status, identity_verified=identity_status == "verified_official",
+    )
+    status = "completed" if complete else "partial"
+    analyzer_status["supported_static_pipeline"] = status
     duration_ms = round((time.monotonic() - started) * 1000)
     return {
         "status": status,
@@ -466,7 +478,7 @@ async def inspect_website(
             "page_inspection_incomplete" if has_page_failure
             else "analyzer_failure" if analyzer_failures
             else "static_markup_incomplete" if static_markup_incomplete
-            else None
+            else "required_stage_incomplete" if not complete else None
         ),
         "identity_status": identity_status,
         "identity_confidence": identity["confidence"],
@@ -486,7 +498,8 @@ async def inspect_website(
             "analyzer_failures": analyzer_failures,
             "sitemap_references": sorted(set(sitemap_refs))[:10],
             "html_response_bytes": sum(item.get("response_bytes") or 0 for item in fetch_values),
-            "application_response_bytes": sum((item.get("response_bytes") or 0) + (item.get("robots_response_bytes") or 0) for item in fetch_values),
+            "traffic": dict(client.traffic),
+            "application_response_bytes": client.traffic["response_body_bytes"],
             "raw_network_bytes": None,
             "raw_network_bytes_status": "dns_tls_and_transport_overhead_not_measured",
             "duration_ms": duration_ms,

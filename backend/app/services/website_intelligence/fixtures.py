@@ -33,9 +33,14 @@ def fixture_transport() -> httpx.MockTransport:
             raise httpx.ReadTimeout("fixture timeout", request=request)
         if host.startswith("slow.") and path == "/":
             await asyncio.sleep(4)
+        if host.startswith("review.") and path == "/":
+            body = """<html><head><meta name="description" content="Fixture dental care"></head>
+<body><h1>Fixture Dental Office</h1><p>Local practice in Austin, TX.</p><p>Serving families in Manchester.</p>
+<a href="/contact">Contact the practice</a></body></html>"""
+            return httpx.Response(200, text=body, headers={"content-type": "text/html"}, request=request)
         if host.startswith(("opportunity.", "slow.")) and path == "/":
             body = f"""<html><head><title>Fixture Neighborhood Dental</title>
-<script type="application/ld+json">{{"@type":"Dentist","name":"Fixture Neighborhood Dental","address":{{"addressLocality":"Austin"}}}}</script>
+<script type="application/ld+json">{{"@type":"Dentist","name":"Fixture Neighborhood Dental","address":{{"addressLocality":"Austin","addressRegion":"TX"}}}}</script>
 </head><body><h1>Fixture Neighborhood Dental</h1><p>Serving Austin, TX and Manchester. Public inquiries: {HELLO_EMAIL}</p>
 <a href="https://www.facebook.com/fixture-dental">Facebook</a></body></html>"""
             return httpx.Response(200, text=body, headers={"content-type": "text/html; charset=utf-8"}, request=request)
@@ -59,7 +64,7 @@ def fixture_transport() -> httpx.MockTransport:
 <link rel="canonical" href="https://healthy.example.test/">
 <link rel="stylesheet" href="/styles.css">
 <script src="/wp-content/themes/practice/site.js"></script>
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"Dentist","name":"Fixture Neighborhood Dental","telephone":"+15125550100","address":{{"@type":"PostalAddress","addressLocality":"Austin"}}}}</script>
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"Dentist","name":"Fixture Neighborhood Dental","telephone":"+15125550100","address":{{"@type":"PostalAddress","addressLocality":"Austin","addressRegion":"TX"}}}}</script>
 </head><body><h1>Fixture Neighborhood Dental</h1>
 <a href="/contact">Contact</a><a href="/appointments">Appointments</a><a href="/about">About</a>
 <a href="https://booking.external.test/fixture">Book online</a>

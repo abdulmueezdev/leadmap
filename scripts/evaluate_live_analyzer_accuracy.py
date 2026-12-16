@@ -65,6 +65,8 @@ class ObservationParser(HTMLParser):
         self.canonical = False
         self.robots = False
         self.h1_count = 0
+        self.visible_chars = 0
+        self.in_body = False
         self.form_count = 0
         self.image_count = 0
         self.missing_alt_count = 0
@@ -123,6 +125,8 @@ class ObservationParser(HTMLParser):
         return local in {"admin", "appointments", "booking", "bookings", "contact", "enquiries", "inquiries", "hello", "info", "mail", "office", "reception", "reservations", "sales", "service", "support"}
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "body":
+            self.in_body = True
         tag = tag.casefold()
         a = {k.casefold(): v or "" for k, v in attrs}
         if tag == "title":
@@ -165,6 +169,8 @@ class ObservationParser(HTMLParser):
         self.fixed_width_css |= any(int(value) >= 1000 for value in re.findall(r"(?:^|[;{]\s*)(?:width|min-width)\s*:\s*(\d{4,})px\b", style, re.I))
 
     def handle_endtag(self, tag: str) -> None:
+        if tag == "body":
+            self.in_body = False
         tag = tag.casefold()
         if tag == "title":
             self._in_title = False
@@ -201,6 +207,8 @@ class ObservationParser(HTMLParser):
             self._style_text = []
 
     def handle_data(self, data: str) -> None:
+        if self.in_body and not (self._in_style or self._in_script):
+            self.visible_chars += len(data.strip())
         if self._in_title and data.strip():
             self.title = True
         if self._in_anchor:
@@ -337,14 +345,20 @@ def add_row(rows: list[dict[str, object]], *, audit_label: str, feature: str, so
     })
 
 
-async def build() -> dict[str, object]:
-    evidence = json.loads(INPUT.read_text())
+async def build(input_path=INPUT, phase="2B") -> dict[str, object]:
+    evidence = json.loads(input_path.read_text())
+    if phase == "2C":
+        manifest = ROOT / "docs/engineering/cohorts/manchester-static-v1.json"
+        categories = {row["lead_ref"]: row["category"] for row in json.loads(manifest.read_text())["records"]}
+        for item in evidence["audits"]:
+            item.update(audit_status=item["status"], provider_website_url=item["website"],
+                        category=categories[item["lead_ref"]])
     completed = [a for a in evidence["audits"] if a.get("audit_status") == "completed"]
     rows: list[dict[str, object]] = []
     fetch_summary: Counter[str] = Counter()
     async with SafeWebsiteClient() as client:
         for index, audit in enumerate(completed, 1):
-            audit_label = f"A{index:02d}"
+            audit_label = audit.get("audit_ref", f"A{index:02d}")
             findings = audit.get("findings", [])
             successful_pages = [p for p in audit.get("pages", []) if p.get("outcome") == "success" and p.get("page_url")]
             deduped: dict[tuple[str, str], dict[str, object]] = {}
@@ -368,6 +382,8 @@ async def build() -> dict[str, object]:
                     obs = parser.safe_result()
                     obs["wordpress_marker"] = bool(obs["wordpress_marker"] or re.search(r"wp-content|wp-includes|wordpress", raw_html[:300_000], re.I))
                     obs["dynamic_shell"] = bool(re.search(r"(?:id=[\"'](?:root|app|__next|__nuxt)[\"']|data-reactroot|data-v-app|ng-app)", raw_html[:300_000], re.I))
+                    if phase == "2C" and parser.visible_chars >= 300:
+                        obs["dynamic_shell"] = False
                     obs["status_code"] = result.status_code
                     obs["response_bytes"] = len(result.body)
                     obs["response_time_ms"] = result.elapsed_ms
@@ -537,10 +553,10 @@ async def build() -> dict[str, object]:
             "accuracy": round(sum(r["outcome"] in {"TP", "TN"} for r in subset) / len(subset), 4) if subset else None,
         }
     return {
-        "phase": "2B",
-        "cohort": "phase2b_validation_completed_audits",
-        "method": "Direct current-code rerun of static analyzers over successfully inspected pages from persisted completed audits. Pages were re-fetched with SafeWebsiteClient; an independent standard-library HTMLParser produced categorical manual observations. Bodies and contact values were not written.",
-        "source_evidence": "docs/engineering/evidence/phase2b/website-audit-pilot.json",
+        "phase": phase,
+        "cohort": evidence.get("cohort", "phase2b_validation_completed_audits"),
+        "method": "The current analyzers and a separately implemented HTML parser process the same safely re-fetched pages from completed persisted audits. This is developer-run parser agreement. Bodies and contact values are omitted.",
+        "source_evidence": str(input_path.relative_to(ROOT)),
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "eligible_completed_audits": len(completed),
         "unique_pages_refetched": sum(fetch_summary.values()),
@@ -567,9 +583,16 @@ async def build() -> dict[str, object]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--phase2c", action="store_true")
     args = parser.parse_args()
-    result = asyncio.run(build())
+    base = ROOT / "docs/engineering/evidence/phase2c"
+    if args.phase2c:
+        args.output = args.output or base / "static-accuracy.json"
+        result = asyncio.run(build(base / "pinned/result.json", "2C"))
+    else:
+        args.output = args.output or OUTPUT
+        result = asyncio.run(build())
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     print(json.dumps({"output": str(args.output), **result["accuracy_summary"], "fetch_summary": result["fetch_summary"]}, sort_keys=True))
     return 0 if result["accuracy_summary"]["manually_adjudicated"] >= 60 else 2
