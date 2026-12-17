@@ -1,0 +1,5 @@
+revision=b4f8c2d9136a
+app_role_superuser=false
+app_role_bypassrls=false
+rls_forced_tables=29
+rls_policies=42
