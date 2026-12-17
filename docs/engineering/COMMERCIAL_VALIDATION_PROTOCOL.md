@@ -22,9 +22,18 @@ The [Phase 3D runbook](COMMERCIAL_REVIEW_RUNBOOK.md) describes the local private
 
 ## Metrics
 
-For each cohort, report exact true positives, false positives, true negatives, false negatives, determinate independent labels, ambiguous labels, unlabeled cases, unscored automated cases, coverage, precision, recall, and accuracy. Include numerator and denominator and the selection frame. Coverage is the share with both an independent determinate label and a supported automated binary prediction; report it separately from accuracy.
+For each cohort, report exact true positives, false positives, true negatives, false negatives, determinate independent labels, ambiguous labels, unlabeled cases, unscored automated cases, abstentions, coverage, precision, conditional recall, end-to-end qualification recall, positive-reference coverage, and accuracy. Include every numerator and denominator and the frozen selection frame. Overall coverage is the share of enrolled cases with both an independent determinate label and a supported automated binary prediction; it is separate from positive-reference coverage and accuracy.
 
-Precision is `TP / (TP + FP)`, recall is `TP / (TP + FN)`, and accuracy is `(TP + TN) / scored cases`. A zero denominator yields `null`, never a favorable zero or 100%. If no positive predictions exist, positive precision remains `null`; it is not a success. Only independent determinate labels enter the confusion matrix. Purposeful diagnostic packets (`metrics_eligible=false`) are rejected by `scripts/evaluate_commercial_labels.py`; ambiguous reviewer labels and developer labels are disclosed separately.
+The evaluator uses these distinct measures:
+
+- **Conditional recall** is `TP / (TP + FN)` among positive-reference cases with a decisive binary prediction. Positive cases with an automated abstention are outside this denominator.
+- **End-to-end qualification recall** is `TP / all eligible independent positive references`. An automated abstention on a positive reference counts as a missed qualification.
+- **Positive-reference coverage** is `positive references with a decisive binary prediction / all eligible independent positive references`.
+- **Precision** is `TP / (TP + FP)`. **Accuracy** is `(TP + TN) / scored cases`.
+
+The first three measures satisfy `end-to-end recall = conditional recall × positive-reference coverage` when their denominators are nonzero. Automated `promising`, `research_needed`, and `unlabeled` states are reported as abstentions. Ambiguous reviewer labels, unlabeled cases and developer labels do not enter the positive-reference denominator; each is disclosed separately. A zero denominator yields `null`, never a favorable zero or 100%.
+
+Eligible submissions require the immutable enrollment and prediction manifest ID and checksum, case ID, cohort, service, prediction, freeze time, and prediction digest to match. The evaluator rejects missing, duplicate, unknown, changed, diagnostic (`metrics_eligible=false`) or post-review-frozen cases and requires one submission row for every manifest case. The Phase 3D purposeful packet remains ineligible. Historical metric files are not retroactively reinterpreted under this schema.
 
 ## Current baseline
 

@@ -28,6 +28,24 @@ No labels are prefilled. The example completed review at `evidence/phase3d/examp
 
 ## Metrics use
 
-The diagnostic queue export preserves `metrics_eligible=false`; `scripts/evaluate_commercial_labels.py` rejects it after any review is entered. Do not report precision, recall, or accuracy from this queue. For commercial metrics, use cases selected before scoring under the frozen representative/challenge plans, set eligibility only through the approved study workflow, and keep cohorts separate. The evaluator requires frozen prediction timestamps, reviewer role/source, rationale, review event count, and review time after prediction freeze. It excludes developer labels and returns `null` for zero denominators.
+The diagnostic queue export preserves `metrics_eligible=false`; `scripts/evaluate_commercial_labels.py` rejects it. Do not report commercial metrics from this queue. For eligible review, first freeze an enrollment and prediction manifest from owner-authorized cases:
+
+```sh
+python3 scripts/freeze_commercial_manifest.py \
+  private_review/phase3f/intake.json \
+  private_review/phase3f/enrollment-predictions.json
+```
+
+The freezer requires explicit source-rights and study-authorization references, suppression clearance, a preselection plan, and ordered selection/enrollment/prediction/freeze timestamps. It writes a new file once with mode `0400` under the Git-ignored `private_review/` directory. It refuses to overwrite the frozen manifest. Do not put names, contact data, URLs or reviewer notes in the public repository.
+
+Each CSV review submission must include the manifest ID and SHA-256, case ID, cohort, service, eligibility, frozen automated classification/time and prediction digest copied from that manifest. The evaluator checks those fields, the manifest checksum, every enrolled case exactly once, and review timestamps after the manifest freeze:
+
+```sh
+python3 scripts/evaluate_commercial_labels.py \
+  private_review/phase3f/reviews.csv \
+  --manifest private_review/phase3f/enrollment-predictions.json
+```
+
+For each cohort it reports conditional recall, end-to-end qualification recall, positive-reference coverage and abstentions separately. It excludes ambiguous and developer labels from positive-reference denominators, includes eligible positive-reference cases with abstaining predictions in end-to-end recall, and returns `null` for zero denominators. See the updated [commercial validation protocol](COMMERCIAL_VALIDATION_PROTOCOL.md).
 
 No independent owner/reviewer labels have been obtained. Current commercial metrics therefore remain undefined; see the [protocol](COMMERCIAL_VALIDATION_PROTOCOL.md) and [Phase 3D report](PHASE_3D_REPORT.md).
