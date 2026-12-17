@@ -10,7 +10,7 @@
 
 The connected GitHub API reported the Phase 3D branch and `main` as unprotected with no required status checks. The current GitHub connection has push permission but not repository administration. The repository owner must add a ruleset covering `main` and future `codex/phase*` development branches and require the `LeadMap CI / verify` check before merge. Until that is configured, branch protection is not claimed.
 
-The Phase 3D branch's own workflow run and final commit result will be recorded here after GitHub execution. A successful Phase 3C run is historical evidence only and does not satisfy the Phase 3D gate.
+The Phase 3D branch's own [GitHub Actions run #50011680521](https://github.com/abdulmueezdev/leadmap/actions/runs/50011680521) was triggered by a push to `codex/phase3d-validation-readiness` at commit `1ef459c5bdeaac59babfedbd4cf7075d4f007559` and completed successfully. Job `verify` passed workflow validation, frontend lint/tests/build, backend migrations/tests, compile, and current-tree secret scan. This is a Phase 3D branch run; the earlier Phase 3C run is not used as evidence for this gate.
 
 ## Local/CI coverage boundary
 

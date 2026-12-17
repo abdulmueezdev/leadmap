@@ -38,7 +38,7 @@ The complete sanitized local verification summary is [here](evidence/phase3/regr
 | --- | --- | --- |
 | D01 — Phase 3C checkpoint preserved | PASS | Phase 3D branch starts at the verified `5730292` checkpoint. |
 | D02 — Future development branches trigger CI | PASS | `codex/phase*` push glob, validated with actionlint and policy tests. |
-| D03 — New branch CI completed successfully | BLOCKED | Phase 3D push-triggered run and final SHA still need GitHub verification. |
+| D03 — New branch CI completed successfully | PASS | Phase 3D run [#50011680521](https://github.com/abdulmueezdev/leadmap/actions/runs/50011680521) completed successfully on `codex/phase3d-validation-readiness` at `1ef459c`. |
 | D04 — Owner review queue/packet usable | PASS | Offline packet UI completed browser-level fixture workflow. |
 | D05 — Prediction freezing verified | PASS | Frozen fields are read-only; timestamps and digests are exported and tested. |
 | D06 — Reviewer provenance and edits audited | PASS | Role/source/identity/rationale/time and local edit events are recorded; authoritative storage remains owner-managed. |
@@ -50,11 +50,11 @@ The complete sanitized local verification summary is [here](evidence/phase3/regr
 | D12 — Serial audit safety preserved | PASS | Regression confirms serialized submissions, retry/recovery, cancellation, and tenant checks. |
 | D13 — Security remediation instructions complete | PASS | Owner-only issuer, password, logs, secret-store, and reauthentication checklist delivered. |
 | D14 — Complete local regression passed | PASS | Exact command and results above; exit 0. |
-| D15 — Final remote SHA verified | BLOCKED | Awaiting verified push and remote head comparison. |
+| D15 — Final remote SHA verified | PASS | GitHub confirmed each published implementation milestone matched local `HEAD`; the final report-only fast-forward is checked again in the handoff. |
 | D16 — Independent commercial labels obtained | BLOCKED | No real owner/independent labels were supplied; metrics remain null. |
 | D17 — Credential incident resolved | BLOCKED | Owner verification, rotation/reset, and access-log review remain outstanding. |
 | D18 — Live authentication validated | BLOCKED | No replacement credential or authorized live-auth test was available or run. |
 
 ## GitHub synchronization
 
-The required implementation commit, workflow update, Phase 3D Actions run, and final local/remote SHA comparison will be recorded here after synchronization. The connected GitHub API reports that this account can push but cannot administer the repository; `main` and the Phase 3D branch have no required status checks. The owner must configure a ruleset requiring `LeadMap CI / verify` on `main` and `codex/phase*` branches. No force push or history rewrite is allowed or planned.
+The implementation commit `1c257379758963e1f8b69d93a5bdd03aea9b0d40` was pushed with `git push --set-upstream origin codex/phase3d-validation-readiness` (exit 0) and matched the GitHub branch head. GitHub then added the generalized workflow as commit `1ef459c5bdeaac59babfedbd4cf7075d4f007559`; the local branch fast-forwarded to that commit and matched the remote. Its Phase 3D Actions run is linked above. The final report-only push and terminal SHA are included in the handoff accompanying this report. The connected GitHub API reports that this account can push but cannot administer the repository; `main` and the Phase 3D branch have no required status checks. The owner must configure a ruleset requiring `LeadMap CI / verify` on `main` and `codex/phase*` branches. No force push or history rewrite is allowed or planned.
