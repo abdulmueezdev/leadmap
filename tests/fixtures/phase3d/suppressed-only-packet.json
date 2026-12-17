@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "packet_id": "phase3d-suppressed-fixture-v1",
+  "record_kind": "synthetic_fixture",
+  "metrics_eligible": false,
+  "case_records": [
+    {
+      "case_id": "fixture-suppressed-only",
+      "cohort": "challenge",
+      "business_category": "fixture_case",
+      "service_proposed": "website_maintenance",
+      "review_controls": {"research_policy_eligible": true, "suppression_status": "suppressed"},
+      "review": null,
+      "review_history": []
+    }
+  ]
+}

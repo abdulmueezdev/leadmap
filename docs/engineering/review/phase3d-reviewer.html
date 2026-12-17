@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>LeadMap offline research review</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.45 system-ui, sans-serif; color: #17212b; background: #f3f6f8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #142d3d; color: white; padding: 1.2rem max(1rem, calc((100vw - 1120px)/2)); }
+    header h1 { margin: 0 0 .3rem; font-size: 1.35rem; }
+    header p { margin: 0; color: #d6e3eb; }
+    main { max-width: 1120px; margin: 1.25rem auto; padding: 0 1rem 2rem; }
+    section, article { background: white; border: 1px solid #d8e1e7; border-radius: 10px; padding: 1rem; margin-bottom: 1rem; }
+    .notice { border-left: 5px solid #cf8921; background: #fff9ec; }
+    .danger { border-left-color: #ab3b32; }
+    .toolbar, .controls, .review-fields { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+    label { display: block; font-weight: 650; margin: .55rem 0 .25rem; }
+    input, select, textarea, button { font: inherit; }
+    input[type="text"], select, textarea { border: 1px solid #9baab5; border-radius: 6px; padding: .55rem; width: 100%; }
+    input[type="file"] { max-width: 100%; }
+    textarea { min-height: 5rem; resize: vertical; }
+    .review-fields > div { flex: 1 1 210px; }
+    button { border: 0; border-radius: 6px; padding: .58rem .85rem; background: #146a73; color: white; cursor: pointer; }
+    button.secondary { background: #526a78; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .cases { display: grid; grid-template-columns: minmax(190px, .75fr) minmax(0, 2.5fr); gap: 1rem; }
+    nav { align-self: start; }
+    nav button { display: block; width: 100%; text-align: left; margin: .3rem 0; }
+    nav button[aria-current="true"] { outline: 3px solid #9ed3d3; }
+    dl { display: grid; grid-template-columns: minmax(150px, .7fr) minmax(0, 2fr); gap: .4rem .8rem; }
+    dt { font-weight: 700; } dd { margin: 0; overflow-wrap: anywhere; }
+    .tag { display: inline-block; border-radius: 99px; background: #e6eef2; padding: .15rem .5rem; margin-right: .3rem; font-size: .9rem; }
+    .evidence { border-top: 1px solid #e2e8ec; padding: .55rem 0; }
+    .error { color: #9e2924; font-weight: 700; min-height: 1.5rem; }
+    .success { color: #14623a; font-weight: 700; min-height: 1.5rem; }
+    .hidden { display: none !important; }
+    @media (max-width: 700px) { .cases { display: block; } nav { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; } nav button { margin: 0; } dl { grid-template-columns: 1fr; gap: .15rem; } dd { margin-bottom: .55rem; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Offline research adjudication</h1>
+    <p>Local file only. Automated predictions are frozen and cannot be edited here.</p>
+  </header>
+  <main>
+    <section class="notice" id="privacy-banner">
+      <strong>Private review packet</strong>
+      <p>Use a private browser profile. The interface does not submit or transmit reviews; opening a source link contacts that public site. Browser storage is not encrypted. Export and keep completed reviewer notes in an approved private location; never commit them to the repository.</p>
+    </section>
+    <section>
+      <div class="toolbar">
+        <div><label for="packet-file">Open owner packet (JSON)</label><input id="packet-file" type="file" accept="application/json,.json"></div>
+        <button id="export-json" class="secondary" disabled>Export reviewed packet</button>
+        <button id="export-csv" class="secondary" disabled>Export review CSV</button>
+      </div>
+      <p id="packet-state" role="status">No packet loaded. Select a local JSON file to begin.</p>
+      <p id="message" class="error" role="alert"></p>
+    </section>
+    <section id="queue-panel" class="hidden">
+      <h2 id="queue-title">Review queue</h2>
+      <p id="queue-description"></p>
+      <div class="toolbar">
+        <label for="cohort-filter">Show cohort</label>
+        <select id="cohort-filter"><option value="all">All cohorts</option><option value="representative">Representative</option><option value="challenge">Challenge</option></select>
+        <span id="queue-count"></span>
+      </div>
+    </section>
+    <div class="cases hidden" id="review-layout">
+      <nav id="case-list" aria-label="Cases"></nav>
+      <div id="case-view"></div>
+    </div>
+  </main>
+  <script>
+    const fileInput = document.querySelector('#packet-file');
+    const message = document.querySelector('#message');
+    const caseList = document.querySelector('#case-list');
+    const caseView = document.querySelector('#case-view');
+    const cohortFilter = document.querySelector('#cohort-filter');
+    let packet = null;
+    let selectedCaseId = null;
+    let storageKey = null;
+    const $ = (tag, cls, text) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined) el.textContent = text;
+      return el;
+    };
+    function safeLink(value) {
+      try {
+        const url = new URL(value);
+        const host = url.hostname.toLowerCase().replace(/\.$/, '');
+        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.port) return null;
+        if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal') || host.endsWith('.test') || host.endsWith('.example') || host.endsWith('.invalid')) return null;
+        if (host.includes(':') || /^\d+(?:\.\d+){0,3}$/.test(host)) return null;
+        return url.href;
+      } catch { return null; }
+    }
+    function forbiddenContactKeys(value) {
+      if (Array.isArray(value)) return value.some(forbiddenContactKeys);
+      if (!value || typeof value !== 'object') return false;
+      return Object.entries(value).some(([key, item]) => /^(?:emails?|phones?|public_contacts|contact_values|contact_details)$/i.test(key) || forbiddenContactKeys(item));
+    }
+    function loadPacket(value) {
+      if (!value || value.schema_version !== 1 || !Array.isArray(value.case_records)) throw new Error('Unsupported review packet schema.');
+      if (forbiddenContactKeys(value)) throw new Error('Packet contains contact fields. Remove them before review.');
+      const allowed = value.case_records.filter(c => c.review_controls?.research_policy_eligible === true && c.review_controls?.suppression_status !== 'suppressed');
+      if (!allowed.length) throw new Error('No cases passed the source-rights and suppression gates.');
+      packet = structuredClone({...value, case_records: allowed});
+      for (const row of packet.case_records) row.review_history ||= [];
+      storageKey = `leadmap-phase3d-review:${packet.packet_id}`;
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const state = JSON.parse(saved);
+        if (state.packet_id === packet.packet_id && Array.isArray(state.case_records)) packet.case_records = state.case_records;
+      }
+      selectedCaseId = packet.case_records[0].case_id;
+      document.querySelector('#queue-panel').classList.remove('hidden');
+      document.querySelector('#review-layout').classList.remove('hidden');
+      document.querySelector('#queue-description').textContent = `${packet.purpose || 'Review packet'}${packet.metrics_eligible === false ? ' This diagnostic selection is not eligible for representative commercial metrics.' : ''}`;
+      document.querySelector('#packet-state').textContent = `${packet.case_records.length} policy-eligible cases loaded. No review labels are created automatically.`;
+      document.querySelector('#export-json').disabled = false;
+      document.querySelector('#export-csv').disabled = false;
+      message.textContent = '';
+      render();
+    }
+    function currentCases() {
+      const filter = cohortFilter.value;
+      return packet.case_records.filter(c => filter === 'all' || c.cohort === filter);
+    }
+    function renderList() {
+      caseList.replaceChildren();
+      const rows = currentCases();
+      document.querySelector('#queue-count').textContent = `${rows.length} cases shown`;
+      for (const row of rows) {
+        const button = $('button', 'secondary', `${row.cohort} · ${row.service_proposed} · ${row.business_category || 'category not recorded'}${row.review ? ' · reviewed' : ''}`);
+        button.type = 'button';
+        button.setAttribute('aria-current', String(row.case_id === selectedCaseId));
+        button.addEventListener('click', () => { selectedCaseId = row.case_id; render(); });
+        caseList.append(button);
+      }
+      if (!rows.some(c => c.case_id === selectedCaseId) && rows.length) selectedCaseId = rows[0].case_id;
+    }
+    function addDefinition(list, label, value) {
+      list.append($('dt', '', label), $('dd', '', value == null || value === '' ? 'Not recorded' : String(value)));
+    }
+    function renderCase() {
+      caseView.replaceChildren();
+      const row = packet.case_records.find(c => c.case_id === selectedCaseId);
+      if (!row) return;
+      const article = $('article');
+      article.dataset.caseId = row.case_id;
+      article.append($('h2', '', `${row.service_proposed} · ${row.business_category || 'category not recorded'}`));
+      article.append($('span', 'tag', row.cohort), $('span', 'tag', row.review_stratum), $('span', 'tag', `ID ${row.case_id}`));
+      const definition = $('dl');
+      addDefinition(definition, 'Location', row.location);
+      addDefinition(definition, 'Proposed service', row.service_proposed);
+      addDefinition(definition, 'Automated prediction (frozen)', row.prediction?.automated_classification);
+      addDefinition(definition, 'Prediction freeze time', row.prediction?.prediction_frozen_at);
+      addDefinition(definition, 'Model version', row.prediction?.model_version);
+      addDefinition(definition, 'Prediction digest', row.prediction?.prediction_digest);
+      addDefinition(definition, 'Provider / license', `${row.source_provenance?.provider || 'unknown'} / ${(row.source_provenance?.license_ids || []).join(', ') || 'not recorded'}`);
+      addDefinition(definition, 'Audit state / identity', `${row.observation_scope?.audit_status || 'unknown'} / ${row.observation_scope?.identity_status || 'unknown'} (${row.observation_scope?.identity_confidence || 'confidence unknown'})`);
+      addDefinition(definition, 'Pages in recorded scope', `${row.observation_scope?.pages_attempted ?? 0} attempted; ${(row.observation_scope?.permitted_pages || []).length} permitted source URL(s)`);
+      addDefinition(definition, 'Uncertainty and scope', row.observation_scope?.uncertainty);
+      addDefinition(definition, 'Why selected', row.selection_reason);
+      article.append(definition);
+      const observedAt = Date.parse(row.observation_scope?.audit_timestamp || '');
+      if (!Number.isFinite(observedAt)) article.append($('p', 'notice danger', 'Observation timestamp is missing. Treat the evidence as stale until the source is rechecked.'));
+      else if (Date.now() - observedAt > 30 * 24 * 60 * 60 * 1000) article.append($('p', 'notice danger', `Stale evidence warning: observation is ${Math.floor((Date.now() - observedAt) / (24 * 60 * 60 * 1000))} days old. Recheck before adjudication.`));
+
+      const sourceHeading = $('h3', '', 'Permitted source URLs at observation time');
+      article.append(sourceHeading);
+      const urls = row.permitted_source_urls || [];
+      if (urls.length) {
+        const list = $('ul');
+        for (const value of urls) {
+          const url = safeLink(value);
+          if (!url) continue;
+          const link = $('a', '', url);
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer nofollow';
+          const item = $('li'); item.append(link); list.append(item);
+        }
+        article.append(list);
+      } else article.append($('p', '', 'No permitted page URL was retained for this case. Do not guess or substitute a site.'));
+
+      article.append($('h3', '', 'Original automated evidence references'));
+      const evidence = row.original_evidence || [];
+      if (!evidence.length) article.append($('p', '', 'No finding-level evidence was retained. Treat this as incomplete or ambiguous; no raw page body is available.'));
+      for (const item of evidence) {
+        const block = $('div', 'evidence');
+        block.append($('strong', '', `${item.finding_code || 'Evidence reference'} · ${item.observation_status || 'status unknown'}`));
+        block.append($('p', '', `Reference ${item.evidence_ref || 'not recorded'}; confidence ${item.confidence || 'unknown'}; measurement fields ${item.measurement_fields?.join(', ') || 'none'}.`));
+        const url = safeLink(item.source_url);
+        if (url && item.source_url_permitted) {
+          const link = $('a', '', 'Open permitted observation source'); link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer nofollow'; block.append(link);
+        }
+        article.append(block);
+      }
+
+      const controls = $('section', 'notice');
+      controls.append($('h3', '', 'Before reviewing'));
+      controls.append($('p', '', 'Confirm the case is not suppressed and the retained source is still permitted for this private review. A blocked case cannot be labeled. Failed or partial inspection is not evidence of absence.'));
+      const ackLabel = $('label');
+      const ack = document.createElement('input'); ack.type = 'checkbox'; ack.id = 'policy-confirm';
+      ack.checked = Boolean(row.review?.suppression_and_policy_confirmed);
+      ackLabel.append(ack, document.createTextNode(' I checked suppression and source policy for this review.'));
+      controls.append(ackLabel);
+
+      const form = $('section');
+      form.append($('h3', '', row.review ? 'Review / edit' : 'Record a human review'));
+      const fields = $('div', 'review-fields');
+      const labelField = $('div'); labelField.append($('label', '', 'Reviewer classification'));
+      const classification = document.createElement('select'); classification.id = 'classification';
+      classification.append(new Option('Choose after reviewing evidence', ''), new Option('Positive — material, plausible service opportunity', 'positive'), new Option('Negative — evidence does not support the proposed opportunity', 'negative'), new Option('Ambiguous — identity or scope is insufficient', 'ambiguous'));
+      classification.value = row.review?.classification || '';
+      labelField.append(classification);
+      const roleField = $('div'); roleField.append($('label', '', 'Reviewer role'));
+      const role = document.createElement('select'); role.id = 'reviewer-role';
+      role.append(new Option('Choose role', ''), new Option('Owner adjudicator', 'owner'), new Option('Independent reviewer', 'independent_reviewer'), new Option('Developer self-review (excluded from metrics)', 'developer'));
+      role.value = row.review?.reviewer_role || '';
+      roleField.append(role);
+      const sourceField = $('div'); sourceField.append($('label', '', 'Source of judgment'));
+      const source = document.createElement('select'); source.id = 'judgment-source';
+      source.append(new Option('Choose evidence source', ''), new Option('Permitted website observation', 'website_observation'), new Option('Authorized direct business confirmation', 'direct_business_confirmation'), new Option('Other authorized evidence', 'other_authorized_evidence'));
+      source.value = row.review?.judgment_source || '';
+      sourceField.append(source);
+      const reviewerField = $('div'); reviewerField.append($('label', '', 'Reviewer identity or approved pseudonym'));
+      const reviewer = document.createElement('input'); reviewer.type = 'text'; reviewer.id = 'reviewer-id'; reviewer.maxLength = 120; reviewer.value = row.review?.reviewer_id || '';
+      reviewerField.append(reviewer);
+      fields.append(labelField, roleField, sourceField, reviewerField);
+      form.append(fields);
+      const rationaleLabel = $('label', '', 'Brief evidence-based rationale (keep contact details out)');
+      const rationale = document.createElement('textarea'); rationale.id = 'rationale'; rationale.maxLength = 1200; rationale.value = row.review?.rationale || '';
+      form.append(rationaleLabel, rationale);
+      const actions = $('div', 'toolbar');
+      const save = $('button', '', row.review ? 'Save review edit' : 'Record review'); save.type = 'button'; save.id = 'save-review';
+      save.addEventListener('click', () => recordReview(row, ack, classification, role, source, reviewer, rationale));
+      actions.append(save);
+      form.append(actions);
+      const audit = $('section');
+      audit.append($('h3', '', `Local edit history (${(row.review_history || []).length} events)`));
+      for (const event of row.review_history || []) {
+        audit.append($('p', 'evidence', `${event.sequence}. ${event.action} · ${event.at} · ${event.reviewer_id} · ${event.previous?.classification || 'none'} → ${event.current?.classification || 'none'}`));
+      }
+      article.append(controls, form, audit);
+      caseView.append(article);
+    }
+    function recordReview(row, ack, classification, role, source, reviewer, rationale) {
+      message.className = 'error';
+      message.textContent = '';
+      if (row.review_controls?.suppression_status === 'suppressed') return fail('This case is suppressed and cannot be reviewed.');
+      if (!row.review_controls?.research_policy_eligible) return fail('This source failed the review policy gate.');
+      if (!ack.checked) return fail('Confirm suppression and source-policy checks before recording a review.');
+      if (!classification.value || !role.value || !source.value || !reviewer.value.trim()) return fail('Choose a classification, role, evidence source, and reviewer identity.');
+      if (rationale.value.trim().length < 12) return fail('Enter a brief rationale of at least 12 characters.');
+      const previous = row.review ? structuredClone(row.review) : null;
+      const at = new Date().toISOString();
+      const current = {
+        classification: classification.value,
+        reviewer_role: role.value,
+        judgment_source: source.value,
+        reviewer_id: reviewer.value.trim(),
+        rationale: rationale.value.trim(),
+        review_timestamp: at,
+        suppression_and_policy_confirmed: true,
+      };
+      row.review = current;
+      row.review_history.push({ sequence: row.review_history.length + 1, action: previous ? 'edited' : 'recorded', at, previous, current: structuredClone(current) });
+      localStorage.setItem(storageKey, JSON.stringify(packet));
+      message.className = 'success';
+      message.textContent = previous ? 'Review edit and audit event saved locally.' : 'Review and audit event saved locally.';
+      render();
+    }
+    function fail(text) { message.textContent = text; }
+    function download(filename, content, type) {
+      const blob = new Blob([content], {type}); const url = URL.createObjectURL(blob);
+      const link = $('a'); link.href = url; link.download = filename; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function formulaSafe(value) {
+      const text = String(value ?? '');
+      return /^[\s\u0000-\u001f]*[=+\-@]/.test(text) ? `'${text}` : text;
+    }
+    function csvCell(value) { return `"${formulaSafe(value).replaceAll('"', '""')}"`; }
+    document.querySelector('#export-json').addEventListener('click', () => {
+      if (packet) download('leadmap-private-review-export.json', JSON.stringify(packet, null, 2), 'application/json');
+    });
+    document.querySelector('#export-csv').addEventListener('click', () => {
+      if (!packet) return;
+      const columns = ['case_id','cohort','automated_classification','prediction_frozen_at','independent_reviewer_classification','reviewer_id','review_timestamp','reviewer_rationale','reviewer_role','judgment_source','review_event_count','metrics_eligible','business_case_id','review_stratum','business_category','location','service_proposed','model_version','prediction_digest','evidence_references','permitted_source_urls','audit_status','identity_status','selection_kind','suppression_and_policy_confirmed'];
+      const lines = [columns.map(csvCell).join(',')];
+      for (const row of packet.case_records) {
+        const values = [row.case_id,row.cohort,row.prediction?.automated_classification,row.prediction?.prediction_frozen_at,row.review?.classification,row.review?.reviewer_id,row.review?.review_timestamp,row.review?.rationale,row.review?.reviewer_role,row.review?.judgment_source,(row.review_history || []).length,packet.metrics_eligible === true && row.review_controls?.metrics_eligible === true,row.business_case_id,row.review_stratum,row.business_category,row.location,row.service_proposed,row.prediction?.model_version,row.prediction?.prediction_digest,(row.prediction?.evidence_references || []).join(' '),(row.permitted_source_urls || []).join(' '),row.observation_scope?.audit_status,row.observation_scope?.identity_status,row.review_controls?.selection_kind,row.review?.suppression_and_policy_confirmed || false];
+        lines.push(values.map(csvCell).join(','));
+      }
+      download('leadmap-private-review-export.csv', lines.join('\r\n')+'\r\n', 'text/csv;charset=utf-8');
+    });
+    fileInput.addEventListener('change', async () => {
+      try { if (!fileInput.files[0]) return; loadPacket(JSON.parse(await fileInput.files[0].text())); }
+      catch (error) { packet = null; document.querySelector('#queue-panel').classList.add('hidden'); document.querySelector('#review-layout').classList.add('hidden'); fail(error.message || 'Could not load packet.'); }
+    });
+    cohortFilter.addEventListener('change', () => { renderList(); renderCase(); });
+    function render() { renderList(); renderCase(); }
+  </script>
+</body>
+</html>

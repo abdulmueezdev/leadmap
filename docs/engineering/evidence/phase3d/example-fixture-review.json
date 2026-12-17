@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "packet_id": "phase3d-browser-fixture-v1",
+  "record_kind": "synthetic_fixture_completed_review",
+  "not_a_real_human_adjudication": true,
+  "commercial_metrics_eligible": false,
+  "reviewer_role": "developer_fixture_only",
+  "case_id": "fixture-case-representative-001",
+  "frozen_prediction": {
+    "automated_classification": "promising",
+    "prediction_frozen_at": "2026-12-16T12:00:00Z",
+    "prediction_digest": "fixture-digest-a1"
+  },
+  "review": {
+    "classification": "ambiguous",
+    "reviewer_role": "developer",
+    "judgment_source": "deterministic_browser_fixture",
+    "reviewer_id": "fixture-reviewer",
+    "rationale": "The fixture identity is uncertain and the synthetic observation is insufficient.",
+    "review_timestamp": "2026-12-17T00:01:00Z",
+    "suppression_and_policy_confirmed": true
+  },
+  "review_history": [
+    {
+      "sequence": 1,
+      "action": "recorded",
+      "at": "2026-12-17T00:01:00Z",
+      "previous": null,
+      "current": {
+        "classification": "ambiguous",
+        "reviewer_role": "developer",
+        "judgment_source": "deterministic_browser_fixture",
+        "reviewer_id": "fixture-reviewer",
+        "review_timestamp": "2026-12-17T00:01:00Z"
+      }
+    }
+  ]
+}

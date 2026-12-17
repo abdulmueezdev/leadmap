@@ -1,28 +1,31 @@
-# Phase 3C commercial validation protocol
+# Commercial validation protocol
 
-## Protocol state
+## Study state
 
-The evaluation rules and review data format are frozen for Phase 3C. The repository does **not** contain a newly enrolled representative cohort or an expanded challenge cohort. No new live Overture query was run. The available cohort remains 30 representative and 4 challenge businesses; re-labeling it would not satisfy the directive's new-cohort target.
+The protocol is frozen for Phase 3D, but the required independent reviews and expanded challenge enrollment remain outstanding. The historical data contains 30 representative businesses and 4 challenge businesses, expanded into 227 representative and 28 challenge service-decision slots. No new representative cohort, additional challenge businesses, or independent owner/reviewer labels were obtained in this phase.
 
-## Enrollment and separation
+The Phase 3D 12-row review queue is a purposeful diagnostic selection of four automated promising candidates, four low-opportunity examples, and four research-needed examples. It is useful for discovering workflow/evidence issues; it is not a random sample and is explicitly ineligible for commercial metrics. Do not infer precision, recall, or conversion rates from it.
 
-- Representative target: approximately 30 newly selected businesses across declared geographies and categories, selected without inspecting predicted outcome; record selection frame, source release, license, lawful use, and date before computing predictions.
-- Challenge target: 15–20 independently identifiable cases, selected across material opportunity, healthy site, existing capability, ambiguous result, uncertain identity, missing URL, and partial or inaccessible audit conditions. Keep them separate from representative metrics.
-- Freeze selection criteria, business identifiers, service applicability, and source permissions before scoring. Do not use generated fixtures as live businesses or label unavailable pages as defects.
-- Do not query Overture again merely to make the count. Use persisted licensed records where sufficient; if a new sample is needed, owner must approve source scope and rights first.
+## Enrollment, selection, and cohort separation
 
-## Frozen prediction classes
+- Select the representative and challenge cases under a written sampling frame before viewing their automated predictions. Record the plan ID/time, provider/release, rights basis, category/location frame, and selection time. Never silently replace an inconvenient or unexpected case after scoring.
+- Keep representative and challenge cohorts separate in storage and every metric. The challenge cohort target is 15–20 real cases; the eight predefined challenge dimensions are listed in [the enrollment guide](CHALLENGE_COHORT_ENROLLMENT.md).
+- Confirm source license, attribution, retention purpose, suppression status, identity and permitted observation before enrollment. Use previously retained licensed Overture data or explicitly authorized user-supplied records. Do not use restricted Google Places data or fabricate cases/findings.
+- For selected real cases, freeze the automated prediction, model/version, input snapshot digest, evidence references, and UTC freeze time before reviewers see the result. A material input/model change requires a new version and freeze.
+- Keep contactability, technical evidence, service fit, and buying intent distinct. A technical issue is not proof of a buying need; a positive review is not buying intent, budget, or marketing consent.
 
-For each service-level row, preserve the Phase 3C automated class, model version, input digest, evidence references, and freeze time before reviewer access. The metrics tool maps `qualified` to predicted positive; `low_opportunity`, `outside_target`, and `excluded` to predicted negative. `promising`, `research_needed`, and `unlabeled` are not determinate automated predictions and are excluded from confusion-matrix counts while reducing coverage.
+## Reference labels
 
-## Independent labels and measures
+An `owner` or `independent_reviewer` may label each eligible case `positive`, `negative`, or `ambiguous`, with reviewer role/identity or approved pseudonym, judgment source, brief evidence-based rationale, suppression/policy confirmation, UTC review time, and edit history. The prediction must be frozen before review. Choose ambiguous when identity, evidence, or observation scope is insufficient. A developer self-review may help debug the process but is excluded from reference metrics.
 
-An owner or independent reviewer assigns `positive`, `negative`, or `ambiguous`, records rationale, reviewer identity, and UTC review time after the automated prediction is frozen. `positive` means the cited, authorized observations support a material service opportunity; it does not mean the business is willing to buy. Buying interest requires separate direct evidence and is not inferred by this study. Developer self-review cannot be used as reference truth.
+The [Phase 3D runbook](COMMERCIAL_REVIEW_RUNBOOK.md) describes the local private review UI and packet. Its local-storage event history is editable and not tamper-proof; retain authoritative review exports in an approved restricted system. Never commit identifying review notes or contacts.
 
-`scripts/evaluate_commercial_labels.py` reports TP, FP, TN, FN, precision, recall, accuracy, and coverage per cohort. Precision/recall/accuracy are `null` when their denominators are zero. Ambiguous reviewer labels and ambiguous automated predictions are disclosed separately. Every reported metric must include numerator, denominator, cohort selection and number of omitted/ambiguous rows.
+## Metrics
+
+For each cohort, report exact true positives, false positives, true negatives, false negatives, determinate independent labels, ambiguous labels, unlabeled cases, unscored automated cases, coverage, precision, recall, and accuracy. Include numerator and denominator and the selection frame. Coverage is the share with both an independent determinate label and a supported automated binary prediction; report it separately from accuracy.
+
+Precision is `TP / (TP + FP)`, recall is `TP / (TP + FN)`, and accuracy is `(TP + TN) / scored cases`. A zero denominator yields `null`, never a favorable zero or 100%. If no positive predictions exist, positive precision remains `null`; it is not a success. Only independent determinate labels enter the confusion matrix. Purposeful diagnostic packets (`metrics_eligible=false`) are rejected by `scripts/evaluate_commercial_labels.py`; ambiguous reviewer labels and developer labels are disclosed separately.
 
 ## Current baseline
 
-Historical Phase 3 data has 227 representative and 28 challenge service decision slots. The recorded automated classes are 0 `qualified`, 0 independent positive labels, 0 false positives/negatives that can be established from independent references. The old Codex review has 23 negative and 232 ambiguous service decisions; these are developer review, not independent labels. The resulting independent precision and recall are undefined. This cohort is neither new nor sufficiently large to establish commercial sensitivity.
-
-The [owner review sheet](evidence/phase3c/owner-review-sheet.csv) contains pseudonymous service-level rows from the existing data with predictions frozen at the Phase 3B checkpoint; the reviewer fields remain blank. It is a practical review aid, not a new cohort or a claim of validation. Re-open the authorized source before adjudication because historical pages may have changed.
+The Phase 3D sanitized metrics file, `evidence/phase3d/commercial-metrics.json`, re-evaluates the existing Phase 3C sheet and reports 0 independent determinate labels from 227 representative and 28 challenge service-decision slots. Coverage is `0/227` and `0/28`; precision, recall, and accuracy are `null` with zero denominators. No independent TP/FP/TN/FN can be established. This is a historical baseline, not Phase 3D evidence of commercial accuracy. Recompute only from the authorized, completed eligible review export; do not edit historical rows to simulate new enrollment.

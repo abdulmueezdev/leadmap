@@ -11,3 +11,5 @@ Missing website checks: not run
 Resource benchmark: not available
 Only allowlisted scenario statuses, schema counts, network paths and local fixture screenshots are included.
 Credentials, auth headers, environment files, user identifiers, raw logs and browser profiles are excluded.
+Phase 3D offline owner-review browser flow: PASS; synthetic fixture only; no real labels.
+GitHub Actions config: checksummed actionlint and local CI policy validation passed.

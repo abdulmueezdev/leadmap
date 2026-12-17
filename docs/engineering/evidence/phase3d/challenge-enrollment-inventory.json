@@ -1,0 +1,27 @@
+{
+  "contains_case_identifiers_or_urls": false,
+  "dimension_counts": {},
+  "error_count": 0,
+  "existing_challenge_cases": 4,
+  "missing_challenge_dimensions": [
+    "existing_booking_ordering",
+    "healthy_website",
+    "incomplete_audit",
+    "material_opportunity_candidate",
+    "minor_technical_issue",
+    "missing_provider_url",
+    "service_category_mismatch",
+    "uncertain_identity"
+  ],
+  "new_case_count": 0,
+  "ready_to_freeze_predictions": false,
+  "rights_confirmed_records": 0,
+  "schema_version": 1,
+  "selection_preceded_prediction_for_all": false,
+  "suppression_clear_records": 0,
+  "target_total_range": [
+    15,
+    20
+  ],
+  "total_challenge_cases": 4
+}

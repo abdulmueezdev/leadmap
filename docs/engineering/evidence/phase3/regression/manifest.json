@@ -31,6 +31,7 @@
     "database-schema.txt",
     "exact-command.txt",
     "integration-results.json",
+    "phase3d-review-browser.txt",
     "runner-result.txt",
     "runtime-versions.txt",
     "schema-catalog.txt",
@@ -38,7 +39,8 @@
     "test-inventory.json",
     "test-summary.txt",
     "upgrade-inspection.txt",
-    "verification-summary.txt"
+    "verification-summary.txt",
+    "workflow-validation.txt"
   ],
   "raw_logs_included": false,
   "real_pilot_data_included": false,

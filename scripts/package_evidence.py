@@ -760,6 +760,25 @@ def main() -> int:
         "Only allowlisted scenario statuses, schema counts, network paths and local fixture screenshots are included.",
         "Credentials, auth headers, environment files, user identifiers, raw logs and browser profiles are excluded.",
     ]
+    review_browser = source / "phase3d-review-browser.log"
+    review_browser_text = review_browser.read_text(encoding="utf-8").strip() if review_browser.is_file() else ""
+    review_browser_result = "PASS | offline review evidence, freeze, cohort separation, suppression gate, stale warning, manual labels, edit audit, local persistence, formula-safe export"
+    if review_browser_text == review_browser_result:
+        (output / "phase3d-review-browser.txt").write_text(review_browser_result + "\n", encoding="utf-8")
+        text.append("Phase 3D offline owner-review browser flow: PASS; synthetic fixture only; no real labels.")
+    else:
+        text.append("Phase 3D offline owner-review browser flow: not verified in this run.")
+    workflow_validation = source / "workflow-validation.log"
+    if workflow_validation.is_file():
+        lines = workflow_validation.read_text(encoding="utf-8").splitlines()
+        actionlint_lines = ["PASS | actionlint v1.7.12 archive checksum verified", "PASS | workflow policy checks"]
+        offline_syntax_lines = ["PARTIAL | actionlint unavailable; workflow YAML syntax parsed with Ruby Psych", "PASS | workflow policy checks"]
+        if lines in (actionlint_lines, offline_syntax_lines):
+            (output / "workflow-validation.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            if lines == actionlint_lines:
+                text.append("GitHub Actions config: checksummed actionlint and local CI policy validation passed.")
+            else:
+                text.append("GitHub Actions config: Ruby YAML syntax and local CI policy validation passed; actionlint download was blocked by network DNS.")
     (output / "verification-summary.txt").write_text("\n".join(text) + "\n", encoding="utf-8")
     (output / "secret-audit-summary.txt").write_text(
         safe_audit_summary(source / "secret-audit-worktree.log", source / "secret-audit-history.log"),

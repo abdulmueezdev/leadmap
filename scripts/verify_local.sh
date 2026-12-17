@@ -85,6 +85,10 @@ record_pass() { printf '%s=PASS\n' "$1" >>"$EVIDENCE/verified-steps.txt"; }
 NODE_VERSION="$(node --version 2>/dev/null || printf unavailable)"
 REDIS_VERSION="$($REDIS_BIN/redis-server --version | awk '{print $3}' | sed 's/^v=//')"
 printf 'CHECK | Python 3.11 Node %s PostgreSQL %s Redis %s\n' "$NODE_VERSION" "$($PG_BIN/postgres --version | awk '{print $3}')" "$REDIS_VERSION"
+printf 'RUN | validate GitHub Actions workflow\n'
+"$ROOT/scripts/validate_workflows.sh" >"$EVIDENCE/workflow-validation.log" 2>&1
+cat "$EVIDENCE/workflow-validation.log"
+record_pass workflow_configuration
 printf 'runtime_versions | Python %s | Node %s | PostgreSQL %s | Redis %s\n' \
   "$("$PYTHON_BIN" --version 2>&1 | awk '{print $2}')" \
   "$NODE_VERSION" \
@@ -192,6 +196,9 @@ rg 'dist/assets/index-.*js|built in|Some chunks' "$EVIDENCE/frontend-build.log" 
 printf 'RUN | API Redis worker database and browser integration\n'
 export DATABASE_URL="$LEADMAP_APP_DATABASE_URL" PYTHONPATH="$ROOT/backend"
 PYTHONPYCACHEPREFIX="$RUNTIME/pycache" "$VENV_PYTHON" "$ROOT/backend/tests/integration_e2e.py" | tee "$EVIDENCE/integration-run.log"
+printf 'RUN | offline owner-review browser flow\n'
+node "$ROOT/scripts/phase3d_review_browser_test.mjs" | tee "$EVIDENCE/phase3d-review-browser.log"
+record_pass phase3d_browser_review
 
 printf 'RUN | redacted reachable-history secret audit\n'
 set +e
