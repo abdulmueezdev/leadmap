@@ -47,9 +47,9 @@ The focused secret/metrics test command also passed 7 tests; `git diff --check` 
 
 ## GitHub CI and synchronization
 
-`.github/workflows/ci.yml` adds pinned-action CI with Python 3.11.11, Node 22.23.5, disposable PostgreSQL and Redis, migration/drift checks, backend tests, compile, frontend lint/tests/build, and current-tree secret scan. It uses placeholder-only test credentials and does not require external provider credentials. It has not executed until the development branch is pushed; therefore no successful Actions run is claimed. CI omits the full local multi-process/browser/legacy-upgrade coverage.
+`.github/workflows/ci.yml` adds pinned-action CI with Python 3.11.11, Node 22.23.5, disposable PostgreSQL and Redis, migration/drift checks, backend tests, compile, frontend lint/tests/build, and current-tree secret scan. It uses placeholder-only test credentials and does not require external provider credentials. The final code commit's Actions run [#49939263927](https://github.com/abdulmueezdev/leadmap/actions/runs/49939263927) completed successfully (job `verify`, all verification steps passed). CI omits the full local multi-process/browser/legacy-upgrade coverage.
 
-The first fast-forward push was rejected because the Git credential lacks the `workflow` scope required to create `.github/workflows/ci.yml` (Git exit 1). The branch was not updated by that push. GitHub API write access was then used to create the development branch from the Phase 3B checkpoint and add the exact, locally verified workflow as commit `6000957e7cc8d5a100758da9fcc75694bd4c53cf`. The local Phase 3C tree was replayed on top of that remote commit without changing the remote history; its staged tree SHA matches the previously regression-tested tree `4b2c375159901bced2cce30817700f1dbaed3ef1`. Final local push and Actions run remain pending. No force-push, remote history rewrite, merge to `main`, or deployment occurred.
+The first fast-forward push was rejected because the Git credential lacks the `workflow` scope required to create `.github/workflows/ci.yml` (Git exit 1). The branch was not updated by that push. GitHub API write access was then used to create the development branch from the Phase 3B checkpoint and add the exact, locally verified workflow as commit `6000957e7cc8d5a100758da9fcc75694bd4c53cf`. The local Phase 3C tree was replayed on top of that remote commit without changing remote history; its staged tree SHA matched the previously regression-tested tree. The Phase 3C code commit `e540847b081132056489768121603d97531e629c` was pushed with `git push --set-upstream origin codex/phase3c-research-integrity` (exit 0). GitHub's branch API and fetched remote-tracking ref both matched that local SHA (0 ahead, 0 behind); its Actions run succeeded. This report-only verification update will be committed and pushed separately, then remote equality checked again. No force-push, remote history rewrite, merge to `main`, or deployment occurred.
 
 ## Acceptance gates
 
@@ -70,9 +70,9 @@ The first fast-forward push was rejected because the Git credential lacks the `w
 | C13 — Serial audit safety verified | PASS | Backpressure, serial retries, recovery, stale task and worker redelivery checks passed. |
 | C14 — Provider failures bounded | PASS | Provider/database/Redis outage scenarios and retained-lead behavior passed. |
 | C15 — Historical secret counts reconciled safely | PASS | Deduplicated and sanitized reconciliation produced; incident remediation remains open. |
-| C16 — GitHub CI runs successfully | BLOCKED | Workflow committed locally; push required to trigger branch run. |
+| C16 — GitHub CI runs successfully | PASS | Actions run #49939263927 succeeded for the final code commit. |
 | C17 — Complete local regression passed | PASS | `verify_local.sh` exit 0; 98 backend, 18 frontend, 17 integration/browser. |
-| C18 — Development branch pushed and SHA verified | BLOCKED | Pending commit and network push/API verification. |
+| C18 — Development branch pushed and SHA verified | PASS | Code commit push succeeded; API and fetched tracking ref matched local SHA. Recheck after report-only commit. |
 | C19 — Production credential and live-authentication gates | BLOCKED | Owner-controlled remediation and live checks are unconfirmed. |
 | C20 — Independent commercial validation | BLOCKED | No independent labels or new cohort; commercial sensitivity unproven. |
 
