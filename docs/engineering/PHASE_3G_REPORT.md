@@ -11,11 +11,17 @@ Phase 3G Overture query ran and no real business record was persisted.
 - Development branch: `codex/phase3g-regional-discovery`
 - Required starting commit: `60c6e53bf12b8c0fea07463b90f4e28a107c8c78`
 - The local branch is based on the required checkpoint.
-- At verification time GitHub had `codex/phase3f-provider-recovery` at the
-  checkpoint and no Phase 3G branch. The local `git fetch` failed because the
-  environment could not resolve `github.com`; branch push, final remote SHA,
-  and GitHub CI are recorded in the final handoff.
-- No history rewrite, force-push, merge to `main`, or deployment was performed.
+- Before implementation GitHub had `codex/phase3f-provider-recovery` at the
+  checkpoint and no Phase 3G branch. The initial fetch encountered a transient
+  DNS failure; a subsequent fetch and the final push succeeded.
+- `git push origin codex/phase3g-regional-discovery` exited 0 without force.
+  The local and remote refs matched at `9c22a5735d7b0fad408e99b11c394aa08b6a8225`.
+- GitHub Actions run [50165892101](https://github.com/abdulmueezdev/leadmap/actions/runs/50165892101)
+  completed successfully on that implementation and evidence commit. The
+  report-only synchronization update that follows has its own CI run; see the
+  final handoff for the current branch head and check.
+- No history rewrite, force-push, merge to `main`, or manual deployment command
+  was issued. The connected Vercel status check reported success after the push.
 
 ## What changed
 
@@ -139,8 +145,8 @@ run.
 | G11 real-record persistence and restart | BLOCKED | Zero real records persisted. Synthetic index recovery after a new DB session passed. |
 | G12 isolation and security safeguards | PASS | Forced RLS, scoped roles, suppression, cancellation, checksums, and worker cleanup regressions pass. |
 | G13 complete local regression | PASS | Verifier exit 0; 136 backend, 18 frontend, 18 integration, browser and review flows passed. |
-| G14 GitHub CI on final SHA | BLOCKED | No Phase 3G branch exists remotely yet; push/CI verification follows the final scan attempt. |
-| G15 local/remote SHAs match | BLOCKED | Branch has not been pushed; local GitHub DNS resolution failed at fetch. |
+| G14 GitHub CI | PASS | GitHub Actions run 50165892101 completed successfully on `9c22a57`; a report-only follow-up is checked separately. |
+| G15 local/remote SHAs match | PASS | The pushed implementation and evidence commit matched exactly at `9c22a5735d7b0fad408e99b11c394aa08b6a8225`; the final handoff verifies the report-only follow-up head. |
 | G16 commercial study approval/enrollment | BLOCKED | Service, representative frame, and real enrollment are not approved. |
 | G17 independent adjudication | BLOCKED | No independent reviewer or real labels. |
 | G18 credential-incident resolution | BLOCKED | Historical scanner reports 1,197 redacted findings. |
