@@ -1,0 +1,2 @@
+PASS | browser suppression is available without outreach and remains visible after reload
+Test mode: synthetic local fixture only; this is not live-business evidence.

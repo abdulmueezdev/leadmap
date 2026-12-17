@@ -36,6 +36,7 @@
     "runtime-versions.txt",
     "schema-catalog.txt",
     "secret-audit-summary.txt",
+    "suppression-browser.txt",
     "test-inventory.json",
     "test-summary.txt",
     "upgrade-inspection.txt",
