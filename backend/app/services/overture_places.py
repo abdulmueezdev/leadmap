@@ -156,6 +156,21 @@ def _first(values: Any) -> str | None:
     return next((str(value).strip() for value in values if isinstance(value, str) and value.strip()), None)
 
 
+def _field_sources(sources: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
+    """Resolve Overture JSON-Pointer provenance for a contact field."""
+    pointer = "/websites" if field == "website" else "/phones"
+    direct = [
+        source for source in sources
+        if isinstance(source.get("property"), str)
+        and (source["property"] == pointer or source["property"].startswith(pointer + "/"))
+    ]
+    if direct:
+        return direct
+    # Overture defines the empty JSON Pointer as feature-wide provenance, except
+    # where a more specific field record exists.
+    return [source for source in sources if source.get("property") == ""]
+
+
 def _valid_public_url(value: str | None) -> str | None:
     if not value:
         return None
@@ -191,9 +206,19 @@ def normalize_feature(row: dict[str, Any], release: str) -> dict[str, Any]:
     secondary = list(dict.fromkeys(
         [value for value in secondary + hierarchy if isinstance(value, str) and value and value != primary]
     ))
-    website = _valid_public_url(_first(row.get("websites")))
-    phone = _first(row.get("phones"))
-    socials = [_valid_public_url(url) for url in row.get("socials", []) if isinstance(url, str)] if isinstance(row.get("socials"), list) else []
+    website_sources = _field_sources(sources, "website")
+    phone_sources = _field_sources(sources, "phone")
+    websites = row.get("websites") if isinstance(row.get("websites"), (list, tuple)) else []
+    website_candidates = list(dict.fromkeys(
+        url for url in (_valid_public_url(value) for value in websites if isinstance(value, str)) if url
+    )) if website_sources else []
+    phones = row.get("phones") if isinstance(row.get("phones"), (list, tuple)) else []
+    phone_candidates = list(dict.fromkeys(
+        value.strip() for value in phones
+        if isinstance(value, str) and 3 <= len(value.strip()) <= 80
+    )) if phone_sources else []
+    website = website_candidates[0] if website_candidates else None
+    phone = phone_candidates[0] if phone_candidates else None
     address = row.get("address") if isinstance(row.get("address"), dict) else {}
     latitude, longitude = row.get("latitude"), row.get("longitude")
     if latitude is not None and (not isinstance(latitude, (int, float)) or not -90 <= float(latitude) <= 90):
@@ -231,8 +256,13 @@ def normalize_feature(row: dict[str, Any], release: str) -> dict[str, Any]:
             "release": release,
             "sources": sources,
             "source_datasets": policy["source_datasets"],
-            "collection_method": "DuckDB remote GeoParquet query; Places theme only",
-            "social_urls": socials,
+            "collection_method": "DuckDB Overture Places GeoParquet; Places theme only",
+            "field_provenance": {
+                "website": website_sources,
+                "phone": phone_sources,
+            },
+            "provider_websites": website_candidates,
+            "provider_phones": phone_candidates,
             "field_states": {
                 "name": "provider_supplied",
                 "address": "provider_supplied" if address.get("freeform") else "unknown",

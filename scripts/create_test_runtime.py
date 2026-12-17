@@ -89,11 +89,12 @@ pgpass.write_text(
 pgpass.chmod(0o600)
 
 (root / "roles.sql").write_text(
+    "CREATE ROLE leadmap_regional_index_ingestor NOLOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOINHERIT NOBYPASSRLS;\n"
     "CREATE ROLE leadmap_migrator LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOINHERIT NOBYPASSRLS PASSWORD '"
     + migrator_password
     + "';\nCREATE ROLE leadmap_app LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOINHERIT NOBYPASSRLS PASSWORD '"
     + app_password
-    + "';\n",
+    + "';\nGRANT leadmap_regional_index_ingestor TO leadmap_app WITH INHERIT TRUE;\n",
     encoding="utf-8",
 )
 (root / "roles.sql").chmod(0o600)

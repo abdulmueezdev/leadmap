@@ -15,6 +15,21 @@ const ERROR_MESSAGES = {
   opportunity_limit_exceeded: 'Opportunity discovery supports up to 20 candidates. Choose 10 or 20 before starting.',
   provider_source_not_approved: 'The result contained a source dataset that is not approved for this workflow.',
   provider_provenance_missing: 'The provider result did not include source provenance and was rejected.',
+  regional_index_disabled: 'Local regional discovery is disabled by the server configuration.',
+  regional_index_missing: 'The Lahore index is missing. Complete local storage and source rights preflight before a manual refresh.',
+  regional_index_expired: 'The Lahore pilot index has expired and must be removed before any new pilot is approved.',
+  regional_index_shutdown: 'The Lahore pilot has been shut down and cannot be restarted under this approval.',
+  regional_index_invalid: 'The Lahore index failed an integrity check and is unavailable.',
+  regional_index_unsupported_location: 'The local pilot supports Lahore only.',
+  regional_index_authorization_blocked: 'The owner authorization does not permit real ingestion yet.',
+  regional_index_authorization_missing: 'The private owner authorization record is missing.',
+  regional_index_authorization_invalid: 'The private owner authorization record could not be verified.',
+  regional_index_authorization_permissions_invalid: 'The private owner authorization file permissions are too broad.',
+  regional_index_host_encryption_unverified: 'Host disk encryption could not be verified. Real ingestion is blocked.',
+  regional_index_host_encryption_disabled: 'Host disk encryption is off. Real ingestion is blocked.',
+  regional_index_processing_failed: 'The bounded local index query stopped before completion. No incomplete result was returned.',
+  regional_index_provider_unavailable: 'The pinned source could not be read. The active index was left unchanged.',
+  regional_index_spill_detected: 'The local index query used disk spill and was rejected.',
   worker_queue_unavailable: 'The scan could not be queued because the worker service is unavailable.',
   worker_failed: 'The scan worker stopped unexpectedly. The failure was recorded.',
 };
@@ -63,7 +78,10 @@ export default function DiscoverPage() {
   const opportunityQuery = useOpportunityResults(scanId, scan?.status === 'completed' && Boolean(scan?.opportunity_intent));
   const categories = options?.categories || [];
   const locations = options?.locations || [];
-  const selectedLocation = locations.find((item) => item.id === locationId);
+  const availableLocations = provider === 'overture_places' && !options?.fixture_enabled
+    ? locations.filter((item) => item.id === 'lahore_pk')
+    : locations;
+  const selectedLocation = availableLocations.find((item) => item.id === locationId);
   const resultLimitOptions = [10, 20, 40, options?.maximum_results || 60]
     .filter((value, index, all) => all.indexOf(value) === index && value <= (options?.maximum_results || 60));
   const opportunityLimitValid = !opportunityMode || Number(maxResults) <= 20;
@@ -82,6 +100,8 @@ export default function DiscoverPage() {
   const foundProgress = scan?.status === 'completed' ? 100 : Math.min(100, total / maximum * 100);
   const enrichProgress = scan?.status === 'scoring' || scan?.status === 'completed' ? 100 : total ? Math.min(100, (scan?.enriched_count || 0) / total * 100) : 0;
   const scoreProgress = scan?.status === 'completed' ? 100 : total ? Math.min(100, (scan?.scored_count || 0) / total * 100) : 0;
+  const regionalIndexRun = scan?.provider_metadata?.discovery_source === 'local_regional_index';
+  const regionalIndex = options?.regional_index;
 
   const handleStart = async (useMockData = false) => {
     if ((!category && !(opportunityMode && targetCategories.length)) || !selectedLocation ||
@@ -121,6 +141,10 @@ export default function DiscoverPage() {
     {!scanId && <>
       <section style={{ display: 'grid', gap: '20px', background: 'var(--white)', border: 'var(--border)', padding: '24px' }}>
         {optionsQuery.isError && <p role="alert" style={{ color: 'var(--red)' }}>Discovery options could not be loaded. Retry the page.</p>}
+        {regionalIndex && regionalIndex.status !== 'ready' && <aside role="status" style={{ border: 'var(--border)', padding: '12px', background: 'var(--gray-light)' }}>
+          <strong>Local Overture index unavailable: {regionalIndex.status.replaceAll('_', ' ')}.</strong>
+          <p style={{ margin: '6px 0 0' }}>Lahore discovery stays disabled until the local host storage, owner authorization, and pinned index checks pass. No remote search fallback is used.</p>
+        </aside>}
         <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}><input type="checkbox" checked={opportunityMode} onChange={(event) => setOpportunityMode(event.target.checked)} /> Find research candidates for a service I offer</label>
         {opportunityMode && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
           <Field label="SERVICE YOU OFFER"><select aria-label="Service you offer" value={service} onChange={(event) => setService(event.target.value)} style={fieldStyle}><option value="">Select a service…</option>{(options?.services || []).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></Field>
@@ -150,7 +174,7 @@ export default function DiscoverPage() {
           <Field label="SUPPORTED LOCATION" icon={MapPin} note={selectedLocation?.accuracy_note}>
             <select aria-label="Supported location" value={locationId} onChange={(event) => setLocationId(event.target.value)} style={fieldStyle}>
               <option value="">Select city and country…</option>
-              {locations.map((item) => <option value={item.id} key={item.id}>{item.city}, {item.region}, {item.country}</option>)}
+              {availableLocations.map((item) => <option value={item.id} key={item.id}>{item.city}, {item.region}, {item.country}</option>)}
             </select>
           </Field>
         </div>
@@ -180,9 +204,11 @@ export default function DiscoverPage() {
       {status === 'cancelled' && <div><h2>SCAN CANCELLED</h2><p>{total} businesses were persisted before cancellation.</p></div>}
       {!['failed', 'cancelled'].includes(status) && <>
         <ProgressBar label="1 · BUSINESSES FOUND" value={foundProgress} />
-        <ProgressBar label="2 · WEBSITES INSPECTED" value={enrichProgress} />
+        {regionalIndexRun
+          ? <p style={{ margin: 0, textAlign: 'center' }}>Website checks were not run. Provider URLs remain unverified candidates.</p>
+          : <ProgressBar label="2 · WEBSITES INSPECTED" value={enrichProgress} />}
         <ProgressBar label="3 · SCORING" value={scoreProgress} />
-        <p style={{ textAlign: 'center', margin: 0 }}>{total} discovered · {scan?.enriched_count || 0} inspected · {scan?.scored_count || 0} scored</p>
+        <p style={{ textAlign: 'center', margin: 0 }}>{total} discovered · {regionalIndexRun ? 'website checks not run' : `${scan?.enriched_count || 0} inspected`} · {scan?.scored_count || 0} scored</p>
         {scan?.error_code && <p role="status" style={{ textAlign: 'center' }}>{ERROR_MESSAGES[scan.error_code] || scan.error_code}. Partial results remain available.</p>}
         {scan?.provider_metadata && <small style={{ color: 'var(--gray-mid)', textAlign: 'center' }}>Release {scan.provider_metadata.release} · {scan.provider_metadata.query_seconds}s · {scan.provider_metadata.duplicates_removed} duplicates removed</small>}
         {scan?.status === 'completed' && <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>

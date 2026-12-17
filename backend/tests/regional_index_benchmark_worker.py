@@ -1,0 +1,53 @@
+"""Aggregate-only synthetic local-index process benchmark worker."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import statistics
+import sys
+import time
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from app.services.regional_discovery import search_many
+
+
+async def run(user_id: UUID, count: int) -> dict[str, object]:
+    engine = create_async_engine(os.environ["DATABASE_URL"], pool_size=1, max_overflow=0)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    elapsed: list[float] = []
+    try:
+        for _ in range(count):
+            async with sessions() as db:
+                db.info["rls_user_id"] = str(user_id)
+                started = time.perf_counter()
+                rows, metadata = await search_many(
+                    db,
+                    user_id,
+                    ["dentists"],
+                    "lahore_pk",
+                    20,
+                    storage_checker=lambda: (True, "synthetic"),
+                    authorization_checker=lambda: (True, "synthetic"),
+                )
+                elapsed.append(time.perf_counter() - started)
+                if (len(rows) != 20 or metadata.get("tenant_suppressed_exclusions") != 2
+                        or metadata.get("genuine_exhaustion") is not False):
+                    raise RuntimeError("synthetic_benchmark_assertion_failed")
+    finally:
+        await engine.dispose()
+    return {
+        "runs": count,
+        "returned_per_run": 20,
+        "suppressed_per_run": 2,
+        "median_index_seconds": round(statistics.median(elapsed), 5),
+        "max_index_seconds": round(max(elapsed), 5),
+    }
+
+
+if __name__ == "__main__":
+    result = asyncio.run(run(UUID(os.environ["LEADMAP_TEST_USER_A_ID"]), int(sys.argv[1])))
+    print(json.dumps(result, sort_keys=True))

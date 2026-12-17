@@ -66,6 +66,13 @@ async function stopPreview() {
 }
 
 async function selectLocation(page) {
+  await page.waitForFunction(() => {
+    const category = document.querySelector('select[aria-label="Business category"]');
+    const location = document.querySelector('select[aria-label="Supported location"]');
+    return category?.querySelector('option[value="dentists"]')
+      && location?.querySelector('option[value="manchester_gb"]')
+      && [...document.querySelectorAll('button')].some((item) => item.textContent.includes('RUN LOCAL FIXTURE'));
+  }, { timeout: 10000 });
   await page.select('select[aria-label="Business category"]', 'dentists');
   await page.select('select[aria-label="Supported location"]', 'manchester_gb');
 }
@@ -159,6 +166,7 @@ try {
 
   await page.click('a[href="/discover"]');
   await waitForText(page, 'BUSINESS DISCOVERY');
+  stage = 'discover_fixture_options';
   await selectLocation(page);
   const googleDisabled = await page.$eval(
     'select[aria-label="Data source"] option[value="google_places"]',

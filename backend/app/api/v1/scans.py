@@ -15,7 +15,7 @@ from sqlalchemy.orm import selectinload
 from app.core.auth import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
-from app.models.all_models import (AuditLog, LeadScore, Place, QualificationProfile,
+from app.models.all_models import (AuditLog, LeadScore, Place, QualificationProfile, RegionalIndexControl,
                                    RuleSet, SearchSession, WebsiteAudit, WebsiteInvestigation,
                                    search_session_places)
 from app.tasks.scan_task import enqueue_scan
@@ -24,6 +24,7 @@ from app.services.overture_places import CATEGORY_LABELS, CATEGORY_MAP
 from app.services.data_policy import can_analyze
 from app.services.qualification import CHANNELS, SERVICES
 from app.services.discovery_locations import public_location_catalog
+from app.services.regional_discovery import regional_index_status
 
 logger = structlog.get_logger("api.scans")
 router = APIRouter()
@@ -158,6 +159,7 @@ async def create_scan(
         raise HTTPException(status_code=422, detail="Unsupported discovery provider")
     opportunity_profile = None
     opportunity_intent = None
+    regional_pilot_id = None
     if request.opportunity:
         if request.provider != "overture_places" and not request.mock_data_mode:
             raise HTTPException(status_code=422, detail="Opportunity discovery requires Overture Places or an explicitly enabled local fixture")
@@ -169,15 +171,36 @@ async def create_scan(
         request.category = request.opportunity.categories[0]
         if request.max_results < 1:
             raise HTTPException(status_code=422, detail="Choose at least one candidate")
-    if request.provider == "overture_places":
-        if not settings.OVERTURE_ENABLED:
-            raise HTTPException(status_code=503, detail="Overture Places discovery is disabled")
+    if request.provider == "overture_places" and not request.mock_data_mode:
+        if not settings.OVERTURE_ENABLED or not settings.REGIONAL_INDEX_ENABLED:
+            raise HTTPException(status_code=503, detail={
+                "code": "regional_index_disabled",
+                "message": "Local regional discovery is disabled by server configuration.",
+            })
         if request.category not in CATEGORY_MAP:
             raise HTTPException(status_code=422, detail="Choose a supported Overture Places category")
         try:
             location = get_location(request.location_id or "")
         except ValueError as exc:
             raise HTTPException(status_code=422, detail="Choose a supported city and country") from exc
+        if location.id != "lahore_pk":
+            raise HTTPException(status_code=422, detail={
+                "code": "regional_index_unsupported_location",
+                "message": "The local pilot index supports Lahore only. Remote queries are not used for normal discovery.",
+            })
+        index_status = await regional_index_status(db, location.id)
+        if not index_status["enabled"]:
+            raise HTTPException(status_code=503, detail={
+                "code": f"regional_index_{index_status['status']}",
+                "message": "The Lahore index is unavailable. Check the local index status and complete its manual refresh prerequisites.",
+            })
+        control = await db.get(RegionalIndexControl, location.id)
+        if not control or not control.current_revision_id:
+            raise HTTPException(status_code=503, detail={
+                "code": "regional_index_missing",
+                "message": "No validated Lahore index is active. Run the manual refresh after source-rights and storage checks pass.",
+            })
+        regional_pilot_id = control.pilot_id
         request.city = location.city
     if request.opportunity:
         location = get_location(request.location_id or "")
@@ -192,7 +215,8 @@ async def create_scan(
             "min_evidence": 70, "excluded_categories": [], "excluded_businesses": [],
             "require_complete_audit": False, "weights": {"opportunity":65,"contactability":15,"fit":20},
         }
-        opportunity_profile = QualificationProfile(user_id=user_id, name=config["name"], config=config)
+        opportunity_profile = QualificationProfile(user_id=user_id, name=config["name"], config=config,
+                                                  regional_pilot_id=regional_pilot_id)
         db.add(opportunity_profile)
         await db.flush()
         opportunity_intent = {
@@ -262,12 +286,14 @@ async def create_scan(
         location_id=request.location_id,
         opportunity_intent=opportunity_intent,
         opportunity_profile_id=opportunity_profile.id if opportunity_profile else None,
+        regional_pilot_id=regional_pilot_id,
         rule_set_id=rule_set.id if rule_set else None,
         rule_snapshot=rule_snapshot,
         status="pending",
     )
     db.add(session)
-    db.add(AuditLog(user_id=user_id, action="scan_started", details={"query": request.query, "city": request.city}))
+    db.add(AuditLog(user_id=user_id, action="scan_started", details={"query": request.query, "city": request.city},
+                    regional_pilot_id=regional_pilot_id))
     await db.commit()
     await db.refresh(session)
 
