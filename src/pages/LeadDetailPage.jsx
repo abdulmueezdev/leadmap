@@ -213,7 +213,7 @@ const LeadDetailPage = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontFamily: 'var(--font-body)', fontSize: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Phone</span><span style={{ fontFamily: 'var(--font-mono, monospace)' }}>{data.phone || 'Not provided'}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Email</span><span style={{ color: !data.email ? 'var(--gray-mid)' : 'inherit' }}>{data.email || 'Not observed in inspected website links'}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Website</span><span style={{ color: !data.website ? 'var(--gray-mid)' : 'inherit' }}>{data.website || (data.website_status === 'absent' ? 'Verified absent within inspection scope' : 'Not provided; status unknown')}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Website</span><span style={{ color: !data.website ? 'var(--gray-mid)' : 'inherit' }}>{data.website || (data.website_status === 'absent' ? 'Provider reports no website; absence not independently confirmed' : 'Not provided; status unknown')}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Address</span><span style={{ textAlign: 'right' }}>{data.address || 'Not provided'}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Rating / reviews</span><span>{data.rating == null ? 'Not provided' : `${data.rating} / ${data.reviewCount == null ? 'review count not provided' : `${data.reviewCount} reviews`}`}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Provider</span><span>{data.source_provider || 'Unknown'}</span></div>
@@ -242,7 +242,7 @@ const LeadDetailPage = () => {
               </div>
             ) : data.website_status === 'absent' ? (
               <div style={{ display: 'inline-block', padding: '4px 8px', backgroundColor: 'var(--gray-light)', fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--gray-dark)' }}>
-                [No website verified]
+                [Provider reports no website]
               </div>
             ) : (
               <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>

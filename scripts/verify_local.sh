@@ -129,7 +129,7 @@ printf 'RUN | fresh PostgreSQL migrations\n'
 (cd "$ROOT/backend" && DATABASE_URL="$MIGRATOR_URL" "$VENV_PYTHON" -m alembic -c alembic.ini upgrade head) >"$EVIDENCE/migration-fresh.log" 2>&1
 (cd "$ROOT/backend" && DATABASE_URL="$MIGRATOR_URL" "$VENV_PYTHON" -m alembic -c alembic.ini check) >"$EVIDENCE/alembic-check-fresh.log" 2>&1
 apply_grants leadmap_e2e
-printf 'PASS | fresh migration head=8b73e0a4c1d9 drift=none\n'
+printf 'PASS | fresh migration head=c3a7f1d8b204 drift=none\n'
 
 record_pass fresh_migrations
 if [[ "$MODE" == provider || "$MODE" == pinned || "$MODE" == commercial_serial ]]; then
@@ -153,8 +153,8 @@ printf 'RUN | previous-revision upgrade\n'
 apply_grants leadmap_upgrade
 UPGRADE_INSPECTION="$("$PG_BIN/psql" "host=$RUNTIME/pgsocket port=$PGPORT dbname=leadmap_upgrade user=postgres" -Atc "SELECT (SELECT version_num FROM alembic_version)||'|'||(SELECT status FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT places_fetched FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT max_results FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT mock_data_mode FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT count(*) FROM users)||'|'||(SELECT count(*) FROM places)||'|'||(SELECT count(*) FROM lead_scores)||'|'||(SELECT website_status FROM places WHERE id='10000000-0000-4000-8000-000000000005');")"
 printf '%s\n' "$UPGRADE_INSPECTION" >"$EVIDENCE/upgrade-inspection.txt"
-[[ "$UPGRADE_INSPECTION" == "8b73e0a4c1d9|gathering|1|20|false|1|1|1|unknown" ]] || die "Synthetic records did not survive the full schema upgrade."
-printf 'PASS | upgrade base=8cf9868b468c head=8b73e0a4c1d9 legacy_rows=preserved\n'
+[[ "$UPGRADE_INSPECTION" == "c3a7f1d8b204|gathering|1|20|false|1|1|1|unknown" ]] || die "Synthetic records did not survive the full schema upgrade."
+printf 'PASS | upgrade base=8cf9868b468c head=c3a7f1d8b204 legacy_rows=preserved\n'
 
 record_pass upgrade_migrations
 printf 'RUN | duplicate legacy guard\n'

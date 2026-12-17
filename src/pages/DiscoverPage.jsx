@@ -12,6 +12,7 @@ const ERROR_MESSAGES = {
   provider_timeout: 'The provider query exceeded its time limit. Retry with the same bounded location.',
   provider_query_interrupted: 'The provider query was interrupted.',
   provider_unavailable: 'Overture could not be reached. Retry when the public data service is available.',
+  opportunity_limit_exceeded: 'Opportunity discovery supports up to 20 candidates. Choose 10 or 20 before starting.',
   provider_source_not_approved: 'The result contained a source dataset that is not approved for this workflow.',
   provider_provenance_missing: 'The provider result did not include source provenance and was rejected.',
   worker_queue_unavailable: 'The scan could not be queued because the worker service is unavailable.',
@@ -63,6 +64,9 @@ export default function DiscoverPage() {
   const categories = options?.categories || [];
   const locations = options?.locations || [];
   const selectedLocation = locations.find((item) => item.id === locationId);
+  const resultLimitOptions = [10, 20, 40, options?.maximum_results || 60]
+    .filter((value, index, all) => all.indexOf(value) === index && value <= (options?.maximum_results || 60));
+  const opportunityLimitValid = !opportunityMode || Number(maxResults) <= 20;
 
   useEffect(() => {
     setScanId(searchParams.get('scan_id'));
@@ -80,7 +84,8 @@ export default function DiscoverPage() {
   const scoreProgress = scan?.status === 'completed' ? 100 : total ? Math.min(100, (scan?.scored_count || 0) / total * 100) : 0;
 
   const handleStart = async (useMockData = false) => {
-    if ((!category && !(opportunityMode && targetCategories.length)) || !selectedLocation || (opportunityMode && !service)) return;
+    if ((!category && !(opportunityMode && targetCategories.length)) || !selectedLocation ||
+        (opportunityMode && (!service || !opportunityLimitValid))) return;
     setScanId(null);
     startScan.reset();
     try {
@@ -120,8 +125,8 @@ export default function DiscoverPage() {
         {opportunityMode && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
           <Field label="SERVICE YOU OFFER"><select aria-label="Service you offer" value={service} onChange={(event) => setService(event.target.value)} style={fieldStyle}><option value="">Select a service…</option>{(options?.services || []).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></Field>
           <Field label="TARGET CATEGORIES (UP TO 3)"><select aria-label="Add target category" value="" onChange={(event) => { const value = event.target.value; if (value && targetCategories.length < 3 && !targetCategories.includes(value)) setTargetCategories([...targetCategories, value]); }} style={fieldStyle}><option value="">Add a category…</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select><small>{targetCategories.map((id) => categories.find((item) => item.id === id)?.label || id).join(', ') || 'Select at least one category'}</small><button type="button" onClick={() => setTargetCategories([])}>Clear categories</button></Field>
-          <Field label="OPPORTUNITY INDICATORS"><div style={{ display: 'grid', gap: 5 }}>{(options?.opportunity_indicators || []).map((item) => <label key={item.id}><input type="checkbox" checked={indicators.includes(item.id)} onChange={(event) => setIndicators(event.target.checked ? [...indicators, item.id] : indicators.filter((value) => value !== item.id))} /> {item.label}</label>)}</div></Field>
-          <Field label="PREFERRED CONTACT CHANNELS"><div style={{ display: 'grid', gap: 5 }}>{(options?.contact_channels || []).map((item) => <label key={item.id}><input type="checkbox" checked={channels.includes(item.id)} onChange={(event) => setChannels(event.target.checked ? [...channels, item.id] : channels.filter((value) => value !== item.id))} /> {item.label}</label>)}</div></Field>
+          <Field label="RESEARCH INDICATORS"><div style={{ display: 'grid', gap: 5 }}>{(options?.opportunity_indicators || []).map((item) => <label key={item.id}><input type="checkbox" checked={indicators.includes(item.id)} onChange={(event) => setIndicators(event.target.checked ? [...indicators, item.id] : indicators.filter((value) => value !== item.id))} /> {item.label}</label>)}<small>Saved as research hints only. They do not filter providers or determine qualification.</small></div></Field>
+          <Field label="CONTACT CHANNEL PRIORITY PREFERENCE"><div style={{ display: 'grid', gap: 5 }}>{(options?.contact_channels || []).map((item) => <label key={item.id}><input type="checkbox" checked={channels.includes(item.id)} onChange={(event) => setChannels(event.target.checked ? [...channels, item.id] : channels.filter((value) => value !== item.id))} /> {item.label}</label>)}<small>Does not filter results or establish outreach consent; it affects preference only when a channel is observed.</small></div></Field>
         </div>}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
           <Field label="DATA SOURCE">
@@ -132,8 +137,9 @@ export default function DiscoverPage() {
           </Field>
           <Field label="MAXIMUM RESULTS">
             <select aria-label="Maximum results" value={maxResults} onChange={(event) => setMaxResults(Number(event.target.value))} style={fieldStyle}>
-              {[10, 20, 40, options?.maximum_results || 60].filter((value, index, all) => all.indexOf(value) === index && value <= (options?.maximum_results || 60)).map((value) => <option key={value} value={value}>{value}</option>)}
+              {resultLimitOptions.map((value) => <option key={value} value={value} disabled={opportunityMode && value > 20}>{value}{opportunityMode && value > 20 ? ' — unavailable for service research' : ''}</option>)}
             </select>
+            {opportunityMode && <small>Service research accepts 10 or 20 candidates. If a larger limit was previously selected, change it before starting.</small>}
           </Field>
           <Field label="BUSINESS CATEGORY" icon={Search}>
             <select aria-label="Business category" value={category} onChange={(event) => setCategory(event.target.value)} style={fieldStyle}>
@@ -150,10 +156,10 @@ export default function DiscoverPage() {
         </div>
         {options && <p style={{ margin: 0, color: 'var(--gray-mid)', fontSize: '12px' }}>Pinned release: {options.release}. Overture confidence is source confidence, not sales-opportunity confidence.</p>}
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-          <Button variant="primary" onClick={() => handleStart(false)} disabled={(!category && !(opportunityMode && targetCategories.length)) || !locationId || (opportunityMode && !service) || !options?.providers?.find((item) => item.id === provider)?.enabled || startScan.isPending} style={{ flex: 1, minWidth: '220px', height: '52px' }}>
+          <Button variant="primary" onClick={() => handleStart(false)} disabled={(!category && !(opportunityMode && targetCategories.length)) || !locationId || (opportunityMode && (!service || !opportunityLimitValid)) || !options?.providers?.find((item) => item.id === provider)?.enabled || startScan.isPending} style={{ flex: 1, minWidth: '220px', height: '52px' }}>
             {startScan.isPending ? 'STARTING SCAN…' : 'START OVERTURE SCAN →'}
           </Button>
-          {options?.fixture_enabled && <Button variant="outline" onClick={() => handleStart(true)} disabled={(!category && !(opportunityMode && targetCategories.length)) || !locationId || (opportunityMode && !service) || startScan.isPending} style={{ height: '52px' }}>RUN LOCAL FIXTURE</Button>}
+          {options?.fixture_enabled && <Button variant="outline" onClick={() => handleStart(true)} disabled={(!category && !(opportunityMode && targetCategories.length)) || !locationId || (opportunityMode && (!service || !opportunityLimitValid)) || startScan.isPending} style={{ height: '52px' }}>RUN LOCAL FIXTURE</Button>}
         </div>
       </section>
       <CSVImportPanel />

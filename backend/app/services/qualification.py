@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.services.website_intelligence.recommendations import SERVICES
 
-MODEL_VERSION = "qualification-v1"
+MODEL_VERSION = "qualification-v2"
 AUDIT_FRESH_DAYS = 30
 CONTACT_FRESH_DAYS = 90
 CHANNELS = ("business_phone", "business_email", "contact_page", "inquiry_form",
@@ -130,10 +130,7 @@ def evaluate(profile: ProfileInput, lead, audit, findings, recommendations, chan
     contact_reason = ("Published inquiry channels are untested and do not establish marketing consent."
                       if channel_types else "No fresh, permitted inquiry channel has been established.")
 
-    manual_absence = lead.get("website_investigation") or {}
-    confirmed_absence_id = (str(manual_absence.get("id")) if manual_absence.get("status") == "absence_confirmed"
-                            and lead.get("website_status") == "absent" else None)
-    scoped_findings = [row for row in findings if corroborated or row.get("code") == "website.business_absence_confirmed"]
+    scoped_findings = [row for row in findings if corroborated]
     by_code = {}
     for row in scoped_findings:
         by_code.setdefault(row["code"], []).append(row)
@@ -147,18 +144,21 @@ def evaluate(profile: ProfileInput, lead, audit, findings, recommendations, chan
 
     def service_result(service):
         status, strength, confidence, refs = "research_needed", None, None, []
+        evidence_class = "insufficient_evidence"
         reason = "Current evidence is insufficient for this service."
         next_step = "Check the applicable customer journey and source evidence."
         advice = recommendations.get(service) if corroborated else None
         human = reviews.get(service) if corroborated else None
         if blocked:
             status, reason = fit_status, fit_reason
-        elif service == "new_website_development" and confirmed_absence_id:
-            status, strength, confidence, refs = "promising", 65, 80, [confirmed_absence_id]
-            reason = "The business explicitly confirmed it has no website during a recorded verification. This supports discussing a website, not assuming purchase intent."
-            next_step = "Ask whether a website is useful for the business and what outcomes it needs."
         elif not corroborated:
-            reason = "A fresh, corroborated website audit is required for this automated assessment."
+            if (lead.get("website_investigation") or {}).get("status") in {
+                "user_attested_absence", "user_attested_corroboration", "contradicted"
+            }:
+                reason = "User-attested website evidence is available but has not been independently reviewed; this remains a research candidate."
+                next_step = "Independently review the cited source or verify the current official website before assessing this service."
+            else:
+                reason = "A fresh, independently corroborated website audit is required for this automated assessment."
         else:
             existing_code = {
                 "booking_system_integration":"capability.booking_link.detected",
@@ -168,6 +168,7 @@ def evaluate(profile: ProfileInput, lead, audit, findings, recommendations, chan
             existing = observed(existing_code) if existing_code else None
             if existing:
                 status, strength, confidence, refs = "low_opportunity", 15, 75, [existing]
+                evidence_class = "existing_capability_observed"
                 reason = "The inspected pages already expose the relevant capability."
             else:
                 trigger = None
@@ -179,6 +180,7 @@ def evaluate(profile: ProfileInput, lead, audit, findings, recommendations, chan
                                        value=("tls_used", False))
                 if trigger:
                     status, strength, confidence, refs = "qualified", 75, 90, [trigger]
+                    evidence_class = "automated_service_relevant_observation"
                     reason = ("The inspected homepage head lacks a document title." if service == "technical_seo"
                               else "The published candidate URL served the homepage over HTTP.")
                     next_step = "Verify the intended fix with the business before proposing work."
@@ -189,6 +191,8 @@ def evaluate(profile: ProfileInput, lead, audit, findings, recommendations, chan
                     refs = sorted(set(advice["refs"]) & known_ids)
                     if refs:
                         status = "promising" if advice["classification"] == "requires_verification" else "research_needed"
+                        evidence_class = ("plausible_investigation_candidate" if status == "promising"
+                                          else "minor_technical_improvement")
                         strength, confidence = (45, 55) if status == "promising" else (25, 65)
                         reason = advice["rationale"]
                 elif service == "technical_seo" and audit["status"] == "completed":
@@ -196,6 +200,7 @@ def evaluate(profile: ProfileInput, lead, audit, findings, recommendations, chan
                     description = observed("seo.meta_description.present", homepage=True)
                     if title and description:
                         status, strength, confidence, refs = "low_opportunity", 15, 75, [title, description]
+                        evidence_class = "healthy_within_inspected_scope"
                         reason = "The homepage has both a title and a description in the inspected scope."
 
                 if human and human["state"] == "dismissed":
@@ -206,6 +211,7 @@ def evaluate(profile: ProfileInput, lead, audit, findings, recommendations, chan
                       and service in {"booking_system_integration","online_ordering","contact_inquiry_improvements"}
                       and human.get("observation") and refs):
                     status, strength, confidence = "qualified", 70, 80
+                    evidence_class = "user_attested_opportunity"
                     reason = "Owner supplied a supporting observation for the evidence-linked proposal."
 
                 if status == "qualified" and (
@@ -221,6 +227,8 @@ def evaluate(profile: ProfileInput, lead, audit, findings, recommendations, chan
             priority = round((weights.opportunity * strength + weights.contactability * contact +
                               weights.fit * fit) * confidence / 10000)
         return {"service":service, "status":status, "reason":reason, "evidence_ids":refs,
+                "evidence_class":evidence_class, "buying_interest":"not_assessed",
+                "human_assessment_authority":"authenticated_user_attestation" if human else "none_recorded",
                 "next_investigation":next_step, "opportunity":_dimension(strength, reason, now, "single_service_rule", refs),
                 "confidence":_dimension(confidence, "Ordinal quality of scoped evidence. No probability calibration.",
                                         now, "evidence_rubric", refs),

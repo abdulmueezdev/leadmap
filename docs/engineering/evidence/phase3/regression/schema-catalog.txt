@@ -289,12 +289,17 @@ COLUMN|website_findings.suggested_next_action|text|YES
 COLUMN|website_findings.title|character varying|NO
 COLUMN|website_findings.user_id|uuid|NO
 COLUMN|website_investigations.candidate_website_url|text|YES
+COLUMN|website_investigations.canonical_effect|character varying|NO
 COLUMN|website_investigations.checked_at|timestamp without time zone|NO
 COLUMN|website_investigations.created_at|timestamp without time zone|NO
 COLUMN|website_investigations.id|uuid|NO
 COLUMN|website_investigations.place_id|uuid|NO
+COLUMN|website_investigations.prior_association_status|character varying|YES
+COLUMN|website_investigations.prior_identity_evidence|jsonb|YES
+COLUMN|website_investigations.prior_website_url|text|YES
 COLUMN|website_investigations.rationale|text|NO
 COLUMN|website_investigations.remaining_uncertainty|text|NO
+COLUMN|website_investigations.replacement_authorized_by_actor|boolean|NO
 COLUMN|website_investigations.search_scope|text|NO
 COLUMN|website_investigations.sources_checked|jsonb|NO
 COLUMN|website_investigations.status|character varying|NO
@@ -412,7 +417,8 @@ CONSTRAINT|website_findings|uq_website_findings_audit_key|UNIQUE (audit_id, find
 CONSTRAINT|website_findings|website_findings_pkey|PRIMARY KEY (id)
 CONSTRAINT|website_findings|website_findings_place_id_fkey|FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
 CONSTRAINT|website_findings|website_findings_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-CONSTRAINT|website_investigations|ck_website_investigation_status|CHECK (((status)::text = ANY ((ARRAY['source_provided'::character varying, 'independently_corroborated'::character varying, 'user_supplied'::character varying, 'awaiting_verification'::character varying, 'not_found_within_scope'::character varying, 'unknown'::character varying, 'absence_confirmed'::character varying, 'social_profile_only'::character varying])::text[])))
+CONSTRAINT|website_investigations|ck_website_investigation_canonical_effect|CHECK (((canonical_effect)::text = ANY ((ARRAY['legacy_reclassified'::character varying, 'no_canonical_change'::character varying, 'candidate_attached'::character varying, 'replacement_applied'::character varying, 'conflict_recorded'::character varying, 'historical_only'::character varying])::text[])))
+CONSTRAINT|website_investigations|ck_website_investigation_status|CHECK (((status)::text = ANY ((ARRAY['user_attested_corroboration'::character varying, 'user_supplied'::character varying, 'awaiting_verification'::character varying, 'not_found_within_scope'::character varying, 'unknown'::character varying, 'user_attested_absence'::character varying, 'social_profile_only'::character varying, 'contradicted'::character varying])::text[])))
 CONSTRAINT|website_investigations|fk_website_investigation_tenant_place|FOREIGN KEY (place_id, user_id) REFERENCES places(id, user_id) ON DELETE CASCADE
 CONSTRAINT|website_investigations|uq_website_investigations_tenant|UNIQUE (id, user_id)
 CONSTRAINT|website_investigations|website_investigations_pkey|PRIMARY KEY (id)

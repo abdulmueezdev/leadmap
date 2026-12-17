@@ -140,6 +140,7 @@ export function LeadQualification({ lead, profileId }) {
       </div>
       {save.isError && <p role="alert">Qualification could not be saved.</p>}
       <small>Audit evidence {current.audit_freshness} · {current.model_version} · profile revision {current.profile_revision}</small>
+      <small>Buying interest: not assessed. A user assessment is attested evidence, not an independent review.</small>
       <div style={grid}>
         {[['Opportunity', current.opportunity], ['Evidence confidence', current.confidence],
           ['Contactability', current.contactability], ['Customer profile fit', current.fit]].map(([name, item]) =>
@@ -161,6 +162,7 @@ export function LeadQualification({ lead, profileId }) {
       </details>}
       {current.services.map((item) => <article key={item.service} style={{ borderTop: 'var(--border)', paddingTop: '8px' }}>
         <strong>{label(item.service)} · {label(item.status)}</strong>
+        <small>Evidence basis: {label(item.evidence_class)} · buying interest {label(item.buying_interest)}</small>
         <p>{item.reason} {item.next_investigation}</p>
         <small>{item.limitations.join(' ')}</small>
         {item.evidence_ids.length > 0 && <details>
@@ -170,7 +172,7 @@ export function LeadQualification({ lead, profileId }) {
             {finding.source_url && <a href={finding.source_url} target="_blank" rel="noreferrer">Evidence page</a>}
           </p>)}
         </details>}
-        {item.review && <p role="status">Owner assessment · {label(item.review.state)} · {item.review.reason}</p>}
+        {item.review && <p role="status">User assessment (attested) · {label(item.review.state)} · {item.review.reason}</p>}
         {current.id && current.status !== 'outside_target' && <ServiceReview outcome={item} result={current} onChange={refresh} />}
       </article>)}
       <details><summary>Qualification history ({record.history.length})</summary>

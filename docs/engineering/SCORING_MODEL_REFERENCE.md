@@ -16,7 +16,7 @@ Historical rule-set scores retain their former meaning and API fields. The inter
 
 The legacy scorer adds enabled positive weights and normalizes to a 0–100 range. Unknown matched observations contribute zero while enabled weights stay in the denominator. All-disabled sets return zero. Similar rules can count the same underlying evidence multiple times. The scan snapshots enabled rule properties, but the score record is upserted by lead and rule set, so repeating a scan can replace the saved legacy value. Website enrichment freshness is outside the legacy formula. Tenant ownership, restricted persistence and scan protection continue to apply to legacy records. Preserve the legacy rule set and score tables for historical interpretation. Phase 3 writes separate model-versioned, append-only results.
 
-## Qualification v1
+## Qualification v2 (Phase 3C)
 
 Eligibility precedes priority. The gate requires permitted retained data and no active suppression or profile exclusion. Geography and category must satisfy configured targets. A fresh audit must corroborate the current candidate and expose relevant, material linked evidence. Freshness is 30 days for website observations and 90 days for provider telephone observations with known collection time.
 
@@ -40,6 +40,8 @@ A displayed inquiry form can make a duplicate inquiry integration unsuitable in 
 
 A full additive rule sum and renormalization over available inputs were considered. The former can count duplicate symptoms. The latter makes incomplete dimensions appear complete. The chosen model applies each service rule once, leaves missing dimensions explicit and adjusts the eligible score for evidence quality once.
 
+The version 2 response preserves a service-level `evidence_class`, `human_assessment_authority`, and `buying_interest` value. Automated service-relevant observation, existing capability, healthy inspected scope, plausible investigation candidate, minor technical improvement, user-attested opportunity, and insufficient evidence remain separate classes. `buying_interest` is always `not_assessed` by this model. A user-attested absence or corroboration cannot independently establish identity or a positive service decision. Prior v1 snapshots are stale under the changed model version.
+
 ## Phase 3B evidence handling
 
-Phase 3B does not lower evidence thresholds. Opportunity-first scans create a profile for the selected offered service. Explicit direct business confirmation of no website may yield `promising` for new website development, linked to the append-only investigation record; it does not imply buying intent. User-supplied URLs remain unverified until corroborated and audited. Missing provider URL, social-only status and not-found-within-scope remain unknown for automatic website qualification. Existing scoring and eligibility precedence stay unchanged.
+Phase 3C does not lower evidence thresholds. Opportunity-first scans create a profile for the selected offered service. Direct business confirmation remains user-attested and cannot by itself yield a positive service opportunity. User-supplied URLs remain unverified until an automated supported audit verifies the identity. Missing provider URL, social-only status and not-found-within-scope remain insufficient for automatic website qualification. Changing the current website invalidates audit-derived inputs from the old domain. Existing eligibility precedence stays unchanged.

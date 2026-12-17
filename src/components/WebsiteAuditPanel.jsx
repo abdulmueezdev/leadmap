@@ -110,7 +110,7 @@ const Finding = ({ item }) => (
 );
 
 const classificationText = {
-  evidence_supported: 'Evidence-supported opportunity',
+  evidence_supported: 'Evidence-supported website issue',
   requires_verification: 'Potential opportunity requiring verification',
   minor_improvement: 'Minor technical improvement',
 };
@@ -136,13 +136,14 @@ const Recommendation = ({ auditId, item, allFindings }) => {
       {item.observation && <span style={{ fontSize: '13px' }}>{item.observation}</span>}
       <span style={{ fontSize: '13px' }}>{item.rationale}</span>
       <small>{item.evidence_confidence} evidence confidence{item.human_verification_required && ' · Human verification required'}</small>
+      <small>Buying interest is not assessed by website evidence.</small>
       {item.inspection_limitations.map((limit) => <small key={limit}>{limit}</small>)}
       <details>
         <summary>Supporting findings ({findings.length})</summary>
         {findings.map((finding) => <Finding key={finding.id} item={finding} />)}
       </details>
       {item.assessment && <div role="status" style={{ padding: '8px', background: 'var(--gray-light)' }}>
-        <strong>Human assessment · {item.assessment.state}</strong>
+        <strong>User assessment · {item.assessment.state} (attested)</strong>
         <div>{item.assessment.reason}</div>
       </div>}
       <Input aria-label="Assessment reason" label="Assessment reason" value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} />
@@ -162,6 +163,7 @@ const websiteKey = (url) => {
 const WebsiteAuditPanel = ({ lead }) => {
   const queryClient = useQueryClient();
   const [websiteUrl, setWebsiteUrl] = useState(lead.website || '');
+  const [replacementRationale, setReplacementRationale] = useState('');
   const [selectedAuditId, setSelectedAuditId] = useState(null);
   const [notice, setNotice] = useState('');
   const auditsQuery = useWebsiteAudits(lead.id);
@@ -172,6 +174,8 @@ const WebsiteAuditPanel = ({ lead }) => {
   const auditQuery = useWebsiteAuditDetail(displayAuditId);
   const audit = auditQuery.data;
   const previousCandidate = audit && websiteKey(audit.website_url) !== websiteKey(lead.website);
+  const replacingStrongAssociation = ['provider_supplied', 'verified_official'].includes(lead.website_association_status)
+    && websiteKey(websiteUrl.trim()) !== websiteKey(lead.website);
   useEffect(() => {
     if (['completed', 'partial', 'failed', 'cancelled'].includes(audit?.status)) {
       queryClient.invalidateQueries({ queryKey: ['qualification'] });
@@ -200,7 +204,7 @@ const WebsiteAuditPanel = ({ lead }) => {
     event.preventDefault();
     setNotice('');
     try {
-      const response = await associate.mutateAsync(websiteUrl.trim());
+      const response = await associate.mutateAsync({ websiteUrl: websiteUrl.trim(), replacementRationale });
       setNotice(response.message);
       setSelectedAuditId(null);
     } catch (error) {
@@ -246,8 +250,9 @@ const WebsiteAuditPanel = ({ lead }) => {
           <form onSubmit={handleSaveWebsite} style={{ display: 'flex', flex: '1 1 420px', gap: '8px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
             <div style={{ flex: '1 1 240px' }}>
               <Input aria-label="Website URL" label="Add or update a candidate website" placeholder="https://business.example" value={websiteUrl} onChange={(event) => setWebsiteUrl(event.target.value)} />
+              {replacingStrongAssociation && <Input aria-label="Website association replacement reason" label="Document why the stronger association is being replaced" value={replacementRationale} onChange={(event) => setReplacementRationale(event.target.value)} maxLength={500} minLength={12} required />}
             </div>
-            <Button type="submit" variant="outline" disabled={associate.isPending}>{associate.isPending ? 'SAVING…' : 'SAVE CANDIDATE'}</Button>
+            <Button type="submit" variant="outline" disabled={associate.isPending || (replacingStrongAssociation && replacementRationale.trim().length < 12)}>{associate.isPending ? 'SAVING…' : 'SAVE CANDIDATE'}</Button>
           </form>
         </div>
         {!lead.website && <div style={{ fontSize: '12px', color: 'var(--gray-mid)' }}>Add a candidate URL from your own research. LeadMap checks for matching business evidence during the audit.</div>}

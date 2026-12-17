@@ -30,7 +30,7 @@ SCREENSHOTS = (
     "05d-transient-error-retry.png",
     "05e-missing-website.png", "05f-partial-static.png", "05g-recommendation-evidence.png",
     "05h-audit-history.png", "05i-human-assessment.png", "05j-uncertain-association.png",
-    "05k-qualified-lead.png", "05l-qualification-queue.png",
+    "05k-qualified-lead.png", "05l-qualification-queue.png", "05m-user-attested-preserved.png",
 )
 SAFE_PATH = re.compile(
     r"^/(?:auth/v1/(?:token|user|logout)|v1/(?:dashboard/stats|leads(?:/:id)?|"

@@ -1,8 +1,8 @@
 LeadMap PHASE3 sanitized verification evidence
 Integration scenarios: passed=17 failed=0
-Celery worker: received=59 completed=49 provider_failures=5 worker_failures=0
+Celery worker: received=60 completed=49 provider_failures=5 worker_failures=0
 Google Places storage/export gate: disabled
-Browser screenshots: 21 local synthetic-fixture screenshots
+Browser screenshots: 22 local synthetic-fixture screenshots
 Real Overture discovery pilot: not run
 Real website audit pilot: not run
 Analyzer accuracy sample: not run

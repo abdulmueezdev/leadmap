@@ -15,7 +15,7 @@ from sqlalchemy.orm import selectinload
 from app.core.auth import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
-from app.models.all_models import (AuditLog, LeadScore, Place, QualificationProfile, QualificationResult,
+from app.models.all_models import (AuditLog, LeadScore, Place, QualificationProfile,
                                    RuleSet, SearchSession, WebsiteAudit, WebsiteInvestigation,
                                    search_session_places)
 from app.tasks.scan_task import enqueue_scan
@@ -161,8 +161,12 @@ async def create_scan(
     if request.opportunity:
         if request.provider != "overture_places" and not request.mock_data_mode:
             raise HTTPException(status_code=422, detail="Opportunity discovery requires Overture Places or an explicitly enabled local fixture")
+        if request.max_results > 20:
+            raise HTTPException(status_code=422, detail={
+                "code": "opportunity_limit_exceeded",
+                "message": "Opportunity discovery supports at most 20 candidates. Select 10 or 20 before starting.",
+            })
         request.category = request.opportunity.categories[0]
-        request.max_results = min(request.max_results, 20)
         if request.max_results < 1:
             raise HTTPException(status_code=422, detail="Choose at least one candidate")
     if request.provider == "overture_places":
@@ -196,6 +200,14 @@ async def create_scan(
             "location_id": request.location_id, "indicators": request.opportunity.indicators,
             "preferred_channels": request.opportunity.preferred_channels,
             "max_candidates": request.max_results, "requested_at": datetime.now(timezone.utc).isoformat(),
+            "behavior": {
+                "service": "qualification_profile_and_service_projection",
+                "categories": "provider_taxonomy_query_and_qualification_filter",
+                "location": "provider_query_and_qualification_filter",
+                "indicators": "research_hints_only",
+                "preferred_channels": "qualification_priority_preference_only_no_consent",
+                "max_candidates": "provider_result_limit",
+            },
         }
         request.query = ", ".join(CATEGORY_LABELS[value] for value in request.opportunity.categories)
 
@@ -325,24 +337,27 @@ async def opportunity_results(
     )).scalars().all()
     place_rows = [place for place in place_rows if can_analyze(place.source_provider, place.license_id, place.source_provenance)]
     place_ids = [row.id for row in place_rows]
+    profile = await db.scalar(select(QualificationProfile).where(
+        QualificationProfile.id == session.opportunity_profile_id,
+        QualificationProfile.user_id == user_id,
+    ))
+    if not profile:
+        raise HTTPException(status_code=409, detail="The opportunity qualification profile is unavailable")
+    # Project the current evidence state. A previous persisted result may refer
+    # to an old website and must not remain a current opportunity after a URL change.
+    from app.services.qualification_store import qualify
+    result_by_place = {}
+    for place in place_rows:
+        result_by_place[place.id] = await qualify(db, user_id, place, profile, persist=False)
     audits = (await db.scalars(select(WebsiteAudit).where(
         WebsiteAudit.user_id == user_id, WebsiteAudit.place_id.in_(place_ids),
         WebsiteAudit.status.in_(("completed", "partial", "failed", "cancelled")),
     ).order_by(WebsiteAudit.created_at.desc(), WebsiteAudit.id.desc()))).all() if place_ids else []
-    audit_by_place = {}
-    for audit in audits:
-        audit_by_place.setdefault(audit.place_id, audit)
-    results = (await db.scalars(select(QualificationResult).where(
-        QualificationResult.user_id == user_id, QualificationResult.profile_id == session.opportunity_profile_id,
-        QualificationResult.place_id.in_(place_ids),
-    ).order_by(QualificationResult.calculated_at.desc(), QualificationResult.id.desc()))).all() if place_ids else []
-    result_by_place = {}
-    for result in results:
-        result_by_place.setdefault(result.place_id, result)
+    audit_by_id = {str(audit.id): audit for audit in audits}
     investigations = (await db.scalars(select(WebsiteInvestigation).where(
         WebsiteInvestigation.user_id == user_id,
         WebsiteInvestigation.place_id.in_(place_ids),
-    ).order_by(WebsiteInvestigation.checked_at.desc(), WebsiteInvestigation.id.desc()))).all() if place_ids else []
+    ).order_by(WebsiteInvestigation.created_at.desc(), WebsiteInvestigation.id.desc()))).all() if place_ids else []
     investigation_by_place = {}
     for row in investigations:
         investigation_by_place.setdefault(row.place_id, row)
@@ -365,8 +380,8 @@ async def opportunity_results(
     audit_statuses = Counter()
     for place in place_rows:
         result = result_by_place.get(place.id)
-        audit = audit_by_place.get(place.id)
-        decision = next((item for item in (result.result.get("services", []) if result else [])
+        audit = audit_by_id.get(result.get("audit_id")) if result and result.get("audit_id") else None
+        decision = next((item for item in (result.get("services", []) if result else [])
                          if item.get("service") == service), None)
         status = decision.get("status") if decision else "research_needed"
         statuses[status] += 1
@@ -382,7 +397,7 @@ async def opportunity_results(
         website_status = ("social_profile_only" if social else
                           "unverified_candidate" if place.website else
                           investigation.status if investigation and investigation.status in {
-                              "absence_confirmed", "not_found_within_scope", "unknown", "social_profile_only"
+                              "user_attested_absence", "not_found_within_scope", "unknown", "social_profile_only"
                           } else "unknown")
         candidates.append({
             "place_id": str(place.id), "name": place.name, "city": place.city, "country": place.country,
@@ -391,7 +406,7 @@ async def opportunity_results(
             "known_evidence": decision.get("evidence_ids", []) if decision else [],
             "evidence_reason": decision.get("reason") if decision else "Qualification result is not available yet.",
             "missing_evidence": decision.get("next_investigation") if decision else "Review the website association and available evidence.",
-            "contact_channels": [item.get("channel") for item in (result.result.get("contactability", {}).get("evidence", []) if result else [])],
+            "contact_channels": [item.get("channel") for item in (result.get("contactability", {}).get("evidence", []) if result else [])],
             "website": {"status": website_status, "candidate_url": place.website,
                         "investigation_id": investigation_ref, "association_status": place.website_association_status},
             "audit": {"status": audit_status, "error_code": audit.error_code if audit else None,
@@ -399,7 +414,7 @@ async def opportunity_results(
                       "id": str(audit.id) if audit else None},
             "provenance": {"provider": place.source_provider, "release": place.source_data_version,
                            "license_id": place.license_id, "collected_at": place.collected_at.isoformat()+"Z" if place.collected_at else None},
-            "qualification_id": str(result.id) if result else None,
+            "qualification_id": result.get("id") if result else None,
             "possible_duplicate": len(groups[business_key(place)]) > 1,
         })
     unique_keys = set(groups)
@@ -418,7 +433,14 @@ async def opportunity_results(
         "failed_or_restricted_audits": audit_statuses["failed"],
     }
     return {"data": {"scan_id": str(session.id), "profile_id": str(session.opportunity_profile_id),
-                     "intent": intent, "summary": summary, "candidates": candidates},
+                     "intent": intent, "behavior": intent.get("behavior", {
+                         "service": "qualification_profile_and_service_projection",
+                         "categories": "provider_taxonomy_query_and_qualification_filter",
+                         "location": "provider_query_and_qualification_filter",
+                         "indicators": "research_hints_only",
+                         "preferred_channels": "qualification_priority_preference_only_no_consent",
+                         "max_candidates": "provider_result_limit",
+                     }), "summary": summary, "candidates": candidates},
             "meta": {"total": len(candidates)}, "errors": None}
 
 

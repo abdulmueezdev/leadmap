@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PG = ROOT/".toolchains/postgresql-16.16/bin"
 PORT = 57546
-REVISION = ("72c6d40e3ab1","8b73e0a4c1d9")
+REVISION = ("72c6d40e3ab1","8b73e0a4c1d9","c3a7f1d8b204")
 AUDIT_TABLES = ("website_audits", "website_audit_pages", "website_findings",
                 "website_recommendations", "website_contacts", "lead_scores")
 

@@ -401,7 +401,7 @@ async def _database_catalog_check() -> None:
     try:
         async with migration_engine.connect() as connection:
             revision = await connection.scalar(text("SELECT version_num FROM alembic_version"))
-        _assert(revision == "8b73e0a4c1d9", "database_revision_mismatch")
+        _assert(revision == "c3a7f1d8b204", "database_revision_mismatch")
         (EVIDENCE / "database-catalog.txt").write_text(
             f"revision={revision}\napp_role_superuser={str(roles[0]).lower()}\n"
             f"app_role_bypassrls={str(roles[1]).lower()}\nrls_forced_tables={len(rows)}\n"
@@ -746,15 +746,29 @@ async def _run_cases() -> None:
             scan = request.json()["data"]
             _assert(scan["opportunity_intent"]["service"] == "technical_seo" and scan["max_results"] <= 20,
                     "opportunity_intent_not_persisted")
+            rejected_limit = await client.post(f"{API_URL}/v1/scans", headers=_headers(USER_A), json={
+                "query": "Dentists", "city": "Manchester", "mock_data_mode": True,
+                "provider": "overture_places", "category": "dentists", "location_id": "manchester_gb",
+                "max_results": 21, "opportunity": {"service": "technical_seo", "categories": ["dentists"]},
+            })
+            _assert(rejected_limit.status_code == 422 and
+                    rejected_limit.json()["detail"]["code"] == "opportunity_limit_exceeded",
+                    "opportunity_limit_not_explicitly_enforced")
             finished = await _wait_scan(client, USER_A, scan["id"], timeout=60)
             _assert(finished["status"] == "completed", "opportunity_fixture_scan_failed")
             result = await client.get(f"{API_URL}/v1/scans/{scan['id']}/opportunity-results", headers=_headers(USER_A))
             _assert(result.status_code == 200 and result.json()["data"]["summary"]["discovered_records"] > 0,
                     "opportunity_results_missing")
+            behavior = result.json()["data"]["behavior"]
+            _assert(behavior["indicators"] == "research_hints_only" and
+                    behavior["preferred_channels"] == "qualification_priority_preference_only_no_consent" and
+                    behavior["categories"] == "provider_taxonomy_query_and_qualification_filter",
+                    "opportunity_setting_behavior_not_disclosed")
             cross_tenant = await client.get(f"{API_URL}/v1/scans/{scan['id']}/opportunity-results", headers=_headers(USER_B))
             _assert(cross_tenant.status_code == 404, "opportunity_results_cross_tenant")
 
             place_id = leads_by_user["b"][0]["id"]
+            state_before = (await client.get(f"{API_URL}/v1/leads/{place_id}", headers=_headers(USER_B))).json()["data"]
             evidence = {
                 "status": "not_found_within_scope", "search_scope": "Business name and city checked in two public listings.",
                 "sources_checked": ["https://directory.example.test/business"], "verification_method": "manual_web_search",
@@ -765,9 +779,10 @@ async def _run_cases() -> None:
                                          headers=_headers(USER_B), json=evidence)
             _assert(recorded.status_code == 201, f"website_investigation_write_failed:{recorded.status_code}")
             current = await client.get(f"{API_URL}/v1/leads/{place_id}/website-investigations", headers=_headers(USER_B))
-            _assert(current.status_code == 200 and current.json()["data"]["website_status"] == "unknown"
-                    and current.json()["data"]["association_status"] == "unavailable",
-                    "website_missing_claimed_absent_or_invalid_association")
+            _assert(current.status_code == 200 and current.json()["data"]["website_status"] == state_before["website_status"]
+                    and current.json()["data"]["association_status"] == state_before["website_association_status"]
+                    and current.json()["data"]["history"][0]["authority"] == "user_attested",
+                    "weak_investigation_changed_existing_website_state")
             cross_tenant = await client.get(f"{API_URL}/v1/leads/{place_id}/website-investigations", headers=_headers(USER_A))
             _assert(cross_tenant.status_code == 404, "website_investigations_cross_tenant")
 
@@ -815,9 +830,14 @@ async def _run_cases() -> None:
                 json={"website_url": "https://opportunity.example.test/"}, headers=_headers(USER_B),
             )
             _assert(wrong_tenant_edit.status_code == 404, "cross_tenant_website_candidate_edit_succeeded")
+            undocumented = await client.patch(
+                f"{API_URL}/v1/leads/{neighborhood['id']}/website",
+                json={"website_url": "https://unapproved.example.test/"}, headers=_headers(USER_A),
+            )
+            _assert(undocumented.status_code == 409, "strong_website_replaced_without_reason")
             associated = await client.patch(
                 f"{API_URL}/v1/leads/{neighborhood['id']}/website",
-                json={"website_url": "https://slow.example.test/"}, headers=_headers(USER_A),
+                json={"website_url": "https://slow.example.test/", "replacement_rationale": "Replace the provider candidate with the controlled slow-response fixture."}, headers=_headers(USER_A),
             )
             _assert(associated.status_code == 200, "manual_website_candidate_rejected")
             association = associated.json()["data"]
@@ -863,7 +883,7 @@ async def _run_cases() -> None:
 
             slow_candidate = await client.patch(
                 f"{API_URL}/v1/leads/{neighborhood['id']}/website",
-                json={"website_url": "https://slow.example.test/"}, headers=_headers(USER_A),
+                json={"website_url": "https://slow.example.test/", "replacement_rationale": "Keep the audit scenario on its controlled slow-response fixture."}, headers=_headers(USER_A),
             )
             _assert(slow_candidate.status_code == 200, "slow_fixture_website_candidate_rejected")
             interrupted = await client.post(f"{API_URL}/v1/leads/{neighborhood['id']}/website-audits", headers=_headers(USER_A))
@@ -929,7 +949,8 @@ async def _run_cases() -> None:
             leads = leads_by_user["a"][:3]
             for row in leads:
                 changed = await client.patch(f"{API_URL}/v1/leads/{row['id']}/website",
-                    json={"website_url":"https://overlap.example.test/"}, headers=_headers(USER_A))
+                    json={"website_url":"https://overlap.example.test/",
+                          "replacement_rationale":"Use a controlled local test fixture for serial audit recovery."}, headers=_headers(USER_A))
                 _assert(changed.status_code == 200, "audit_candidate_rejected")
             starts = await asyncio.gather(*(client.post(
                 f"{API_URL}/v1/leads/{row['id']}/website-audits", headers=_headers(USER_A)) for row in leads))
@@ -1001,12 +1022,78 @@ async def _run_cases() -> None:
             lead = next(row for row in leads_by_user["a"] if row["name"] == "Fixture Dental Office")
             lead_path = f"{API_URL}/v1/leads/{lead['id']}"
             patch = await client.patch(lead_path + "/website", headers=_headers(USER_A),
-                                      json={"website_url":"https://review.example.test/"})
+                                      json={"website_url":"https://review.example.test/",
+                                            "replacement_rationale":"Associate the test business with its controlled verified audit fixture."})
             _assert(patch.status_code == 200, "qualification_candidate")
             start = await client.post(lead_path + "/website-audits", headers=_headers(USER_A))
             _assert(start.status_code == 202, "qualification_audit_start")
             audit = await _wait_website_audit(client, USER_A, start.json()["data"]["id"], timeout=45)
             _assert(audit["identity_status"] == "verified_official", "qualification_fixture_not_verified")
+            canonical_before_attestation = "https://review.example.test/"
+            attested = await client.post(f"{API_URL}/v1/leads/{lead['id']}/website-investigations",
+                headers=_headers(USER_A), json={
+                    "status":"not_found_within_scope", "search_scope":"Business name and official directory checked",
+                    "sources_checked":["https://directory.example.test/"], "verification_method":"manual_web_search",
+                    "rationale":"No new website was found in the limited search scope.",
+                    "remaining_uncertainty":"The verified current website remains supported by its audit.",
+                })
+            _assert(attested.status_code == 201 and attested.json()["data"]["canonical_effect"] == "no_canonical_change",
+                    "weak_research_changed_verified_website")
+            forged = await client.post(f"{API_URL}/v1/leads/{lead['id']}/website-investigations",
+                headers=_headers(USER_A), json={
+                    "status":"user_attested_corroboration", "candidate_website_url":"https://unrelated.example.test/",
+                    "search_scope":"Business name and official directory checked",
+                    "sources_checked":["https://directory.example.test/"], "verification_method":"manual_web_search",
+                    "rationale":"A user claims that this candidate belongs to the business.",
+                    "remaining_uncertainty":"No independent review or domain audit supports this claim.",
+                })
+            _assert(forged.status_code == 201 and forged.json()["data"]["authority"] == "user_attested",
+                    "self_attestation_promoted_to_independent")
+            immutable_id = forged.json()["data"]["id"]
+            current_identity = (await client.get(f"{API_URL}/v1/leads/{lead['id']}", headers=_headers(USER_A))).json()["data"]
+            _assert(current_identity["website"] == canonical_before_attestation and
+                    current_identity["website_association_status"] == "verified_official",
+                    "forged_corroboration_overwrote_verified_website")
+            future = await client.post(f"{API_URL}/v1/leads/{lead['id']}/website-investigations",
+                headers=_headers(USER_A), json={
+                    "status":"unknown", "search_scope":"Business name and official directory checked",
+                    "sources_checked":[], "verification_method":"manual_web_search",
+                    "rationale":"A later observation is needed to revisit the website status.",
+                    "remaining_uncertainty":"Current independent evidence remains the only authority.",
+                    "checked_at":"2099-01-01T00:00:00Z",
+                })
+            _assert(future.status_code == 422, "future_dated_research_accepted")
+            historical = await client.post(f"{API_URL}/v1/leads/{lead['id']}/website-investigations",
+                headers=_headers(USER_A), json={
+                    "status":"unknown", "search_scope":"Business name and official directory checked",
+                    "sources_checked":[], "verification_method":"manual_web_search",
+                    "rationale":"An older note is being retained as historical research context.",
+                    "remaining_uncertainty":"This record must not become the current website state.",
+                    "checked_at":"2020-01-01T00:00:00Z",
+                })
+            _assert(historical.status_code == 201 and historical.json()["data"]["canonical_effect"] == "historical_only",
+                    "old_observation_replaced_current_state")
+            update_blocked = False
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_A)
+                try:
+                    await db.execute(text("UPDATE website_investigations SET rationale='mutated' WHERE id=:id"),
+                                     {"id":UUID(immutable_id)})
+                    await db.commit()
+                except Exception:
+                    await db.rollback()
+                    update_blocked = True
+            delete_blocked = False
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_A)
+                try:
+                    await db.execute(text("DELETE FROM website_investigations WHERE id=:id"),
+                                     {"id":UUID(immutable_id)})
+                    await db.commit()
+                except Exception:
+                    await db.rollback()
+                    delete_blocked = True
+            _assert(update_blocked and delete_blocked, "website_investigation_history_mutable")
             config = {"name":"Fixture technical SEO", "services":["technical_seo"]}
             created = await client.post(base + "/profiles", headers=_headers(USER_A), json=config)
             _assert(created.status_code == 201, "qualification_profile_create")
@@ -1061,6 +1148,42 @@ async def _run_cases() -> None:
             finally:
                 _start_worker()
                 await _wait_worker()
+
+            contradicted = await client.post(f"{API_URL}/v1/leads/{lead['id']}/website-investigations",
+                headers=_headers(USER_A), json={
+                    "status":"contradicted", "candidate_website_url":"https://claimed.example.test/",
+                    "search_scope":"Business name and official directory checked",
+                    "sources_checked":["https://directory.example.test/"], "verification_method":"manual_web_search",
+                    "rationale":"A source proposes a conflicting website for this business.",
+                    "remaining_uncertainty":"The proposed association has not passed identity review.",
+                })
+            _assert(contradicted.status_code == 201 and contradicted.json()["data"]["canonical_effect"] == "conflict_recorded",
+                    "contradictory_research_not_preserved")
+            replaced = await client.patch(lead_path + "/website", headers=_headers(USER_A), json={
+                "website_url":"https://new-candidate.example.test/",
+                "replacement_rationale":"The previous URL is retained as history; test a new uncertain candidate.",
+            })
+            _assert(replaced.status_code == 200 and replaced.json()["data"]["website_association_status"] == "user_supplied",
+                    "explicit_website_replacement_not_recorded")
+            after_replacement = (await client.get(result_path, headers=_headers(USER_A))).json()["data"]
+            stale_ok = (after_replacement["current"]["audit_id"] is None and
+                        after_replacement["current"]["status"] in {"research_needed", "outside_target"} and
+                        not after_replacement["current"]["services"][0]["evidence_ids"] and
+                        any(item["stale"] for item in after_replacement["history"]))
+            _assert(stale_ok, f"old_domain_findings_survived_website_replacement:{after_replacement['current']}")
+            direct_absence = await client.post(f"{API_URL}/v1/leads/{lead['id']}/website-investigations",
+                headers=_headers(USER_A), json={
+                    "status":"user_attested_absence", "search_scope":"Direct business contact conversation",
+                    "sources_checked":[], "verification_method":"direct_business_confirmation",
+                    "rationale":"A business contact stated that no website is currently maintained.",
+                    "remaining_uncertainty":"The statement is self-reported and has not been independently reviewed.",
+                })
+            _assert(direct_absence.status_code == 201 and direct_absence.json()["data"]["authority"] == "user_attested",
+                    "direct_business_confirmation_mislabeled")
+            still_candidate = (await client.get(lead_path, headers=_headers(USER_A))).json()["data"]
+            _assert(still_candidate["website"] == "https://new-candidate.example.test/"
+                    and still_candidate["website_status"] != "absent",
+                    "self_attested_absence_became_system_absence")
 
         await _case("Phase 3 qualification history profile isolation and durable batches", qualification_case)
 

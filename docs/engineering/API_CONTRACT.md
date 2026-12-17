@@ -122,12 +122,12 @@ All routes require tenant authentication. Qualification profiles are distinct fr
 
 Audit readback also includes dispatched, received, started, heartbeat and completion timestamps. An additional website audit receives 429 while the serial admission slot is reserved. `worker_queue_timeout`, `worker_start_timeout` and `audit_dispatch_failed` are retryable audit dispositions. An unused dimension has a null value and an availability status.
 
-## Phase 3B opportunity discovery and website research
+## Phase 3C opportunity discovery and website research
 
 | Method | Path | Behavior |
 | --- | --- | --- |
-| POST | `/v1/scans` with optional `opportunity` | Opportunity requires `service`, 1–3 category IDs, optional supported `indicators` and `preferred_channels`. The request is bounded to at most 20 candidates and uses the existing Overture provider and QualificationProfile. |
-| GET | `/v1/scans/{scan_id}/opportunity-results` | Returns owner-scoped candidate reasons, known/missing evidence, next action, contact-channel types, website/audit state, provenance and distinct status counts. |
-| GET / POST | `/v1/leads/{place_id}/website-investigations` | Read the latest 50 append-only records or record manual website status, URL, search scope, sources, date, method, rationale and remaining uncertainty. |
+| POST | `/v1/scans` with optional `opportunity` | Opportunity requires `service`, 1–3 category IDs, optional supported `indicators` and `preferred_channels`. More than 20 candidates returns 422; valid requests use existing Overture and QualificationProfile. |
+| GET | `/v1/scans/{scan_id}/opportunity-results` | Returns owner-scoped candidate reasons, known/missing evidence, next action, contact-channel types, website/audit state, provenance, behavior semantics and distinct status counts. |
+| GET / POST | `/v1/leads/{place_id}/website-investigations` | Read the latest 50 append-only user-attested records or create one with URL, scope, sources, observation time, method, rationale and uncertainty. |
 
-Only direct business confirmation can record `absence_confirmed`. Missing provider URLs and bounded searches cannot assert website absence. All website investigation routes require tenant identity and data-policy eligibility; active audits block status changes. The discover UI shows research candidates separately from qualified counts.
+User statements use `user_attested_absence` or `user_attested_corroboration`; they cannot claim independent verification. The API rejects the old `absence_confirmed`, `independently_corroborated` and caller-supplied `verified_official` labels. Weak research does not erase a provider or audited website; conflict is retained. Changing a strong association requires explicit actor action and rationale. Investigation rows cannot be updated or deleted. All routes require tenant identity and data-policy eligibility; active audits block association changes. Qualification uses audit findings only when their normalized URL matches the current association. The discover UI shows research candidates separately from qualified counts.

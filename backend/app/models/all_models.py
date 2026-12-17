@@ -184,10 +184,14 @@ class WebsiteInvestigation(Base):
         ForeignKeyConstraint(["place_id", "user_id"], ["places.id", "places.user_id"],
                              ondelete="CASCADE", name="fk_website_investigation_tenant_place"),
         CheckConstraint(
-            "status IN ('source_provided', 'independently_corroborated', 'user_supplied', "
-            "'awaiting_verification', 'not_found_within_scope', 'unknown', "
-            "'absence_confirmed', 'social_profile_only')",
+            "status IN ('user_attested_corroboration', 'user_supplied', 'awaiting_verification', "
+            "'not_found_within_scope', 'unknown', 'user_attested_absence', 'social_profile_only', 'contradicted')",
             name="ck_website_investigation_status",
+        ),
+        CheckConstraint(
+            "canonical_effect IN ('legacy_reclassified', 'no_canonical_change', 'candidate_attached', "
+            "'replacement_applied', 'conflict_recorded', 'historical_only')",
+            name="ck_website_investigation_canonical_effect",
         ),
         UniqueConstraint("id", "user_id", name="uq_website_investigations_tenant"),
         Index("ix_website_investigation_place_time", "user_id", "place_id", "created_at"),
@@ -196,7 +200,13 @@ class WebsiteInvestigation(Base):
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     place_id = Column(UUID(as_uuid=True), nullable=False)
     status = Column(String(40), nullable=False)
+    canonical_effect = Column(String(40), nullable=False, default="no_canonical_change",
+                              server_default="no_canonical_change")
     candidate_website_url = Column(Text, nullable=True)
+    prior_website_url = Column(Text, nullable=True)
+    prior_association_status = Column(String(40), nullable=True)
+    prior_identity_evidence = Column(JSONB, nullable=True)
+    replacement_authorized_by_actor = Column(Boolean, nullable=False, default=False, server_default=text("false"))
     search_scope = Column(Text, nullable=False)
     sources_checked = Column(JSONB, nullable=False, default=list, server_default="[]")
     verification_method = Column(String(40), nullable=False)

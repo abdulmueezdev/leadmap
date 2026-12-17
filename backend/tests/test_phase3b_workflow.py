@@ -1,5 +1,6 @@
-"""Deterministic validation for Phase 3B discovery and manual evidence inputs."""
+"""Deterministic validation for Phase 3C research integrity inputs."""
 import unittest
+from datetime import datetime, timedelta, timezone
 
 from pydantic import ValidationError
 
@@ -8,7 +9,7 @@ from app.api.v1.website_research import WebsiteInvestigationInput
 from app.services.overture_places import OverturePlacesProvider
 
 
-class Phase3BInputTests(unittest.TestCase):
+class Phase3CInputTests(unittest.TestCase):
     def test_service_specific_intent_validates_and_deduplicates_categories(self):
         request = OpportunityIntentRequest(
             service="technical_seo", categories=["dentists", "dentists", "restaurants"],
@@ -20,22 +21,39 @@ class Phase3BInputTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             OpportunityIntentRequest(service="technical_seo", categories=["unknown"])
 
-    def test_explicit_absence_requires_direct_business_confirmation(self):
-        values = dict(status="absence_confirmed", search_scope="Direct call to business contact",
-                      sources_checked=["direct_business_confirmation"], rationale="Business contact confirmed no website.",
+    def test_business_absence_is_only_a_user_attestation(self):
+        values = dict(status="user_attested_absence", search_scope="Direct call to business contact",
+                      sources_checked=[], rationale="Business contact reported that no website is currently used.",
                       remaining_uncertainty="Future plans are unknown.", verification_method="direct_business_confirmation")
-        self.assertEqual(WebsiteInvestigationInput(**values).status, "absence_confirmed")
+        self.assertEqual(WebsiteInvestigationInput(**values).status, "user_attested_absence")
         with self.assertRaises(ValidationError):
             WebsiteInvestigationInput(**{**values, "verification_method": "manual_web_search"})
 
-    def test_website_corroboration_requires_sources_and_public_url(self):
-        values = dict(status="independently_corroborated", candidate_website_url="HTTPS://Example.com/about",
-                      search_scope="Official website linked from current local registry", sources_checked=["https://directory.example/entry"],
-                      rationale="The business name and address match the official contact page.",
-                      remaining_uncertainty="Owner identity was not directly confirmed.", verification_method="manual_web_search")
+    def test_user_attestation_cannot_claim_independent_verification(self):
+        values = dict(status="user_attested_corroboration", candidate_website_url="HTTPS://Example.com/about",
+                      search_scope="Two public directories and one business page checked", sources_checked=["https://directory.example/entry"],
+                      rationale="The user reports that the business name and location matched.",
+                      remaining_uncertainty="No independent reviewer or owner confirmation is recorded.", verification_method="manual_web_search")
         self.assertEqual(WebsiteInvestigationInput(**values).candidate_website_url, "https://example.com/about")
         with self.assertRaises(ValidationError):
             WebsiteInvestigationInput(**{**values, "sources_checked": []})
+        with self.assertRaises(ValidationError):
+            WebsiteInvestigationInput(**{**values, "status": "independently_corroborated"})
+        with self.assertRaises(ValidationError):
+            WebsiteInvestigationInput(**{**values, "status": "verified_official"})
+
+    def test_future_and_timezone_free_observation_times_are_rejected(self):
+        values = dict(status="unknown", search_scope="Two directories checked for this business",
+                      sources_checked=[], rationale="The provider has not given a website URL.",
+                      remaining_uncertainty="No exhaustive search was performed.", verification_method="manual_web_search")
+        with self.assertRaises(ValidationError):
+            WebsiteInvestigationInput(**{**values, "checked_at": "2027-01-01T12:00:00Z"})
+        with self.assertRaises(ValidationError):
+            WebsiteInvestigationInput(**{**values, "checked_at": "2026-12-17T12:00:00"})
+
+    def test_unsupported_or_misleading_indicators_are_rejected(self):
+        with self.assertRaises(ValidationError):
+            OpportunityIntentRequest(service="technical_seo", categories=["dentists"], indicators=["confirmed_seo_need"])
 
     def test_single_category_provider_query_compatibility(self):
         self.assertEqual(OverturePlacesProvider._query.__annotations__["categories"], "list[str] | str")

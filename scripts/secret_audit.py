@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+from collections.abc import Callable
 import subprocess
 import sys
 from pathlib import Path
@@ -110,7 +111,8 @@ def _assignment_is_finding(path: str, name: bytes, rhs: bytes) -> bool:
     return False
 
 
-def _scan_blob(path: str, data: bytes, origin: str) -> list[tuple[str, str, int]]:
+def _scan_blob(path: str, data: bytes, origin: str,
+               on_match: Callable[[str, bytes], None] | None = None) -> list[tuple[str, str, int]]:
     if len(data) > MAX_SCAN_BYTES or b"\x00" in data:
         return []
     findings: list[tuple[str, str, int]] = []
@@ -118,6 +120,8 @@ def _scan_blob(path: str, data: bytes, origin: str) -> list[tuple[str, str, int]
         for match in pattern.finditer(data):
             line = data.count(b"\n", 0, match.start()) + 1
             findings.append((origin, label, line))
+            if on_match:
+                on_match(label, match.group(0))
     for label, pattern in (
         ("database_url_credential", DATABASE_URL_CREDENTIAL),
         ("personal_email_candidate", EMAIL),
@@ -125,12 +129,16 @@ def _scan_blob(path: str, data: bytes, origin: str) -> list[tuple[str, str, int]
         for match in pattern.finditer(data):
             line = data.count(b"\n", 0, match.start()) + 1
             findings.append((origin, label, line))
+            if on_match:
+                on_match(label, match.group(0))
     for match in ASSIGNMENT.finditer(data):
         name = match.group("name").upper()
         rhs = match.group("rhs")
         if _assignment_is_finding(path, name, rhs):
             line = data.count(b"\n", 0, match.start()) + 1
             findings.append((origin, "credential_assignment", line))
+            if on_match:
+                on_match("credential_assignment", _unquote(rhs)[0])
     return findings
 
 
@@ -155,7 +163,7 @@ def scan_worktree() -> list[tuple[str, str, int]]:
     return findings
 
 
-def scan_history() -> list[tuple[str, str, int]]:
+def scan_history(on_match: Callable[[str, bytes], None] | None = None) -> list[tuple[str, str, int]]:
     try:
         objects = subprocess.check_output(
             ["git", "rev-list", "--objects", "--all"], cwd=ROOT,
@@ -166,20 +174,33 @@ def scan_history() -> list[tuple[str, str, int]]:
 
     findings: list[tuple[str, str, int]] = []
     seen: set[str] = set()
+    unique = []
     for item in objects:
         parts = item.split(" ", 1)
         if len(parts) != 2 or parts[0] in seen:
             continue
-        object_id, path = parts
-        seen.add(object_id)
-        try:
-            data = subprocess.check_output(
-                ["git", "cat-file", "blob", object_id], cwd=ROOT,
-                stderr=subprocess.DEVNULL,
-            )
-        except (OSError, subprocess.CalledProcessError):
-            continue
-        findings.extend(_scan_blob(path, data, f"history:{path}"))
+        seen.add(parts[0])
+        unique.append((parts[0], parts[1]))
+    try:
+        process = subprocess.Popen(["git", "cat-file", "--batch"], cwd=ROOT,
+                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=subprocess.DEVNULL)
+        assert process.stdin is not None and process.stdout is not None
+        for object_id, path in unique:
+            process.stdin.write(object_id.encode("ascii") + b"\n")
+            process.stdin.flush()
+            header = process.stdout.readline().split()
+            if len(header) != 3:
+                continue
+            size = int(header[2])
+            data = process.stdout.read(size)
+            process.stdout.read(1)  # cat-file record terminator
+            if header[1] == b"blob" and len(data) == size:
+                findings.extend(_scan_blob(path, data, f"history:{path}", on_match))
+        process.stdin.close()
+        process.wait()
+    except (OSError, ValueError, BrokenPipeError):
+        return findings or [("git-history-unavailable", "scan_error", 0)]
     return findings
 
 

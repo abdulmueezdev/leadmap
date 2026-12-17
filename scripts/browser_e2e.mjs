@@ -208,7 +208,7 @@ try {
   await screenshot(page, '05e-missing-website');
   await page.locator('input[aria-label="Website URL"]').fill('https://opportunity.example.test/');
   await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
-  await waitForText(page, 'candidate until independent identity checks corroborate it', 10000);
+  await waitForText(page, 'an independent audit must corroborate its identity before qualification', 10000);
   await page.waitForFunction(() => {
     const button = [...document.querySelectorAll('button')].find((item) => item.textContent.includes('START WEBSITE AUDIT'));
     return Boolean(button && !button.disabled);
@@ -239,7 +239,7 @@ try {
 
   stage = 'review_supported_recommendation';
   await runCandidate('https://review.example.test/');
-  await waitForText(page, 'Evidence-supported opportunity', 30000);
+  await waitForText(page, 'Evidence-supported website issue', 30000);
   await waitForText(page, 'Potential opportunity requiring verification');
   const seo = 'article[aria-label="technical seo"]';
   await page.locator(seo + ' summary').click();
@@ -248,11 +248,30 @@ try {
   await seoCard.screenshot({path: path.join(screenshotDir, '05g-recommendation-evidence.png')});
   await page.locator(seo + ' input[aria-label="Assessment reason"]').fill('Confirmed the missing document title in the fixture.');
   await page.locator(seo + ' button').filter((node) => node.textContent.trim() === 'CONFIRM').click();
-  await waitForText(page, 'Human assessment · confirmed');
+  await waitForText(page, 'User assessment · confirmed (attested)');
   await page.reload({ waitUntil: 'networkidle2' });
   await waitForText(page, 'Confirmed the missing document title in the fixture.');
-  await waitForText(page, 'Evidence-supported opportunity');
+  await waitForText(page, 'Evidence-supported website issue');
   await (await page.$(seo)).screenshot({path: path.join(screenshotDir, '05i-human-assessment.png')});
+  stage = 'phase3c_attested_research';
+  const research = 'section[aria-label="Website investigation"]';
+  await page.select(research + ' select[aria-label="Website status"]', 'user_attested_corroboration');
+  await page.locator(research + ' input[type="url"]').fill('https://owner-claim.example.test/');
+  await page.locator(research + ' label:nth-of-type(3) input').fill('Business name and city checked in public sources');
+  await page.locator(research + ' textarea').fill('https://directory.example.test/business');
+  await page.locator(research + ' label:nth-of-type(6) input').fill('A user reports that this candidate belongs to the business.');
+  await page.locator(research + ' label:nth-of-type(7) input').fill('No independent reviewer has verified this candidate.');
+  await page.waitForSelector(research + ' input[type="checkbox"]');
+  check(!(await page.$eval(research + ' input[type="checkbox"]', (input) => input.checked)), 'replacement_opt_in_checked_by_default');
+  await page.locator(research + ' button').filter((node) => node.textContent.trim() === 'SAVE RESEARCH RECORD').click();
+  await waitForText(page, 'user attested corroboration', 10000);
+  await page.waitForFunction(() => {
+    const section = document.querySelector('section[aria-label="Website investigation"]');
+    return section?.textContent.includes('https://review.example.test/')
+      && section?.textContent.includes('no canonical change');
+  }, { timeout: 10000 });
+  await screenshot(page, '05m-user-attested-preserved');
+  console.log('PASS | browser records user-attested research without replacing website association');
   stage = 'phase3_qualification';
   const qualification = 'section[aria-label="Lead qualification"]';
   await page.locator(qualification + ' button').filter((node) => node.textContent.trim() === 'NEW PROFILE').click();
@@ -284,12 +303,16 @@ try {
   stage = 'phase3_owner_review';
   await page.locator(qualification + ' input[aria-label="Qualification review reason"]').fill('Check the customer-facing page title with the business.');
   await page.locator(qualification + ' button[aria-label="Save qualification assessment"]').click();
-  await waitForText(page, 'Owner assessment · research', 15000);
+  await waitForText(page, 'User assessment (attested) · research', 15000);
   console.log('PASS | browser profile, qualification evidence, saved history, owner review and priority queue');
   console.log('PASS | browser candidate association completed static audit evidence contacts and findings');
 
   stage = 'robots_restriction_error_experience';
   await page.locator('input[aria-label="Website URL"]').fill('https://robots-blocked.example.test/');
+  if (await page.$('input[aria-label="Website association replacement reason"]')) {
+    await page.locator('input[aria-label="Website association replacement reason"]')
+      .fill('Use the controlled robots restriction fixture to verify conservative stopping behavior.');
+  }
   await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
   const restrictionStart = await startWebsiteAudit(page, 'https://robots-blocked.example.test/');
   check(restrictionStart.status() === 202, `robots_restriction_audit_start_status_${restrictionStart.status()}`);

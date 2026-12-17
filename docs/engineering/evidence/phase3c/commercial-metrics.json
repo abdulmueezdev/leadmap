@@ -1,0 +1,39 @@
+{
+  "cohorts": {
+    "challenge": {
+      "accuracy": null,
+      "coverage": 0.0,
+      "enrolled_cases": 28,
+      "false_negative": 0,
+      "false_positive": 0,
+      "independent_ambiguous_labels": 0,
+      "independent_determinate_labels": 0,
+      "precision": null,
+      "recall": null,
+      "reference_basis": "independent_owner_or_reviewer_labels_only",
+      "scored_cases": 0,
+      "true_negative": 0,
+      "true_positive": 0,
+      "unlabeled_cases": 28,
+      "unscored_automated_ambiguous": 0
+    },
+    "representative": {
+      "accuracy": null,
+      "coverage": 0.0,
+      "enrolled_cases": 227,
+      "false_negative": 0,
+      "false_positive": 0,
+      "independent_ambiguous_labels": 0,
+      "independent_determinate_labels": 0,
+      "precision": null,
+      "recall": null,
+      "reference_basis": "independent_owner_or_reviewer_labels_only",
+      "scored_cases": 0,
+      "true_negative": 0,
+      "true_positive": 0,
+      "unlabeled_cases": 227,
+      "unscored_automated_ambiguous": 0
+    }
+  },
+  "schema_version": 1
+}

@@ -15,7 +15,7 @@ from sqlalchemy.orm import selectinload
 from app.core.auth import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
-from app.models.all_models import Place, WebsiteAudit, WebsiteFinding, WebsiteRecommendation
+from app.models.all_models import Place, WebsiteAudit, WebsiteFinding, WebsiteInvestigation, WebsiteRecommendation
 from app.services.website_intelligence import audit_versions
 from app.services.data_policy import can_analyze
 from app.services.website_intelligence.queue import reserve_audit, release_audit
@@ -30,6 +30,7 @@ TERMINAL = {"completed", "partial", "failed", "cancelled"}
 
 class WebsiteAssociationRequest(BaseModel):
     website_url: str | None = Field(min_length=4, max_length=2048)
+    replacement_rationale: str | None = Field(default=None, max_length=500)
 
     @field_validator("website_url")
     @classmethod
@@ -40,6 +41,16 @@ class WebsiteAssociationRequest(BaseModel):
             return normalize_http_url(value)
         except WebsiteInspectionError as exc:
             raise ValueError("Enter a valid public HTTP or HTTPS website URL") from exc
+
+    @field_validator("replacement_rationale")
+    @classmethod
+    def trim_replacement_rationale(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        if len(value) < 12:
+            raise ValueError("A documented replacement reason must contain at least 12 characters")
+        return value
 
 
 def _audit_summary(audit: WebsiteAudit, *, finding_count: int | None = None) -> dict:
@@ -163,13 +174,40 @@ async def associate_website(
     ).limit(1))
     if active:
         raise HTTPException(status_code=409, detail="Finish or cancel the active audit before changing its website")
+    if place.website == request.website_url:
+        return {"data": {
+            "place_id": str(place.id), "website_url": place.website,
+            "website_source": place.website_source,
+            "website_association_status": place.website_association_status,
+            "identity_evidence": place.website_identity_evidence or {},
+            "message": "No website association change was made.",
+        }, "meta": None, "errors": None}
+    strong = place.website_association_status in {"provider_supplied", "verified_official"}
+    if strong and not request.replacement_rationale:
+        raise HTTPException(status_code=409, detail="Replacing a provider-associated or verified website requires a documented reason")
+    now = datetime.utcnow()
+    investigation = WebsiteInvestigation(
+        user_id=user_id, place_id=place_id,
+        status="user_supplied" if request.website_url else "unknown",
+        canonical_effect="replacement_applied" if strong else "candidate_attached",
+        candidate_website_url=request.website_url, prior_website_url=place.website,
+        prior_association_status=place.website_association_status,
+        prior_identity_evidence=place.website_identity_evidence or {},
+        replacement_authorized_by_actor=bool(strong and request.replacement_rationale),
+        search_scope="Lead detail candidate association",
+        sources_checked=[], verification_method="other",
+        rationale=request.replacement_rationale or "User supplied a website candidate; independent identity verification remains pending.",
+        remaining_uncertainty="Website ownership and current association have not been independently verified.",
+        checked_at=now,
+    )
+    db.add(investigation)
     place.website = request.website_url
     place.website_status = "present" if request.website_url else "unknown"
     place.website_source = "user" if request.website_url else None
     place.website_association_status = "user_supplied" if request.website_url else "unavailable"
-    place.website_identity_evidence = {}
+    place.website_identity_evidence = {"authority": "user_supplied_candidate"} if request.website_url else {}
     place.website_inspected_at = None
-    place.website_associated_at = datetime.utcnow() if request.website_url else None
+    place.website_associated_at = now if request.website_url else None
     await db.commit()
     return {"data": {
         "place_id": str(place.id),
@@ -177,7 +215,7 @@ async def associate_website(
         "website_source": place.website_source,
         "website_association_status": place.website_association_status,
         "identity_evidence": place.website_identity_evidence,
-        "message": "This user-supplied website is a candidate until independent identity checks corroborate it." if request.website_url else "Website information is unavailable; no absence claim was made.",
+        "message": "This user-supplied website is a candidate; an independent audit must corroborate its identity before qualification." if request.website_url else "Website information is unavailable; no absence claim was made.",
     }, "meta": None, "errors": None}
 
 
