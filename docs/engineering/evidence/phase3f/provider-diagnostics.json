@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "release": "2026-11-18.0",
+  "duckdb_version": "2.0.1",
+  "persistence_authorized": false,
+  "persisted_real_records": 0,
+  "stac_selection": {
+    "elapsed_seconds": 0.565,
+    "place_files_in_release": 16,
+    "release_place_bytes": 12045633732,
+    "selected_files_for_manchester_bbox": 1,
+    "selected_file_declared_bytes": 771529616,
+    "selection_fails_closed": true,
+    "wildcard_fallback": false
+  },
+  "range_access": {
+    "range_bytes": 65536,
+    "responses": [
+      {"status": 206, "elapsed_seconds": 1.561, "content_range_valid": true},
+      {"status": 206, "elapsed_seconds": 1.525, "content_range_valid": true}
+    ]
+  },
+  "bounded_one_result_runs": [
+    {
+      "attempt": 1,
+      "deadline_seconds": 90,
+      "outcome": "completed",
+      "elapsed_seconds": 52.619,
+      "returned_records": 1,
+      "persisted": false,
+      "stac_selected_files": 1,
+      "stac_selected_declared_bytes": 771529616,
+      "http_gets": 41,
+      "profile_bytes_read": 10103696,
+      "profile_rows_scanned": 2652,
+      "row_groups_scanned": 6,
+      "row_groups_available": 411,
+      "peak_buffer_bytes": 25409822,
+      "bytes_spilled": 0,
+      "http_server_errors": 0,
+      "source_rights_passed": true,
+      "schema_validated": true,
+      "child_reaped": true
+    },
+    {
+      "attempt": 2,
+      "deadline_seconds": 90,
+      "outcome": "completed",
+      "elapsed_seconds": 53.29,
+      "returned_records": 1,
+      "persisted": false,
+      "stac_selected_files": 1,
+      "http_gets": 42,
+      "profile_bytes_read": 9931664,
+      "row_groups_scanned": 6,
+      "row_groups_available": 411,
+      "source_rights_passed": true,
+      "schema_validated": true,
+      "child_reaped": true
+    },
+    {
+      "attempt": 3,
+      "deadline_seconds": 90,
+      "outcome": "completed",
+      "elapsed_seconds": 51.758,
+      "returned_records": 1,
+      "persisted": false,
+      "stac_selected_files": 1,
+      "http_gets": 36,
+      "profile_bytes_read": 9722768,
+      "row_groups_scanned": 6,
+      "row_groups_available": 411,
+      "source_rights_passed": true,
+      "schema_validated": true,
+      "child_reaped": true
+    }
+  ],
+  "normal_twenty_result_request": {
+    "deadline_seconds": 90,
+    "outcome": "provider_timeout",
+    "stage": "remote_query",
+    "returned_records": 0,
+    "persisted": false,
+    "child_reaped": true,
+    "profile_available": false
+  },
+  "default_deadline_seconds": 45,
+  "cancellation": {
+    "cancel_after_seconds": 2,
+    "elapsed_seconds": 2.04,
+    "outcome": "scan_cancelled",
+    "child_reaped": true,
+    "temporary_query_directories_before": 1,
+    "temporary_query_directories_after": 1
+  },
+  "query_plan": {
+    "explain_only": true,
+    "operators_observed": ["READ_PARQUET", "FILTER", "LIMIT", "PROJECTION"],
+    "order_by_operator": false
+  },
+  "thread_experiment": {
+    "threads": 4,
+    "outcome": "completed",
+    "elapsed_seconds": 68.013,
+    "http_gets": 48,
+    "profile_bytes_read": 13568912,
+    "row_groups_scanned": 11,
+    "row_groups_available": 417,
+    "production_threads_retained": 2
+  },
+  "response_schema": [
+    {"column": "id", "type": "VARCHAR"},
+    {"column": "name", "type": "VARCHAR"},
+    {"column": "primary_category", "type": "VARCHAR"},
+    {"column": "alternates", "type": "VARCHAR[]"},
+    {"column": "category_hierarchy", "type": "VARCHAR[]"},
+    {"column": "confidence", "type": "DOUBLE"},
+    {"column": "address", "type": "STRUCT"},
+    {"column": "sources", "type": "STRUCT[]"},
+    {"column": "operating_status", "type": "VARCHAR"},
+    {"column": "latitude", "type": "DOUBLE"},
+    {"column": "longitude", "type": "DOUBLE"}
+  ],
+  "limitations": [
+    "One-result timings exceed the 45-second default on this host.",
+    "The 20-result request times out at 90 seconds.",
+    "Website, phone and social fields are not projected and remain unknown.",
+    "No study authorization was available, so successful real-provider rows were not persisted.",
+    "No real-record restart persistence test was performed; restart recovery is covered only with synthetic regression fixtures."
+  ]
+}

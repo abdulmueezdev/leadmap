@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from app.core.config import settings
-from app.services.data_policy import DataPolicyError, OVERTURE_SOURCE_LICENSES, evaluate_overture_sources
+from app.services.data_policy import DataPolicyError, evaluate_overture_sources
 from app.services.discovery_locations import SearchLocation, get_location
 
 
@@ -53,7 +53,101 @@ CATEGORY_LABELS = {
 }
 
 _RELEASE_RE = re.compile(r"^20\d\d-\d\d-\d\d\.\d+$")
-_SOURCE_TEMPLATE = "s3://overturemaps-us-west-2/release/{release}/theme=places/type=place/*"
+_STAC_TEMPLATE = "https://stac.overturemaps.org/{release}/collections.parquet"
+_PLACE_OBJECT_PREFIX = "s3://overturemaps-us-west-2/release/{release}/theme=places/type=place/"
+_MAX_SELECTED_PLACE_FILES = 4
+_MAX_SELECTED_PLACE_BYTES = 2_500_000_000
+_PROVIDER_COLUMNS = (
+    "id", "name", "primary_category", "alternates", "category_hierarchy", "confidence",
+    "address", "sources", "operating_status", "latitude", "longitude",
+)
+_PROVIDER_TYPE_PREFIXES = {
+    "id": ("VARCHAR", "STRING"),
+    "name": ("VARCHAR", "STRING"),
+    "primary_category": ("VARCHAR", "STRING"),
+    "alternates": ("VARCHAR[]", "STRING[]"),
+    "category_hierarchy": ("VARCHAR[]", "STRING[]"),
+    "confidence": ("DOUBLE", "FLOAT", "REAL"),
+    "address": ("STRUCT(",),
+    "sources": ("STRUCT(",),
+    "operating_status": ("VARCHAR", "STRING"),
+    "latitude": ("DOUBLE", "FLOAT", "REAL"),
+    "longitude": ("DOUBLE", "FLOAT", "REAL"),
+}
+_POLICY_REJECTIONS = {
+    "provider_provenance_missing", "provider_provenance_invalid", "provider_source_unknown",
+    "provider_source_not_approved", "provider_license_mismatch",
+}
+
+
+def _validated_place_path(value: Any, release: str) -> str:
+    """Accept only a plain AWS S3 URI inside the pinned Places release prefix."""
+    if not isinstance(value, str):
+        raise OvertureProviderError("provider_unavailable", {"failure_kind": "stac_path_invalid"})
+    prefix = _PLACE_OBJECT_PREFIX.format(release=release)
+    if not value.startswith(prefix) or not value.endswith(".parquet"):
+        raise OvertureProviderError("provider_unavailable", {"failure_kind": "stac_path_invalid"})
+    relative = value[len(prefix):]
+    if (not relative or any(part in {"", ".", ".."} for part in relative.split("/"))
+            or any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-./=" for char in relative)):
+        raise OvertureProviderError("provider_unavailable", {"failure_kind": "stac_path_invalid"})
+    return value
+
+
+def _select_place_files(connection: Any, release: str, bbox: tuple[float, float, float, float]) -> tuple[list[str], dict[str, Any]]:
+    """Select intersecting files from the pinned STAC index; never fall back to a release-wide glob."""
+    west, south, east, north = bbox
+    started = time.perf_counter()
+    try:
+        rows = connection.execute(
+            """
+            SELECT assets.aws.alternate.s3.href,
+                   assets.aws.\"file:size\",
+                   bbox.xmin, bbox.ymin, bbox.xmax, bbox.ymax
+            FROM read_parquet(?)
+            WHERE collection = 'place'
+              AND bbox.xmin < ? AND bbox.xmax > ?
+              AND bbox.ymin < ? AND bbox.ymax > ?
+            """,
+            [_STAC_TEMPLATE.format(release=release), east, west, north, south],
+        ).fetchall()
+    except Exception as exc:
+        raise OvertureProviderError(
+            "provider_unavailable",
+            {"failure_kind": "stac_index", "exception_type": type(exc).__name__},
+        ) from exc
+
+    paths: list[str] = []
+    selected_bytes = 0
+    seen: set[str] = set()
+    for row in rows:
+        if not isinstance(row, (tuple, list)) or len(row) < 2:
+            raise OvertureProviderError("provider_unavailable", {"failure_kind": "stac_row_invalid"})
+        path = _validated_place_path(row[0], release)
+        size = row[1]
+        if type(size) is not int or size <= 0:
+            raise OvertureProviderError("provider_unavailable", {"failure_kind": "stac_size_invalid"})
+        if path in seen:
+            continue
+        seen.add(path)
+        paths.append(path)
+        selected_bytes += size
+        if len(paths) > _MAX_SELECTED_PLACE_FILES or selected_bytes > _MAX_SELECTED_PLACE_BYTES:
+            raise OvertureProviderError("provider_unavailable", {"failure_kind": "stac_selection_limit"})
+    return paths, {
+        "stac_selected_file_count": len(paths),
+        "stac_selected_declared_bytes": selected_bytes,
+        "stac_select_seconds": round(time.perf_counter() - started, 3),
+    }
+
+
+def _validate_provider_schema(columns: list[str], types: list[str]) -> None:
+    if columns != list(_PROVIDER_COLUMNS) or len(types) != len(columns):
+        raise OvertureProviderError("provider_invalid_response", {"failure_kind": "provider_schema"})
+    for column, data_type in zip(columns, types):
+        normalized = data_type.upper()
+        if not normalized.startswith(_PROVIDER_TYPE_PREFIXES[column]):
+            raise OvertureProviderError("provider_invalid_response", {"failure_kind": "provider_schema"})
 
 
 def _first(values: Any) -> str | None:
@@ -234,21 +328,37 @@ class OverturePlacesProvider:
             connection.execute("SET profiling_mode='detailed'")
             connection.execute("SET enable_profiling='json'")
             connection.execute("SET profiling_output=?", [str(temp_dir / "profile.json")])
-            source = _SOURCE_TEMPLATE.format(release=self.release)
-            allowed_sources = sorted(
-                key for key, rule in OVERTURE_SOURCE_LICENSES.items()
-                if rule.retention_allowed and rule.analysis_allowed and rule.export_allowed
-            )
-            source_sql = ", ".join("'" + value.replace("'", "''") + "'" for value in allowed_sources)
+            stage.write_text("stac_index")
+            source_paths, stac_metrics = _select_place_files(connection, self.release, location.bbox)
+            if not source_paths:
+                stage.write_text("complete")
+                return [], {
+                    **stac_metrics,
+                    "release": self.release,
+                    "query_seconds": round(time.perf_counter() - started, 3),
+                    "rows_examined": 0,
+                    "duplicates_removed": 0,
+                    "location_id": location.id,
+                    "bbox": list(location.bbox),
+                    "category": selected[0] if len(selected) == 1 else None,
+                    "categories": selected,
+                    "network_bytes": None,
+                    "temporary_files_bytes_at_query_end": 0,
+                }
+            # Paths have been checked against the exact bucket, release and theme before SQL construction.
+            source = "[" + ", ".join("'" + path + "'" for path in source_paths) + "]"
+            # Do not overfetch licensed candidates: each additional selected row can require another
+            # remote Parquet range read. Disallowed or malformed provenance is rejected before output.
+            candidate_limit = limit
             query = f"""
-                SELECT id, version, names.primary AS name, basic_category,
+                SELECT id, names.primary AS name,
                        taxonomy.primary AS primary_category, taxonomy.alternates AS alternates,
                        taxonomy.hierarchy AS category_hierarchy,
-                       confidence, websites, socials, phones, addresses[1] AS address,
+                       confidence, addresses[1] AS address,
                        sources, operating_status,
                        (bbox.ymin + bbox.ymax) / 2.0 AS latitude,
                        (bbox.xmin + bbox.xmax) / 2.0 AS longitude
-                FROM read_parquet('{source}')
+                FROM read_parquet({source}, union_by_name=true)
                 WHERE bbox.xmin BETWEEN ? AND ?
                   AND bbox.ymin BETWEEN ? AND ?
                   AND addresses[1].country = ?
@@ -260,19 +370,23 @@ class OverturePlacesProvider:
                     OR list_has_any(taxonomy.hierarchy, ?)
                   )
                   AND operating_status IS DISTINCT FROM 'permanently_closed'
-                  AND len(sources) > 0
-                  AND len(list_filter(list_transform(sources, lambda source: lower(source.dataset)), lambda source: source IN ({source_sql}))) = len(sources)
-                ORDER BY id
                 LIMIT ?
             """
             west, south, east, north = location.bbox
             params = [west, east, south, north, location.country_code]
             params.extend(locality.casefold() for locality in location.localities)
             params.extend(allowed)
-            params.extend([list(allowed), limit])
+            params.extend([list(allowed), candidate_limit])
             stage.write_text("remote_query")
-            raw = connection.execute(query, params).fetchall()
-            columns = [column[0] for column in connection.description]
+            cursor = connection.execute(query, params)
+            columns = [column[0] for column in cursor.description]
+            column_types = [str(column[1]) for column in cursor.description]
+            stage.write_text("schema_validation")
+            _validate_provider_schema(columns, column_types)
+            raw = cursor.fetchall()
+            # The LIMIT above bounds this in-memory ordering; sorting all matching remote rows can scan
+            # every selected row group before returning the first result.
+            raw.sort(key=lambda values: str(values[0] or ""))
             stage.write_text("normalizing")
             connection.execute("PRAGMA disable_profiling")
             diagnostics = {}
@@ -301,6 +415,7 @@ class OverturePlacesProvider:
                 diagnostics["telemetry_incomplete"] = True
             rows: list[dict[str, Any]] = []
             duplicate_count = 0
+            policy_rejected = 0
             seen_ids: set[str] = set()
             for values in raw:
                 row = dict(zip(columns, values))
@@ -318,7 +433,8 @@ class OverturePlacesProvider:
                 try:
                     rows.append(normalize_feature(row, self.release))
                 except OvertureProviderError as exc:
-                    if exc.code == "provider_record_closed":
+                    if exc.code == "provider_record_closed" or exc.code in _POLICY_REJECTIONS:
+                        policy_rejected += exc.code in _POLICY_REJECTIONS
                         continue
                     raise
             elapsed = time.perf_counter() - started
@@ -331,16 +447,21 @@ class OverturePlacesProvider:
             stage.write_text("complete")
             return rows[:limit], {
                 **diagnostics,
+                **stac_metrics,
                 "release": self.release,
                 "query_seconds": round(elapsed, 3),
                 "rows_examined": len(raw),
+                "candidate_limit": candidate_limit,
                 "duplicates_removed": duplicate_count,
+                "policy_rejected_before_persistence": policy_rejected,
                 "location_id": location.id,
                 "bbox": list(location.bbox),
                 "category": selected[0] if len(selected) == 1 else None,
                 "categories": selected,
                 "network_bytes": None,
                 "temporary_files_bytes_at_query_end": temporary_files_bytes_at_query_end,
+                "schema_columns": columns,
+                "schema_types": column_types,
             }
         except OvertureProviderError:
             raise
@@ -351,6 +472,7 @@ class OverturePlacesProvider:
             kind = "remote_query"
             for label, words in (
                 ("extension", ("extension", "httpfs.duckdb_extension")),
+                ("stac", ("stac",)),
                 ("dns", ("resolve host", "name resolution", "could not resolve")),
                 ("tls", ("certificate", "ssl error", "tls handshake")),
                 ("memory", ("out of memory", "memory limit")),
@@ -412,7 +534,11 @@ class OverturePlacesProvider:
                 result = response.get("result")
                 if (not isinstance(result, list) or len(result) != 2 or not isinstance(result[0], list)
                         or not isinstance(result[1], dict) or result[1].get("release") != self.release
-                        or (not result[0] and result[1].get("rows_examined") != 0)):
+                        or len(result[0]) > limit
+                        or type(result[1].get("rows_examined")) is not int
+                        or result[1]["rows_examined"] < 0
+                        or type(result[1].get("policy_rejected_before_persistence", 0)) is not int
+                        or result[1].get("policy_rejected_before_persistence", 0) < 0):
                     raise OvertureProviderError("provider_invalid_response")
                 rows, stats = result
                 return rows, stats, metadata
@@ -423,7 +549,8 @@ class OverturePlacesProvider:
             finally:
                 try:
                     stage = progress.read_text()
-                    if stage in {"initializing", "httpfs", "remote_query", "normalizing", "complete"}:
+                    if stage in {"initializing", "httpfs", "stac_index", "remote_query",
+                                 "schema_validation", "normalizing", "complete"}:
                         metadata["stage"] = stage
                 except OSError:
                     pass
