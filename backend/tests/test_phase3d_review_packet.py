@@ -1,9 +1,12 @@
+import json
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from scripts.build_phase3d_review_packet import build_packet, inventory_for, sanitized_packet
+from scripts.build_phase3d_review_packet import build_packet, inventory_for, sanitized_packet, write_private
 
 
 class Phase3DReviewPacketTests(unittest.TestCase):
@@ -105,6 +108,8 @@ class Phase3DReviewPacketTests(unittest.TestCase):
 
     def test_sanitized_packet_preserves_prediction_and_case_ids_without_source_urls(self):
         packet = build_packet(self.cohorts, self.decisions, self.audits, per_stratum=1)
+        packet["case_records"][0]["review"] = {"reviewer_id": "private-reviewer", "rationale": "private note"}
+        packet["case_records"][0]["review_history"] = [{"reviewer_id": "private-reviewer", "rationale": "private note"}]
         public = sanitized_packet(packet)
         self.assertEqual([r["case_id"] for r in public["case_records"]], [r["case_id"] for r in packet["case_records"]])
         self.assertEqual([r["prediction"]["prediction_digest"] for r in public["case_records"]],
@@ -113,11 +118,51 @@ class Phase3DReviewPacketTests(unittest.TestCase):
         self.assertNotIn("https://", str(public))
         self.assertNotIn("private business name", str(public))
         self.assertNotIn("business_case_id", public["case_records"][0])
+        self.assertNotIn("private-reviewer", str(public))
+        self.assertNotIn("private note", str(public))
+        self.assertIsNone(public["case_records"][0]["review"])
+        self.assertEqual(public["case_records"][0]["review_history"], [])
         self.assertNotIn("audit_ref", public["case_records"][0]["observation_scope"])
         self.assertEqual(public["case_records"][0]["location"], "GB")
         self.assertTrue(all(ref.startswith("evidence-") for row in public["case_records"] for ref in row["prediction"]["evidence_references"]))
         self.assertTrue(all(ref.startswith("evidence-") for row in public["case_records"] for ref in (item["evidence_ref"] for item in row["original_evidence"])))
         self.assertFalse(public["owner_only"])
+
+    def test_rebuild_preserves_history_for_the_same_frozen_predictions(self):
+        first = build_packet(self.cohorts, self.decisions, self.audits, per_stratum=1)
+        row = first["case_records"][0]
+        row["review"] = {"classification": "ambiguous", "reviewer_id": "owner-pseudonym"}
+        row["review_history"] = [{"sequence": 1, "action": "recorded", "current": row["review"]}]
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "private" / "review.json"
+            write_private(first, target)
+            mode = os.stat(target).st_mode & 0o777
+            rebuilt = build_packet(self.cohorts, self.decisions, self.audits, per_stratum=1)
+            write_private(rebuilt, target)
+            saved = json.loads(target.read_text(encoding="utf-8"))
+            self.assertEqual(mode, 0o600)
+            self.assertEqual(saved["evaluation_id"], first["evaluation_id"])
+            self.assertEqual(saved["case_records"][0]["review"], row["review"])
+            self.assertEqual(saved["case_records"][0]["review_history"], row["review_history"])
+            self.assertEqual(list(target.parent.glob("review.archive.*.json")), [])
+
+    def test_changed_prediction_archives_prior_packet_and_gets_new_evaluation_id(self):
+        first = build_packet(self.cohorts, self.decisions, self.audits, per_stratum=1)
+        first["case_records"][0]["review"] = {"classification": "positive", "reviewer_id": "owner-pseudonym"}
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "private" / "review.json"
+            write_private(first, target)
+            updated = build_packet(self.cohorts, self.decisions, self.audits, per_stratum=1)
+            updated["case_records"][0]["prediction"]["prediction_digest"] = "new-frozen-prediction-digest"
+            write_private(updated, target)
+            saved = json.loads(target.read_text(encoding="utf-8"))
+            archives = list(target.parent.glob("review.archive.*.json"))
+            self.assertNotEqual(saved["evaluation_id"], first["evaluation_id"])
+            self.assertIsNone(saved["case_records"][0]["review"])
+            self.assertEqual(len(archives), 1)
+            archived = json.loads(archives[0].read_text(encoding="utf-8"))
+            self.assertEqual(archived["case_records"][0]["review"]["classification"], "positive")
+            self.assertEqual(os.stat(archives[0]).st_mode & 0o777, 0o600)
 
 
 if __name__ == "__main__":

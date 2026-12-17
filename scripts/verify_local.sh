@@ -4,7 +4,7 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 MODE="${1:-regression}"
-EVIDENCE_PHASE=phase3
+EVIDENCE_PHASE="${LEADMAP_EVIDENCE_PHASE:-phase3}"
 export LEADMAP_EVIDENCE_PHASE="$EVIDENCE_PHASE"
 EVIDENCE_OUTPUT="$ROOT/docs/engineering/evidence/$EVIDENCE_PHASE/$MODE"
 unset LEADMAP_REAL_OVERTURE_PILOT LEADMAP_REAL_WEBSITE_PILOT

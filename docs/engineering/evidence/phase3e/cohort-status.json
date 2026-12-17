@@ -1,0 +1,53 @@
+{
+  "challenge": {
+    "dimensions_missing": [
+      "existing_booking_ordering",
+      "healthy_website",
+      "incomplete_audit",
+      "material_opportunity_candidate",
+      "minor_technical_issue",
+      "missing_provider_url",
+      "service_category_mismatch",
+      "uncertain_identity"
+    ],
+    "dimensions_covered_by_phase3e_enrollment": [],
+    "historical_candidate_cases": 4,
+    "new_real_cases_enrolled": 0,
+    "new_phase3e_predictions_frozen": 0,
+    "target_total_range": [
+      15,
+      20
+    ]
+  },
+  "diagnostic_private_review_queue": {
+    "case_count": 12,
+    "challenge_cases": 5,
+    "completed_reviews": 0,
+    "independent_labels": 0,
+    "metrics_eligible": false,
+    "owner_only": true,
+    "representative_cases": 7
+  },
+  "historical_baseline_only": {
+    "challenge_businesses": 4,
+    "challenge_service_decision_rows": 28,
+    "independent_determinate_labels": 0,
+    "representative_businesses": 30,
+    "representative_service_decision_rows": 227
+  },
+  "representative": {
+    "new_businesses_enrolled": 0,
+    "new_phase3e_predictions_frozen": 0,
+    "target_businesses_approximate": 30
+  },
+  "source_and_suppression_clearance": {
+    "rights_confirmed_records_in_challenge_inventory": 0,
+    "suppression_clear_records_in_challenge_inventory": 0
+  },
+  "study_labels": {
+    "ambiguous": 0,
+    "independent_determinate": 0,
+    "owner": 0,
+    "reviewed": 0
+  }
+}

@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -172,6 +172,16 @@ async def get_lead_details(
         raise HTTPException(status_code=404, detail="Lead not found")
     if not can_analyze(place.source_provider, place.license_id, place.source_provenance):
         raise HTTPException(status_code=404, detail="Lead not found")
+    suppression = await db.scalar(select(SuppressionEntry).where(
+        SuppressionEntry.user_id == user_id,
+        SuppressionEntry.source_provider == place.source_provider,
+        or_(
+            and_(SuppressionEntry.external_provider_id.is_not(None),
+                 SuppressionEntry.external_provider_id == place.external_provider_id),
+            and_(SuppressionEntry.google_place_id.is_not(None),
+                 SuppressionEntry.google_place_id == place.google_place_id),
+        ),
+    ).order_by(SuppressionEntry.created_at.desc()).limit(1))
     score = await db.scalar(select(LeadScore).where(
         LeadScore.place_id == place.id,
         LeadScore.rule_set_id == rule_set_id,
@@ -183,6 +193,9 @@ async def get_lead_details(
         "website_source": place.website_source,
         "website_association_status": place.website_association_status,
         "website_identity_evidence": place.website_identity_evidence or {},
+        "suppressed": suppression is not None,
+        "suppression_reason": suppression.reason if suppression else None,
+        "suppressed_at": suppression.created_at.isoformat() if suppression and suppression.created_at else None,
         "formatted_address": place.formatted_address, "rating": place.rating,
         "user_ratings_total": place.user_ratings_total, "place_types": place.place_types,
         "score": score.normalized_score if score else None,

@@ -396,6 +396,23 @@ try {
   await waitForText(page, 'Fixture Dental Office', 15000);
   console.log('PASS | browser state survived frontend restart and page refresh');
 
+  stage = 'suppression_workflow';
+  await page.evaluate(() => {
+    [...document.querySelectorAll('a')].find((item) => item.textContent.trim() === 'Fixture Dental Office')?.click();
+  });
+  await waitForText(page, 'Fixture Dental Office', 10000);
+  check((await page.$$('button[aria-label="Suppress business"]')).length === 1, 'suppression_requires_outreach_action');
+  check(!(await page.$eval('body', (body) => body.innerText)).includes('AI OUTREACH DRAFT'), 'outreach_ui_visible_in_supervised_trial');
+  await page.click('button[aria-label="Suppress business"]');
+  await waitForText(page, 'SUPPRESS LEAD?', 5000);
+  await page.waitForSelector('[role="dialog"] button:last-of-type');
+  await page.click('[role="dialog"] button:last-of-type');
+  await waitForText(page, 'SUPPRESSED · EXCLUDED FROM ACTIVE LEAD RESULTS', 10000);
+  await page.reload({ waitUntil: 'networkidle2' });
+  await waitForText(page, 'SUPPRESSED · EXCLUDED FROM ACTIVE LEAD RESULTS', 10000);
+  check(!(await page.$('button[aria-label="Suppress business"]')), 'suppressed_business_still_offered_for_action');
+  console.log('PASS | browser suppression is available without outreach and remains visible after reload');
+
   const apiPaths = [...new Set(network.map((item) => `${item.method} ${item.path} ${item.status}`))].sort();
   await fs.writeFile(path.join(evidence, 'browser-network.json'), JSON.stringify({
     request_count: network.length,
@@ -416,6 +433,7 @@ try {
   check(network.some((item) => item.method === 'POST' && item.path.startsWith('/v1/leads/') && item.path.endsWith('/website-audits') && item.status === 202), 'browser_website_audit_request_missing');
   check(network.some((item) => item.path.startsWith('/v1/website-audits/') && item.status === 200), 'browser_website_audit_poll_missing');
   check(network.some((item) => item.method === 'PATCH' && item.path.endsWith('/assessment') && item.status === 200), 'browser_assessment_missing');
+  check(network.some((item) => item.method === 'POST' && item.path === '/v1/suppression' && item.status === 200), 'browser_suppression_request_missing');
   check(network.some((item) => item.path.startsWith('/auth/v1/logout') && item.status === 204), 'browser_logout_request_missing');
   console.log(`NETWORK | responses=${network.length} unique=${apiPaths.length} console_errors=${consoleErrors.length} page_errors=${pageErrors.length}`);
   for (const name of [

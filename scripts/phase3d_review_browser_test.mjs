@@ -1,4 +1,6 @@
 import path from 'node:path';
+import fs from 'node:fs/promises';
+import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 import puppeteer from 'puppeteer';
 
@@ -72,6 +74,17 @@ try {
   await page.select('#cohort-filter', 'representative');
   await page.click('#case-list button');
   if (!(await page.$eval('#case-view', el => el.innerText.includes('Local edit history (2 events)')))) throw new Error('browser storage did not preserve review edits');
+
+  const newEvaluation = JSON.parse(await fs.readFile(fixture, 'utf8'));
+  newEvaluation.evaluation_id = 'synthetic-evaluation-v2';
+  const revisedPath = path.join(os.tmpdir(), `leadmap-review-new-evaluation-${process.pid}.json`);
+  await fs.writeFile(revisedPath, JSON.stringify(newEvaluation));
+  await (await page.$('#packet-file')).uploadFile(revisedPath);
+  await page.waitForFunction(() => document.querySelector('#packet-state')?.textContent.includes('synthetic-evaluation-v2'));
+  await page.select('#cohort-filter', 'representative');
+  await page.click('#case-list button');
+  if (await page.$eval('#classification', el => el.value) !== '') throw new Error('prior evaluation label leaked into a new evaluation id');
+  await fs.unlink(revisedPath);
 
   await (await page.$('#packet-file')).uploadFile(suppressedFixture);
   await page.waitForFunction(() => document.querySelector('#message').innerText.includes('No cases passed'));

@@ -11,6 +11,8 @@ import ipaddress
 import json
 import os
 import re
+import tempfile
+import uuid
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,7 +32,8 @@ QUEUE_SIZE_PER_STRATUM = 4
 
 
 def _digest(value):
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+    payload = value if isinstance(value, bytes) else value.encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
 
 
 def _case_id(lead_ref, service):
@@ -263,6 +266,7 @@ def build_packet(cohorts, decisions, audits, packet_id="phase3d-high-information
     return {
         "schema_version": 1,
         "packet_id": packet_id,
+        "evaluation_id": str(uuid.uuid4()),
         "record_kind": "real_historical_review_packet",
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "purpose": "Purposeful high-information review queue; descriptive only, not a representative accuracy sample.",
@@ -275,6 +279,7 @@ def build_packet(cohorts, decisions, audits, packet_id="phase3d-high-information
 
 def inventory_for(packet):
     cases = packet["case_records"]
+    reviews = [case["review"] for case in cases if isinstance(case.get("review"), dict)]
     return {
         "schema_version": 1,
         "packet_id": packet["packet_id"],
@@ -286,8 +291,8 @@ def inventory_for(packet):
         "selected_case_count": len(cases),
         "permitted_source_url_count": sum(len(c["permitted_source_urls"]) for c in cases),
         "cases_with_original_evidence": sum(bool(c["original_evidence"]) for c in cases),
-        "completed_human_reviews": 0,
-        "independent_labels": 0,
+        "completed_human_reviews": len(reviews),
+        "independent_labels": sum(review.get("reviewer_role") in {"owner", "independent_reviewer"} for review in reviews),
         "metrics_eligible": False,
         "source_urls_or_reviewer_notes_in_inventory": False,
         "production_credentials_required": False,
@@ -298,8 +303,12 @@ def sanitized_packet(packet):
     public = json.loads(json.dumps(packet))
     public["record_kind"] = "sanitized_owner_review_packet"
     public["owner_only"] = False
+    public.pop("evaluation_id", None)
     public["privacy_notice"] = "Source URLs, reviewer notes, business names, contact values, raw provider identifiers, internal references, and precise city are not included. Evidence references are replaced with local sequence labels. This purposeful queue is not metric-eligible."
     for case in public["case_records"]:
+        # Reviewer identity, rationale, labels, and edit history remain private.
+        case["review"] = None
+        case["review_history"] = []
         location = case.get("location") or ""
         case["location"] = location.rsplit(", ", 1)[-1] if ", " in location else "Location withheld"
         case.pop("business_case_id", None)
@@ -324,15 +333,68 @@ def sanitized_packet(packet):
 def write_private(packet, path):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    os.chmod(path.parent, 0o700)
+
+    def freeze_signature(value):
+        rows = []
+        for case in value.get("case_records", []):
+            rows.append({
+                "case_id": case.get("case_id"),
+                "business_case_id": case.get("business_case_id"),
+                "cohort": case.get("cohort"),
+                "service_proposed": case.get("service_proposed"),
+                "source_provenance": case.get("source_provenance"),
+                "prediction": case.get("prediction"),
+                "observation_scope": case.get("observation_scope"),
+                "permitted_source_urls": case.get("permitted_source_urls"),
+                "review_controls": case.get("review_controls"),
+            })
+        return _digest(json.dumps(rows, sort_keys=True, separators=(",", ":")))
+
+    def write_exclusive(target, contents):
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+        descriptor = os.open(target, flags, 0o600)
+        with os.fdopen(descriptor, "wb") as handle:
+            os.fchmod(handle.fileno(), 0o600)
+            handle.write(contents)
+            handle.flush()
+            os.fsync(handle.fileno())
+
+    if path.exists():
+        existing_bytes = path.read_bytes()
+        try:
+            existing = json.loads(existing_bytes)
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError("existing private review packet is unreadable; refusing to overwrite it") from exc
+        if existing.get("schema_version") != 1 or not isinstance(existing.get("case_records"), list):
+            raise ValueError("existing private review packet has an unsupported schema; refusing to overwrite it")
+        if freeze_signature(existing) == freeze_signature(packet):
+            packet["evaluation_id"] = existing.get("evaluation_id") or existing.get("packet_id") or packet["evaluation_id"]
+            prior_cases = {case.get("case_id"): case for case in existing["case_records"]}
+            for case in packet["case_records"]:
+                prior = prior_cases.get(case.get("case_id"))
+                if prior:
+                    case["review"] = prior.get("review")
+                    case["review_history"] = prior.get("review_history") or []
+        else:
+            archive_id = _digest(existing_bytes)[:12]
+            archive = path.with_name(f"{path.stem}.archive.{archive_id}{path.suffix}")
+            if not archive.exists():
+                write_exclusive(archive, existing_bytes)
+
+    contents = (json.dumps(packet, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
     try:
-        os.chmod(path.parent, 0o700)
-    except OSError:
-        pass
-    path.write_text(json.dumps(packet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            os.fchmod(handle.fileno(), 0o600)
+            handle.write(contents)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary_name, path)
         os.chmod(path, 0o600)
-    except OSError:
-        pass
+    finally:
+        if os.path.exists(temporary_name):
+            os.unlink(temporary_name)
 
 
 def main():

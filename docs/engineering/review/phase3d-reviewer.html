@@ -110,7 +110,7 @@
       if (!allowed.length) throw new Error('No cases passed the source-rights and suppression gates.');
       packet = structuredClone({...value, case_records: allowed});
       for (const row of packet.case_records) row.review_history ||= [];
-      storageKey = `leadmap-phase3d-review:${packet.packet_id}`;
+      storageKey = `leadmap-phase3d-review:${packet.evaluation_id || packet.packet_id}`;
       const saved = localStorage.getItem(storageKey);
       if (saved) {
         const state = JSON.parse(saved);
@@ -120,7 +120,8 @@
       document.querySelector('#queue-panel').classList.remove('hidden');
       document.querySelector('#review-layout').classList.remove('hidden');
       document.querySelector('#queue-description').textContent = `${packet.purpose || 'Review packet'}${packet.metrics_eligible === false ? ' This diagnostic selection is not eligible for representative commercial metrics.' : ''}`;
-      document.querySelector('#packet-state').textContent = `${packet.case_records.length} policy-eligible cases loaded. No review labels are created automatically.`;
+      const evaluationId = packet.evaluation_id || packet.packet_id;
+      document.querySelector('#packet-state').textContent = `${packet.case_records.length} policy-eligible cases loaded for evaluation ${evaluationId}. No review labels are created automatically.`;
       document.querySelector('#export-json').disabled = false;
       document.querySelector('#export-csv').disabled = false;
       message.textContent = '';

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Check, X, Star, Phone, ArrowLeft } from 'lucide-react';
-import { useLeadDetail, useGenerateEmail } from '../hooks/useLeads';
+import { useLeadDetail } from '../hooks/useLeads';
 import { useSuppressLead } from '../hooks/useSuppression';
 import ScoreBadge from '../components/ui/ScoreBadge';
 import SignalChip from '../components/ui/SignalChip';
@@ -111,37 +111,16 @@ const LeadDetailPage = () => {
   const [searchParams] = useSearchParams();
   const scanId = searchParams.get('scan_id');
   const { data, isLoading, isError } = useLeadDetail(id, scanId);
-  const generateEmail = useGenerateEmail();
   const suppressLead = useSuppressLead();
 
-  const [draft, setDraft] = useState(null);
-  const [copied, setCopied] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-
-  const handleCopy = () => {
-    if (!draft) return;
-    const text = `Subject: ${draft.subject}\n\n${draft.body}`;
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleGenerateDraft = async () => {
-    try {
-      const res = await generateEmail.mutateAsync(id);
-      setDraft(res.draft);
-    } catch {
-      alert("Failed to generate draft.");
-    }
-  };
 
   const confirmSuppress = async () => {
     try {
       await suppressLead.mutateAsync({ leadId: data.id, businessName: data.name });
       setIsModalOpen(false);
-      navigate(`/leads${scanId ? `?scan_id=${encodeURIComponent(scanId)}` : ''}`);
     } catch {
-      alert("Failed to suppress lead.");
+      // The mutation state is shown beside the suppression control.
     }
   };
 
@@ -202,9 +181,21 @@ const LeadDetailPage = () => {
             )}
           </div>
         </div>
-        <div title="Historical rules-based score"><small>Legacy score</small> <ScoreBadge score={data.score} size="lg" /></div>
+        <div title="Historical discovery signal; it is not a commercial qualification or buying-interest assessment">
+          <small>Legacy discovery score · not an opportunity rating</small> <ScoreBadge score={data.score} size="lg" />
+        </div>
+        {!data.suppressed && <Button type="button" variant="destructive" aria-label="Suppress business" onClick={() => setIsModalOpen(true)} disabled={suppressLead.isPending}>
+          SUPPRESS BUSINESS
+        </Button>}
       </div>
 
+      {data.suppressed ? <Card role="status" aria-label="Suppressed business" style={{ borderColor: 'var(--red)' }}>
+        <h2 style={{ marginTop: 0 }}>SUPPRESSED · EXCLUDED FROM ACTIVE LEAD RESULTS</h2>
+        <p>This business is suppressed. It is not available for active qualification or research in this view.</p>
+        {data.suppression_reason && <p>Recorded reason: {data.suppression_reason}</p>}
+        {data.suppressed_at && <small>Suppressed {new Date(data.suppressed_at).toLocaleString()}</small>}
+        <Link to="/suppression">MANAGE SUPPRESSION LIST</Link>
+      </Card> : <>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
         
         <Card style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -283,46 +274,14 @@ const LeadDetailPage = () => {
       <LeadQualification lead={data} profileId={searchParams.get('profile_id')} />
       <WebsiteInvestigationPanel leadId={data.id} />
       <WebsiteAuditPanel lead={data} />
-
-      <Card style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 'bold' }}>AI OUTREACH DRAFT</h2>
-          {draft && (
-            <Button variant="ghost" size="sm" onClick={handleGenerateDraft} disabled={generateEmail.isPending} style={{ border: 'none', textDecoration: 'underline' }}>
-              {generateEmail.isPending ? 'GENERATING...' : 'REGENERATE'}
-            </Button>
-          )}
-        </div>
-
-        {!draft ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '32px 0' }}>
-            <Button onClick={handleGenerateDraft} disabled={generateEmail.isPending} size="lg">
-              {generateEmail.isPending ? 'GENERATING...' : 'GENERATE DRAFT'}
-            </Button>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px', border: '1px solid var(--border)', padding: '16px' }}>
-              <div style={{ color: 'var(--gold)', fontWeight: '500', marginBottom: '16px' }}>Subject: {draft.subject}</div>
-              <div style={{ color: 'var(--black)', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{draft.body}</div>
-            </div>
-            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-              <Button onClick={handleCopy} variant="primary" style={{ minWidth: '150px' }}>
-                {copied ? 'COPIED ✓' : 'COPY EMAIL'}
-              </Button>
-              <Button onClick={() => setIsModalOpen(true)} variant="ghost" style={{ color: 'var(--red)' }}>
-                SUPPRESS LEAD
-              </Button>
-            </div>
-          </div>
-        )}
-      </Card>
+      </>}
 
       <Modal 
         isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onConfirm={confirmSuppress}
         isPending={suppressLead.isPending} title="SUPPRESS LEAD?"
-        body={`${data.name} will be excluded from all future scans and hidden from your leads list.`}
+        body={`${data.name} will be hidden from active lead results and excluded from qualification. You can manage the suppression from the suppression list.`}
       />
+      {suppressLead.isError && <p role="alert">This business could not be suppressed. Retry the action.</p>}
     </div>
   );
 };

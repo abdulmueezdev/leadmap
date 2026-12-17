@@ -573,6 +573,13 @@ async def _run_cases() -> None:
             suppression = await client.post(f"{API_URL}/v1/suppression", json={"place_id": b_place, "reason": "fixture isolation check"}, headers=_headers(USER_B))
             suppression_id = suppression.json()["data"]["id"]
             _assert(suppression.status_code == 200, "suppression_setup_failed")
+            suppressed_detail = await client.get(f"{API_URL}/v1/leads/{b_place}", headers=_headers(USER_B))
+            _assert(suppressed_detail.status_code == 200
+                    and suppressed_detail.json()["data"]["suppressed"] is True
+                    and suppressed_detail.json()["data"]["suppression_reason"] == "fixture isolation check",
+                    "suppressed_detail_status_missing")
+            visible_b = await client.get(f"{API_URL}/v1/leads", headers=_headers(USER_B))
+            _assert(all(row["id"] != b_place for row in visible_b.json()["data"]), "suppressed_lead_visible_in_active_results")
             _assert((await client.delete(f"{API_URL}/v1/suppression/{suppression_id}", headers=_headers(USER_A))).status_code == 404, "cross_user_suppression_delete_succeeded")
 
             export = await client.post(f"{API_URL}/v1/exports", json={"place_ids": [b_place]}, headers=_headers(USER_B))
