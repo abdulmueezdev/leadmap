@@ -54,6 +54,41 @@ Trade-offs measured or known from this investigation:
 
 Until those decisions are recorded, keep using the remote read-only path, report its limits, and do not persist real provider records.
 
+## Phase 3G follow-up
+
+Phase 3G retained the measured Phase 3F diagnosis: wide remote object access
+caused latency-sensitive request fan-out, and STAC file selection reduced the
+scope without making a 20-result remote query reliable. No Phase 3G live query
+was run, so the Phase 3F timings, selected-file schema result, object sizes,
+query profile, and request counts remain the last measured provider evidence.
+They must not be presented as a Phase 3G recheck.
+
+The Phase 3G refresh dry run stopped before STAC or object access with
+`authorization_status=authorization_blocked`, `storage_status=verified`,
+`query_started=false`, and `real_records_persisted=0`. FileVault was On, but the
+owner's application database, writer role, backup paths, and database volume
+were not connected or verified. The authorization record was not read or
+changed. Therefore no current-release schema compatibility, real source-policy
+distribution, bounded real-provider completion, persistence, or restart result
+can be asserted for Phase 3G.
+
+Phase 3G added a source-filtered local regional index path with bounded DuckDB
+extraction and PostgreSQL staging/activation controls. Its extraction and
+search tests used only local synthetic fixtures; these establish the tested
+software behavior, not successful Overture access or live discovery. The UI
+uses the local path for Lahore and fails closed if no authorized index is
+available; it does not silently fall back to the unreliable remote request.
+The local derivative remains unpopulated with real records.
+
+The provider recovery is therefore **not complete**. The practical root cause
+remains the measured remote range-request fan-out; the Phase 3G local path is
+implemented but cannot be validated with real data until the owner authorizes
+the study and provisions a verified database and retention location. The prior
+90-second timeout remains a failure, and no timeout increase or retry count is
+claimed as a remedy. Next steps and the sanitized preflight are in
+[`PHASE_3G_REPORT.md`](PHASE_3G_REPORT.md) and
+[`evidence/phase3g/preflight.json`](evidence/phase3g/preflight.json).
+
 ## Remaining blockers
 
 - The normal 20-result request has not completed within 90 seconds; one-result calls exceed the 45-second default.
