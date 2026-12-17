@@ -2,7 +2,7 @@ name: LeadMap CI
 
 on:
   push:
-    branches: [codex/phase3c-research-integrity]
+    branches: ['codex/phase*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -20,13 +20,13 @@ jobs:
           POSTGRES_USER: leadmap
           POSTGRES_PASSWORD: leadmap-ci-only
           POSTGRES_DB: leadmap
-        ports: [5432:5432]
+        ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U leadmap -d leadmap"
           --health-interval 5s --health-timeout 5s --health-retries 12
       redis:
         image: redis:7.4.2
-        ports: [6379:6379]
+        ports: ['6379:6379']
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 12
@@ -39,6 +39,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Validate workflow configuration
+        run: ./scripts/validate_workflows.sh
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
