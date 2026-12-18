@@ -1,0 +1,38 @@
+{
+  "cli_exit_code": 2,
+  "database": {
+    "connectivity": "not_configured",
+    "identity": "not_verified",
+    "rls": "not_verified",
+    "role": "not_verified",
+    "storage_attestation": "not_verified"
+  },
+  "date": "2026-12-19",
+  "feature_configuration": "enabled",
+  "mode": "dry_run_no_provider_query",
+  "owner_approval": "authorization_blocked",
+  "phase": "3G activation preflight",
+  "query_started": false,
+  "real_ingestion_ready": false,
+  "real_records_persisted": 0,
+  "release": "2026-11-18.0",
+  "schema_version": "v2.0.0",
+  "source_policy": "verified",
+  "storage": {
+    "all_paths_private_on_verified_volume": false,
+    "existing_pilot_directories": 5,
+    "expected_pilot_directories": 7,
+    "filevault_status": "verified",
+    "missing_or_unverified_directory_keys": [
+      "temporary",
+      "wal"
+    ],
+    "pilot_directory_excluded": false,
+    "pilot_directory_included": true,
+    "private_pilot_directories": 5,
+    "resolved_volume_status": "verified",
+    "retention_copy_status": "blocked",
+    "time_machine_destination_status": "none_configured",
+    "time_machine_local_snapshots": 0
+  }
+}

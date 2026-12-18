@@ -1,120 +1,118 @@
 # Regional data lifecycle — Phase 3G
 
-## Scope and clock
+## Scope and current state
 
-The Lahore Overture pilot is internal and manual. Its authorization is limited
-to Lahore, the pinned release/schema allowlist, permitted sources and fields,
-and the approved evaluation purpose. The 30-day retention clock starts with the
-first authorized ingestion. A later refresh never resets or extends it. Keep at
-most one previous valid index revision for seven days, and never beyond the
-pilot's expiry.
+The Lahore pilot is internal and manual. It is scoped to the approved area,
+pinned release and schema, permitted source records and fields, and the
+authorized evaluation purpose. The intended retention window is 30 days from
+the first authorized ingestion. Refreshes do not restart that clock. Keep at
+most one previous valid revision for seven days, never beyond pilot expiry.
 
-No real ingestion occurred during Phase 3G. The sanitized preflight reported
-`authorization_blocked`, `storage_status=verified`, `query_started=false`, and
-zero real records persisted. The private authorization contents remain private.
+No real records have been ingested. The current preflight is
+[preflight-2026-12-19.json](evidence/phase3g/preflight-2026-12-19.json):
+authorization is blocked, database connectivity is not configured, two pilot
+paths are missing or unverified, and Time Machine reports the pilot directory
+included. The preflight made no provider request and persisted zero real rows.
+
+## Implemented storage strategy and tradeoffs
+
+- The regional derivative uses the existing PostgreSQL service with a dedicated
+  restricted operator role, staged revisions, checksums, and atomic activation.
+  The normal application role is not a member of the ingestion role and cannot
+  read the storage-attestation table.
+- DuckDB is transient and reads only selected Overture Parquet objects during a
+  manual refresh. The raw mixed-source files are not retained as the regional
+  index.
+- This approach avoids adding a separate hosted regional database or paid
+  service. It still consumes local database space for active, staging, and
+  rollback revisions; temporary work files; WAL; and any manual backup. Peak
+  space and live extract size are unmeasured.
+- Refreshes are pinned to a release and schema. The operator must review schema
+  compatibility, allowed source provenance, aggregate acceptance/rejection
+  counts, and checksums before activating a new revision.
+- There is no dollar cost estimate: the active database, extraction volume,
+  and backup footprint have not been measured. A future hosted or regional
+  extraction option would add storage, refresh transfer, and operational cost
+  and requires a separate reviewed design.
+- Preserve per-record provenance and applicable source and Overture
+  attribution wherever records are used or displayed. Overture Places includes
+  source-specific licenses; unknown sources, missing provenance, mismatched
+  licenses, and sources outside the conservative allowlist are rejected.
+  See the [Places guide](https://docs.overturemaps.org/guides/places/) and
+  [attribution requirements](https://docs.overturemaps.org/attribution/).
 
 ## Required preflight
 
-Before the first refresh, the owner/operator must verify all of the following:
+Do not fetch, stage, or store real rows until all gates pass:
 
-1. The private authorization record permits ingestion now and has the required
-   narrow file/directory permissions.
-2. The selected release/schema and each returned row's source provenance pass
-   the allowlist. Unknown sources, missing source lists, mismatched licenses,
-   and Foursquare remain denied.
-3. FileVault is on; the PostgreSQL data directory, temporary/staging directory,
-   database backups, snapshots, and any container volumes are on the approved
-   encrypted local storage and have restricted access.
-4. The local admin has applied migrations and run
-   `scripts/provision_regional_index_role.sql` against the local application
-   database. This provisions the `NOLOGIN` ingestor and boolean storage
-   attestor. The attestor alone receives `pg_read_all_settings`; the app and
-   ingestor get no direct settings access. A separate restricted operator login
-   may be granted membership to the ingestor role; do not grant it to the normal
-   app login.
-5. `LEADMAP_REGIONAL_INDEX_WRITER_DATABASE_URL` comes from a private runtime
-   configuration and points to the intended loopback-only, non-production
-   database. Do not put the value in a command argument, source file, shell
-   history, or evidence.
-6. `scripts/refresh_regional_index.py status` reports the expected local,
-   scoped, authorized index state before discovery is enabled.
+1. The private owner authorization permits this specific ingestion and
+   evaluation now.
+2. The pinned release/schema and per-record source and field provenance match
+   the allowlist. Policy-bundle verification alone does not establish rights
+   for an unobserved row.
+3. FileVault is on and the PostgreSQL data directory, staging, temporary files,
+   WAL, backups, and snapshots reside on the approved encrypted local volume.
+4. The pilot root is excluded from Time Machine, or another approved deletion
+   plan is verified. Current status is included, with no destination and zero
+   local snapshots. The requested exclusion attempt failed because this
+   environment does not have root privileges.
+5. The expected private temporary and WAL directories exist with restricted
+   permissions. The current preflight found these two paths missing or
+   unverified; only five of seven expected paths passed.
+6. A local administrator has applied the regional storage migration and run
+   scripts/provision_regional_index_role.sql against the intended non-production
+   local database. The storage attestor must return a fresh verified result.
+7. The writer connection comes from private runtime configuration and points to
+   the intended loopback-only database. Do not place the value in source,
+   command arguments, shell history, or evidence.
+8. The sanitized status check confirms the expected local release, scope,
+   role, storage, and authorization.
 
-The authorization record currently reports blocked, so the commands below must
-not be used to fetch or store real records until the owner resolves that state
-and confirms the actual database and backup volumes.
+The owner authorization and database are currently blocked or unconfigured.
+The private authorization contents were not read or changed.
 
-## Operator commands
+## Administrator action for the approved backup exclusion
 
-Load the writer connection only from a private environment manager, then run
-commands from the repository root. Command output is aggregate/status-only.
+An administrator must run this command locally and verify that the output
+reports the pilot root as excluded:
 
-```sh
-# No --execute: checks owner authorization and FileVault; performs no query.
-python scripts/refresh_regional_index.py refresh --release 2026-11-18.0
+    sudo tmutil addexclusion -p '/Users/macbook/Library/Application Support/LeadMap/phase3g-pilot'
+    tmutil isexcluded '/Users/macbook/Library/Application Support/LeadMap/phase3g-pilot'
 
-# Inspect sanitized readiness and freshness through the restricted local writer.
-python scripts/refresh_regional_index.py status
+Then rerun the no-query preflight. The activation report must not be updated to
+ready until that preflight verifies the exclusion and every other storage and
+authorization gate.
 
-# After all gates are satisfied, perform one manual pinned refresh.
-python scripts/refresh_regional_index.py refresh --release 2026-11-18.0 --execute
+## Operator sequence after gates pass
 
-# Return to the last valid revision (only inside its seven-day window).
-python scripts/refresh_regional_index.py rollback
+Load the writer connection only from a private environment manager. First run
+the no-query refresh check and sanitized status command. Confirm the expected
+release, owner authorization, local volume, paths, database identity, role,
+RLS, and storage attestation. Only then may the owner/operator run one bounded
+manual refresh for release 2026-11-18.0.
 
-# Remove expired rollback revisions and abandoned staging revisions, or delete
-# the entire pilot when the 30-day pilot deadline has passed.
-python scripts/refresh_regional_index.py prune
+Reject unapproved rows before persistent storage. Record only sanitized
+aggregate counts and checksums. Verify the staged schema and row count before
+atomic activation. Measure query completion, persistence, restart recovery,
+cancellation, memory, temporary files, WAL, and storage footprint. Stop on
+expiry, rights mismatch, schema drift, storage-attestation failure, or
+authorization revocation.
 
-# Immediately shut down and verify deletion of all pilot-tagged copies.
-python scripts/refresh_regional_index.py shutdown
-```
+## Retention, rollback, and deletion
 
-The current no-query dry run returned `authorization_blocked`,
-`storage_status=verified`, `query_started=false`, `records_persisted=0`, exit
-code 2. The sanitized result is in
-[`evidence/phase3g/preflight.json`](evidence/phase3g/preflight.json).
+- First authorized ingestion starts the fixed 30-day expiry.
+- Refresh does not extend expiry. Keep one previous valid revision for up to
+  seven days, and delete it earlier if the pilot expires.
+- If authorization is revoked, or the pilot expires, block discovery and
+  refresh, delete pilot-tagged active, staged, temporary, and rollback copies,
+  and verify the deletion while preserving unrelated tenant data and
+  suppression entries.
+- Database backups, WAL, filesystem snapshots, temporary work, and any
+  explicitly approved backup copy must obey the same deletion clock. Document
+  and verify the resulting deletion evidence.
+- Failed refreshes must leave the prior active revision intact. Cancellation
+  must terminate the worker and its child process and remove partial staged
+  data.
 
-## Refresh state changes
-
-| Event | Result |
-| --- | --- |
-| Before any authorized ingestion | No index; normal real Overture discovery is unavailable. |
-| Manual refresh starts | Create a `building` revision and a private temporary workspace; previous active revision remains readable. |
-| Validation succeeds | Write normalized eligible rows and checksums; validate schema, source policy, counts, uniqueness and manifest. |
-| Activation succeeds | Atomically point the control row to the new revision; the old revision becomes rollback-eligible for up to seven days. The original pilot expiry is unchanged. |
-| Refresh fails or is cancelled | Delete the incomplete `building` revision and temporary workspace; leave the previous active pointer intact. |
-| Rollback requested before its deadline | Validate prior manifest and every record digest, then atomically restore that revision. |
-| Rollback deadline passes | `prune` deletes expired rollback/stale staging revisions and removes the old pointer. |
-| Pilot deadline passes or authorization is revoked | Discovery/refresh is blocked. `prune` or `shutdown` deletes pilot-tagged copies and the shared index. |
-
-The database shutdown operation deletes the pilot's search sessions, export
-jobs, audit rows, qualification profiles, tenant-owned place copies, shared
-regional entries, revisions, and active pointers. It preserves tenant
-suppression entries and records belonging to another pilot/tenant. The
-synthetic integration verified `deletion_verified=true`, preservation of
-suppression rows, and no deletion of an unrelated tenant fixture.
-
-## Storage and temporary copies
-
-- Persistent regional records reside only in the existing PostgreSQL database;
-  there is no persistent DuckDB file or raw Parquet cache.
-- Extraction reads approved fields from STAC-selected remote objects into
-  memory. DuckDB memory is capped at 512 MiB, disk spill is disabled, the
-  object cache is disabled, and the worker sets its core-dump limit to zero.
-- The per-refresh staging directory is private and removed on success, error, or
-  cancellation. The worker's temp directory is checked for zero spill bytes.
-- The default CLI workspace is under the user's Library/Application Support
-  directory; the operator must verify the resolved path is on the encrypted
-  internal volume before use.
-- The application cannot delete external database backups, OS snapshots, or
-  copies taken outside its control. The owner must include those in the same
-  30-day deletion plan before authorization.
-
-## Verification evidence and limits
-
-Synthetic integration covered an interrupted refresh, concurrent local search
-while a revision was staged, no automatic 30-day extension on refresh,
-rollback inside seven days, rollback rejection after expiry, pilot expiry
-cleanup, suppression preservation, and unrelated-tenant retention. No real
-record has been created, so actual database growth, active-plus-rollback size,
-backup cleanup, and real retention/deletion evidence remain unavailable.
+Synthetic tests cover these lifecycle rules. No real rows exist yet, so no
+real-data retention, restart, rollback, or deletion has been demonstrated.

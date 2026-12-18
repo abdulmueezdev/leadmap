@@ -200,6 +200,16 @@ COLUMN|regional_index_revisions.source_data_version|character varying|NO
 COLUMN|regional_index_revisions.source_provider|character varying|NO
 COLUMN|regional_index_revisions.source_schema_version|character varying|NO
 COLUMN|regional_index_revisions.status|character varying|NO
+COLUMN|regional_storage_attestations.data_directory|text|NO
+COLUMN|regional_storage_attestations.device_identifier|character varying|NO
+COLUMN|regional_storage_attestations.device_number|bigint|NO
+COLUMN|regional_storage_attestations.filevault_enabled|boolean|NO
+COLUMN|regional_storage_attestations.id|integer|NO
+COLUMN|regional_storage_attestations.internal_apfs|boolean|NO
+COLUMN|regional_storage_attestations.paths_verified|boolean|NO
+COLUMN|regional_storage_attestations.retention_copy_verified|boolean|NO
+COLUMN|regional_storage_attestations.verified_at|timestamp with time zone|NO
+COLUMN|regional_storage_attestations.volume_uuid|character varying|NO
 COLUMN|rule_sets.created_at|timestamp without time zone|YES
 COLUMN|rule_sets.id|uuid|NO
 COLUMN|rule_sets.is_default|boolean|YES
@@ -445,6 +455,8 @@ CONSTRAINT|regional_index_revisions|ck_regional_index_revision_counts|CHECK (((r
 CONSTRAINT|regional_index_revisions|ck_regional_index_revision_lahore_only|CHECK (((location_id)::text = 'lahore_pk'::text))
 CONSTRAINT|regional_index_revisions|ck_regional_index_revision_status|CHECK (((status)::text = ANY ((ARRAY['building'::character varying, 'active'::character varying, 'rollback'::character varying, 'expired'::character varying, 'failed'::character varying])::text[])))
 CONSTRAINT|regional_index_revisions|regional_index_revisions_pkey|PRIMARY KEY (id)
+CONSTRAINT|regional_storage_attestations|ck_regional_storage_attestation_singleton|CHECK ((id = 1))
+CONSTRAINT|regional_storage_attestations|regional_storage_attestations_pkey|PRIMARY KEY (id)
 CONSTRAINT|rule_sets|rule_sets_pkey|PRIMARY KEY (id)
 CONSTRAINT|rule_sets|rule_sets_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 CONSTRAINT|rules|rules_pkey|PRIMARY KEY (id)
@@ -547,6 +559,7 @@ INDEX|regional_index_entries|ix_regional_index_entries_scope|CREATE INDEX ix_reg
 INDEX|regional_index_entries|regional_index_entries_pkey|CREATE UNIQUE INDEX regional_index_entries_pkey ON public.regional_index_entries USING btree (revision_id, external_provider_id)
 INDEX|regional_index_revisions|ix_regional_index_revisions_location_status|CREATE INDEX ix_regional_index_revisions_location_status ON public.regional_index_revisions USING btree (location_id, status, created_at)
 INDEX|regional_index_revisions|regional_index_revisions_pkey|CREATE UNIQUE INDEX regional_index_revisions_pkey ON public.regional_index_revisions USING btree (id)
+INDEX|regional_storage_attestations|regional_storage_attestations_pkey|CREATE UNIQUE INDEX regional_storage_attestations_pkey ON public.regional_storage_attestations USING btree (id)
 INDEX|rule_sets|rule_sets_pkey|CREATE UNIQUE INDEX rule_sets_pkey ON public.rule_sets USING btree (id)
 INDEX|rule_sets|uq_rule_sets_one_default_per_user|CREATE UNIQUE INDEX uq_rule_sets_one_default_per_user ON public.rule_sets USING btree (user_id) WHERE (is_default IS TRUE)
 INDEX|rules|rules_pkey|CREATE UNIQUE INDEX rules_pkey ON public.rules USING btree (id)

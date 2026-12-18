@@ -52,7 +52,9 @@ Trade-offs measured or known from this investigation:
 - **Operations:** local queries trade repeated request latency for disk use, a release-aware ingestion job, schema/source-policy monitoring, atomic refresh and rollback, encryption at rest, access controls and deletion evidence. A cached extract could make repeated discovery predictable, but it increases retained-data and incident scope.
 - **Authorization:** applicable Overture source rights were checked for transient returned rows. No study authorization was available to persist real records or a derivative. Owner approval and an approved retention location are required before implementation or persistence.
 
-Until those decisions are recorded, keep using the remote read-only path, report its limits, and do not persist real provider records.
+Until those decisions are recorded, do not persist real provider records. The
+Phase 3G Lahore workflow fails closed when its local index is unauthorized or
+unavailable; it does not silently fall back to the remote request.
 
 ## Phase 3G follow-up
 
@@ -63,14 +65,21 @@ was run, so the Phase 3F timings, selected-file schema result, object sizes,
 query profile, and request counts remain the last measured provider evidence.
 They must not be presented as a Phase 3G recheck.
 
-The Phase 3G refresh dry run stopped before STAC or object access with
-`authorization_status=authorization_blocked`, `storage_status=verified`,
-`query_started=false`, and `real_records_persisted=0`. FileVault was On, but the
-owner's application database, writer role, backup paths, and database volume
-were not connected or verified. The authorization record was not read or
-changed. Therefore no current-release schema compatibility, real source-policy
-distribution, bounded real-provider completion, persistence, or restart result
-can be asserted for Phase 3G.
+The sanitized 2026-12-19 no-query preflight stopped before STAC or object access.
+It reports owner authorization blocked; FileVault and the resolved volume
+verified; five of seven pilot directories present and private; temporary and
+WAL paths missing or unverified; no Time Machine destination or local
+snapshots; and the pilot directory included rather than excluded. Retention
+copy status is blocked. Database connectivity is not configured, and database
+identity, role, RLS, and storage attestation are unverified. The preflight
+exited 2 with `query_started=false` and `real_records_persisted=0`.
+
+The user approved the Time Machine exclusion, but adding it returned exit 80
+because this execution environment lacks root privileges. No exclusion was
+installed. The private authorization record was not read or changed.
+Consequently, no current-release schema compatibility against real rows,
+real-source distribution, bounded provider completion, persistence, or
+restart result can be asserted for Phase 3G.
 
 Phase 3G added a source-filtered local regional index path with bounded DuckDB
 extraction and PostgreSQL staging/activation controls. Its extraction and
@@ -80,19 +89,19 @@ uses the local path for Lahore and fails closed if no authorized index is
 available; it does not silently fall back to the unreliable remote request.
 The local derivative remains unpopulated with real records.
 
-The provider recovery is therefore **not complete**. The practical root cause
-remains the measured remote range-request fan-out; the Phase 3G local path is
-implemented but cannot be validated with real data until the owner authorizes
-the study and provisions a verified database and retention location. The prior
-90-second timeout remains a failure, and no timeout increase or retry count is
-claimed as a remedy. Next steps and the sanitized preflight are in
-[`PHASE_3G_REPORT.md`](PHASE_3G_REPORT.md) and
-[`evidence/phase3g/preflight.json`](evidence/phase3g/preflight.json).
+The provider recovery is therefore **not complete**. The measured Phase 3F
+root cause remains remote range-request fan-out. The Phase 3G local path is
+implemented and its software behavior is covered with synthetic fixtures, but
+it is not populated or validated with real data. The prior 90-second timeout
+remains a failure; no timeout increase or retry count is claimed as a remedy.
+See [PHASE_3G_REPORT.md](PHASE_3G_REPORT.md),
+[PHASE_3G_ACTIVATION_REPORT.md](PHASE_3G_ACTIVATION_REPORT.md), and the
+[sanitized preflight](evidence/phase3g/preflight-2026-12-19.json).
 
 ## Remaining blockers
 
 - The normal 20-result request has not completed within 90 seconds; one-result calls exceed the 45-second default.
 - Website, phone and social enrichment fields are omitted from the efficient projection.
-- No source-specific study authorization or retention decision was supplied, so no real row was persisted and no real-record restart/persistence test was run.
+- The private study authorization is blocked, the database is unconfigured, and the backup exclusion could not be installed. No real row was persisted or used for restart/persistence testing.
 - No eligible commercial cohort, independent labels, qualified opportunities or commercial accuracy result exists for Phase 3F.
-- A local/regional derivative requires a source-filtered design, owner approval, storage/refresh/cost decisions and verified deletion controls.
+- The approved local/regional derivative requires an administrator-applied Time Machine exclusion, the missing restricted storage paths, a provisioned and attested local database, and an authorized study before any refresh.
