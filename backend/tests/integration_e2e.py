@@ -16,6 +16,7 @@ import subprocess
 import statistics
 import sys
 import time
+import traceback
 import zipfile
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -26,7 +27,7 @@ from uuid import UUID
 import httpx
 import jwt
 from sqlalchemy import delete, select, text
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.core.database import AsyncSessionLocal
 from app.models.all_models import (
     AuditLog,
@@ -77,6 +78,7 @@ PGSOCKET = Path(os.environ["LEADMAP_PGSOCKET"])
 PGPORT = os.environ.get("LEADMAP_PGPORT", "55432")
 REDISPORT = os.environ.get("LEADMAP_REDISPORT", "56379")
 APP_DB_URL = os.environ["LEADMAP_APP_DATABASE_URL"]
+REGIONAL_OPERATOR_DB_URL = os.environ["LEADMAP_REGIONAL_OPERATOR_DATABASE_URL"]
 
 RESULTS: list[dict[str, str]] = []
 PROCESSES: dict[str, subprocess.Popen] = {}
@@ -235,6 +237,17 @@ async def _case(name: str, fn: Callable[[], Awaitable[None]]) -> None:
         await fn()
     except Exception as exc:
         reason = str(exc) if isinstance(exc, AssertionError) and str(exc) else type(exc).__name__
+        # SQLSTATE is stable and safe to publish in the sanitized scenario
+        # summary; it helps distinguish SQL programming errors without logging
+        # SQL text, parameters, connection data, or driver messages.
+        original = getattr(exc, "orig", None)
+        sqlstate = getattr(original, "sqlstate", None) or getattr(original, "pgcode", None)
+        if isinstance(sqlstate, str) and len(sqlstate) == 5 and sqlstate.isalnum():
+            reason = f"{reason}:sqlstate_{sqlstate}"
+        test_line = next((frame.lineno for frame in reversed(traceback.extract_tb(exc.__traceback__))
+                          if Path(frame.filename).resolve() == Path(__file__).resolve()), None)
+        if test_line is not None:
+            reason += f":e2e_line_{test_line}"
         if isinstance(exc, RegionalIndexError):
             reason = exc.code
             failure_kind = exc.metadata.get("failure_kind")
@@ -410,13 +423,26 @@ async def _database_catalog_check() -> None:
             rows = (await connection.execute(text(
                 "SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity "
                 "FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace "
-                "WHERE n.nspname='public' AND c.relkind='r' AND c.relname <> 'alembic_version'"
+                "WHERE n.nspname='public' AND c.relkind='r' "
+                "AND c.relname NOT IN ('alembic_version', 'regional_storage_attestations')"
             ))).all()
             policies = await connection.scalar(text(
                 "SELECT count(*) FROM pg_policies WHERE schemaname='public'"
             ))
             _assert(len(rows) == 29 and all(row[1] and row[2] for row in rows), "rls_catalog_mismatch")
             _assert(int(policies or 0) == 42, "rls_policy_count_mismatch")
+            memberships = (await connection.execute(text(
+                "SELECT pg_has_role('leadmap_app', 'leadmap_regional_index_ingestor', 'MEMBER'), "
+                "pg_has_role('leadmap_regional_operator', 'leadmap_regional_index_ingestor', 'MEMBER')"
+            ))).one()
+            _assert(not memberships[0] and memberships[1], "regional_operator_membership_mismatch")
+            attestation_access = await connection.execute(text(
+                "SELECT has_table_privilege(current_user, 'public.regional_storage_attestations', 'SELECT'), "
+                "has_table_privilege(current_user, 'public.regional_storage_attestations', 'INSERT'), "
+                "has_table_privilege(current_user, 'public.regional_storage_attestations', 'UPDATE'), "
+                "has_table_privilege(current_user, 'public.regional_storage_attestations', 'DELETE')"
+            ))
+            _assert(not any(attestation_access.one()), "app_role_can_access_storage_attestation")
             roles = (await connection.execute(text(
                 "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user"
             ))).one()
@@ -428,7 +454,7 @@ async def _database_catalog_check() -> None:
     try:
         async with migration_engine.connect() as connection:
             revision = await connection.scalar(text("SELECT version_num FROM alembic_version"))
-        _assert(revision == "b4f8c2d9136a", "database_revision_mismatch")
+        _assert(revision == "d9734f2b0a65", "database_revision_mismatch")
         (EVIDENCE / "database-catalog.txt").write_text(
             f"revision={revision}\napp_role_superuser={str(roles[0]).lower()}\n"
             f"app_role_bypassrls={str(roles[1]).lower()}\nrls_forced_tables={len(rows)}\n"
@@ -625,65 +651,92 @@ async def _run_cases() -> None:
             release = "2026-11-18.0"
             pilot_id = UUID("dd9d7001-8b1a-4ae5-a50e-a8e88db86b20")
             now = datetime.utcnow()
-            original_revision_id = None
+
+            async def set_synthetic_pilot_expiry(expires_at: datetime) -> None:
+                # Control rows are intentionally read-only to the app role.
+                # Exercise expiry through the separate operator login, which
+                # inherits only the RLS-scoped regional ingestor capability.
+                engine = create_async_engine(REGIONAL_OPERATOR_DB_URL)
+                try:
+                    sessions = async_sessionmaker(engine, expire_on_commit=False)
+                    async with sessions() as operator_db:
+                        control = await operator_db.get(
+                            RegionalIndexControl, "lahore_pk", with_for_update=True,
+                        )
+                        _assert(control is not None, "synthetic_retention_control_missing")
+                        control.pilot_expires_at = expires_at
+                        await operator_db.commit()
+                finally:
+                    await engine.dispose()
+
             sources = [{"dataset": "meta", "license": "CDLA-Permissive-2.0", "property": ""}]
             provenance = {
                 "provider": "overture_places", "release": release, "sources": sources,
                 "source_datasets": ["meta"], "field_provenance": {"website": [], "phone": []},
             }
+            records = [
+                ("synthetic-000-suppressed-id", "Synthetic index fixture suppressed by identifier"),
+                ("synthetic-001-suppressed-name", "Synthetic fixture suppressed by exact name"),
+                *[(f"synthetic-{index:03d}-visible", f"Synthetic visible index fixture {index:03d}")
+                  for index in range(2, 25)],
+            ]
+
+            async def seed_synthetic_index() -> UUID:
+                engine = create_async_engine(REGIONAL_OPERATOR_DB_URL)
+                try:
+                    sessions = async_sessionmaker(engine, expire_on_commit=False)
+                    async with sessions() as operator_db:
+                        revision = RegionalIndexRevision(
+                            location_id="lahore_pk", source_provider="overture_places",
+                            source_data_version=release, source_schema_version="v2.0.0", status="active",
+                            record_count=25, candidate_count=25, policy_rejected=0, duplicates_removed=0,
+                            manifest={}, activated_at=now,
+                        )
+                        operator_db.add(revision)
+                        await operator_db.flush()
+                        fixture_rows = []
+                        for external_id, name in records:
+                            entry = {
+                                "revision_id": revision.id, "external_provider_id": external_id,
+                                "name": name, "formatted_address": "Synthetic fixture address",
+                                "city": "Lahore", "country": "Pakistan", "phone": None,
+                                "phone_candidates": [], "phone_source_provenance": [], "website": None,
+                                "website_candidates": [], "website_source_provenance": [],
+                                "website_status": "unknown", "primary_category": "dentist",
+                                "secondary_categories": [], "category_terms": ["dentist", "healthcare"],
+                                "latitude": 31.5, "longitude": 74.2, "provider_confidence": 0.7,
+                                "operating_status": "open", "source_provenance": provenance,
+                                "applicable_licenses": ["CDLA-Permissive-2.0"],
+                                "license_id": "CDLA-Permissive-2.0",
+                                "attribution": "© Overture Maps Foundation; synthetic integration fixture.",
+                                "field_states": {"website": "unknown", "phone": "unknown"},
+                                "collected_at": now,
+                            }
+                            entry["record_sha256"] = entry_sha256(entry)
+                            fixture_rows.append(RegionalIndexEntry(**entry))
+                        operator_db.add_all(fixture_rows)
+                        hashes = [(row.external_provider_id, row.record_sha256) for row in fixture_rows]
+                        manifest = {
+                            "location_id": "lahore_pk", "release": release, "schema_version": "v2.0.0",
+                            "query_completed": True, "record_count": 25,
+                            "entries_sha256": ordered_index_sha256(sorted(hashes)),
+                            "manual_refresh": True,
+                        }
+                        revision.manifest = manifest
+                        revision.manifest_sha256 = canonical_digest(manifest)
+                        operator_db.add(RegionalIndexControl(
+                            location_id="lahore_pk", pilot_id=pilot_id,
+                            current_revision_id=revision.id, status="active",
+                            pilot_started_at=now, pilot_expires_at=now + timedelta(days=30),
+                        ))
+                        await operator_db.commit()
+                        return revision.id
+                finally:
+                    await engine.dispose()
+
+            original_revision_id = await seed_synthetic_index()
             async with AsyncSessionLocal() as db:
                 db.info["rls_user_id"] = str(USER_A)
-                revision = RegionalIndexRevision(
-                    location_id="lahore_pk", source_provider="overture_places",
-                    source_data_version=release, source_schema_version="v2.0.0", status="active",
-                    record_count=25, candidate_count=25, policy_rejected=0, duplicates_removed=0,
-                    manifest={}, activated_at=now,
-                )
-                db.add(revision)
-                await db.flush()
-                original_revision_id = revision.id
-                records = [
-                    ("synthetic-000-suppressed-id", "Synthetic index fixture suppressed by identifier"),
-                    ("synthetic-001-suppressed-name", "Synthetic fixture suppressed by exact name"),
-                    *[(f"synthetic-{index:03d}-visible", f"Synthetic visible index fixture {index:03d}")
-                      for index in range(2, 25)],
-                ]
-                fixture_rows = []
-                for external_id, name in records:
-                    entry = {
-                        "revision_id": revision.id, "external_provider_id": external_id,
-                        "name": name, "formatted_address": "Synthetic fixture address",
-                        "city": "Lahore", "country": "Pakistan", "phone": None,
-                        "phone_candidates": [], "phone_source_provenance": [], "website": None,
-                        "website_candidates": [], "website_source_provenance": [],
-                        "website_status": "unknown", "primary_category": "dentist",
-                        "secondary_categories": [], "category_terms": ["dentist", "healthcare"],
-                        "latitude": 31.5, "longitude": 74.2, "provider_confidence": 0.7,
-                        "operating_status": "open", "source_provenance": provenance,
-                        "applicable_licenses": ["CDLA-Permissive-2.0"],
-                        "license_id": "CDLA-Permissive-2.0",
-                        "attribution": "© Overture Maps Foundation; synthetic integration fixture.",
-                        "field_states": {"website": "unknown", "phone": "unknown"},
-                        "collected_at": now,
-                    }
-                    entry["record_sha256"] = entry_sha256(entry)
-                    fixture_rows.append(RegionalIndexEntry(**entry))
-                db.add_all(fixture_rows)
-                hashes = [(row.external_provider_id, row.record_sha256) for row in fixture_rows]
-                manifest = {
-                    "location_id": "lahore_pk", "release": release, "schema_version": "v2.0.0",
-                    "query_completed": True, "record_count": 25,
-                    "entries_sha256": ordered_index_sha256(sorted(hashes)),
-                    "manual_refresh": True,
-                }
-                revision.manifest = manifest
-                revision.manifest_sha256 = canonical_digest(manifest)
-                control = RegionalIndexControl(
-                    location_id="lahore_pk", pilot_id=pilot_id,
-                    current_revision_id=revision.id, status="active",
-                    pilot_started_at=now, pilot_expires_at=now + timedelta(days=30),
-                )
-                db.add(control)
                 db.add_all([
                     SuppressionEntry(user_id=USER_A, source_provider="overture_places",
                                      external_provider_id="synthetic-000-suppressed-id",
@@ -701,9 +754,7 @@ async def _run_cases() -> None:
 
             async with AsyncSessionLocal() as db:
                 db.info["rls_user_id"] = str(USER_A)
-                control = await db.get(RegionalIndexControl, "lahore_pk")
-                control.pilot_expires_at = now - timedelta(seconds=1)
-                await db.commit()
+                await set_synthetic_pilot_expiry(now - timedelta(seconds=1))
                 expired_status = await regional_index_status(
                     db, storage_checker=checks["storage_checker"],
                     authorization_checker=checks["authorization_checker"],
@@ -715,8 +766,7 @@ async def _run_cases() -> None:
                     _assert(exc.code == "regional_index_expired", "expired_index_remained_searchable")
                 else:
                     raise AssertionError("expired_index_remained_searchable")
-                control.pilot_expires_at = now + timedelta(days=30)
-                await db.commit()
+                await set_synthetic_pilot_expiry(now + timedelta(days=30))
 
             def synthetic_feature(provider_id: str, name: str) -> dict:
                 return normalize_feature({
@@ -753,7 +803,19 @@ async def _run_cases() -> None:
                     "peak_process_rss_kib": 1024, "query_completed": True,
                 }
 
-            writer_env = {"LEADMAP_REGIONAL_INDEX_WRITER_DATABASE_URL": APP_DB_URL}
+            writer_env = {"LEADMAP_REGIONAL_INDEX_WRITER_DATABASE_URL": REGIONAL_OPERATOR_DB_URL}
+            async def synthetic_writer_preflight(*_args, **_kwargs):
+                return {
+                    "database_connectivity": "verified",
+                    "database_identity": "synthetic_isolated_pilot",
+                    "role_status": "synthetic_scoped_roles",
+                    "rls_status": "synthetic_verified",
+                    "database_storage_attestation": "synthetic_verified",
+                }
+            def synthetic_stage_root(path):
+                path.mkdir(mode=0o700, parents=True, exist_ok=True)
+                os.chmod(path, 0o700)
+                return path
             async def forbidden_worker(*_args, **_kwargs):
                 raise AssertionError("unauthorized_refresh_started_provider_worker")
 
@@ -773,6 +835,10 @@ async def _run_cases() -> None:
             with patch.dict(os.environ, writer_env), \
                     patch.object(regional_index_manager, "_require_real_pilot_preflight",
                                  return_value={"authorization_status": "synthetic", "storage_status": "synthetic"}), \
+                    patch.object(regional_index_manager, "pilot_authorization_status",
+                                 return_value=(True, "authorized")), \
+                    patch.object(regional_index_manager, "writer_preflight", new=synthetic_writer_preflight), \
+                    patch.object(regional_index_manager, "_safe_workspace", new=synthetic_stage_root), \
                     patch.object(regional_index_manager, "_run_worker", side_effect=synthetic_success_worker):
                 refresh_task = asyncio.create_task(regional_index_manager.refresh_index(
                     release, EVIDENCE / "synthetic-regional-refresh-stage",
@@ -806,7 +872,7 @@ async def _run_cases() -> None:
                         and previous_valid.rollback_expires_at <= control.pilot_expires_at,
                         "synthetic_refresh_rollback_window_invalid")
 
-            rollback_engine = regional_index_manager.create_async_engine(APP_DB_URL, pool_pre_ping=True)
+            rollback_engine = regional_index_manager.create_async_engine(REGIONAL_OPERATOR_DB_URL, pool_pre_ping=True)
             rollback_sessions = regional_index_manager.async_sessionmaker(
                 rollback_engine, expire_on_commit=False,
             )
@@ -834,6 +900,10 @@ async def _run_cases() -> None:
             with patch.dict(os.environ, writer_env), \
                     patch.object(regional_index_manager, "_require_real_pilot_preflight",
                                  return_value={"authorization_status": "synthetic", "storage_status": "synthetic"}), \
+                    patch.object(regional_index_manager, "pilot_authorization_status",
+                                 return_value=(True, "authorized")), \
+                    patch.object(regional_index_manager, "writer_preflight", new=synthetic_writer_preflight), \
+                    patch.object(regional_index_manager, "_safe_workspace", new=synthetic_stage_root), \
                     patch.object(regional_index_manager, "_run_worker", side_effect=interrupted_worker):
                 try:
                     await regional_index_manager.refresh_index(
@@ -930,16 +1000,35 @@ async def _run_cases() -> None:
                 _assert(len(exhaustive) == 23 and exhaustive_metadata["genuine_exhaustion"]
                         and exhaustive_metadata["candidates_examined"] == 25,
                         "regional_search_did_not_report_genuine_exhaustion")
-                tampered = await db.scalar(select(RegionalIndexEntry).where(
-                    RegionalIndexEntry.external_provider_id == "synthetic-002-visible",
-                ))
-                tampered.name = "Synthetic tamper probe"
+
+                async def set_synthetic_entry_name(name: str) -> str:
+                    # The app role is deliberately read-only for the shared
+                    # index. Use the scoped operator to simulate corruption.
+                    engine = create_async_engine(REGIONAL_OPERATOR_DB_URL)
+                    try:
+                        sessions = async_sessionmaker(engine, expire_on_commit=False)
+                        async with sessions() as operator_db:
+                            tampered_entry = await operator_db.scalar(select(RegionalIndexEntry).where(
+                                RegionalIndexEntry.external_provider_id == "synthetic-002-visible",
+                            ))
+                            _assert(tampered_entry is not None, "synthetic_integrity_probe_entry_missing")
+                            previous_name = tampered_entry.name
+                            tampered_entry.name = name
+                            await operator_db.commit()
+                            return previous_name
+                    finally:
+                        await engine.dispose()
+
+                original_name = await set_synthetic_entry_name("Synthetic tamper probe")
                 try:
-                    await search_regional_index(db, USER_A, ["dentists"], "lahore_pk", 30, **checks)
-                except RegionalIndexError as exc:
-                    _assert(exc.code == "regional_index_invalid", "regional_entry_checksum_failure_not_rejected")
-                else:
-                    raise AssertionError("regional_entry_checksum_failure_not_rejected")
+                    try:
+                        await search_regional_index(db, USER_A, ["dentists"], "lahore_pk", 30, **checks)
+                    except RegionalIndexError as exc:
+                        _assert(exc.code == "regional_index_invalid", "regional_entry_checksum_failure_not_rejected")
+                    else:
+                        raise AssertionError("regional_entry_checksum_failure_not_rejected")
+                finally:
+                    await set_synthetic_entry_name(original_name)
                 await db.rollback()
             # A new session simulates API/worker process restart while the active
             # shared index remains durable in the local database.
@@ -956,6 +1045,38 @@ async def _run_cases() -> None:
                     db, USER_B, ["dentists"], "lahore_pk", 30, **checks,
                 )
                 _assert(len(unsuppressed) == 25, "tenant_suppression_leaked_between_users")
+                authorization_checks = 0
+                def revoked_during_discovery():
+                    nonlocal authorization_checks
+                    authorization_checks += 1
+                    return (authorization_checks == 1,
+                            "authorized" if authorization_checks == 1 else "authorization_revoked")
+                try:
+                    await search_regional_index(
+                        db, USER_B, ["dentists"], "lahore_pk", 30,
+                        storage_checker=checks["storage_checker"],
+                        authorization_checker=revoked_during_discovery,
+                    )
+                except RegionalIndexError as exc:
+                    _assert(exc.code == "regional_index_authorization_revoked",
+                            "mid_discovery_authorization_revocation_not_enforced")
+                else:
+                    raise AssertionError("mid_discovery_authorization_revocation_not_enforced")
+
+                async def expire_during_discovery():
+                    await set_synthetic_pilot_expiry(datetime.utcnow() - timedelta(seconds=1))
+                    return False
+                try:
+                    await search_regional_index(
+                        db, USER_B, ["dentists"], "lahore_pk", 30,
+                        cancelled=expire_during_discovery, **checks,
+                    )
+                except RegionalIndexError as exc:
+                    _assert(exc.code == "regional_index_expired",
+                            "mid_discovery_retention_expiry_not_enforced")
+                else:
+                    raise AssertionError("mid_discovery_retention_expiry_not_enforced")
+                await set_synthetic_pilot_expiry(now + timedelta(days=30))
                 async def cancelled():
                     return True
                 try:
@@ -1014,10 +1135,14 @@ async def _run_cases() -> None:
                 ))
                 await db.commit()
 
-            from app.core.database import AsyncSessionLocal as SessionFactory
-            result = await regional_index_manager.prune_expired(
-                SessionFactory, now=now + timedelta(days=31),
-            )
+            shutdown_engine = create_async_engine(REGIONAL_OPERATOR_DB_URL, pool_pre_ping=True)
+            try:
+                shutdown_sessions = async_sessionmaker(shutdown_engine, expire_on_commit=False)
+                result = await regional_index_manager.prune_expired(
+                    shutdown_sessions, now=now + timedelta(days=31),
+                )
+            finally:
+                await shutdown_engine.dispose()
             _assert(result["status"] == "shutdown" and result.get("expired") is True
                     and result["deletion_verified"],
                     "regional_pilot_shutdown_not_verified")
@@ -1038,9 +1163,6 @@ async def _run_cases() -> None:
                     SuppressionEntry.external_provider_id.in_([
                         "synthetic-000-suppressed-id", "synthetic-existing-id",
                     ]),
-                ))
-                await db.execute(delete(RegionalIndexControl).where(
-                    RegionalIndexControl.location_id == "lahore_pk",
                 ))
                 await db.commit()
             async with AsyncSessionLocal() as db:
@@ -1451,7 +1573,9 @@ async def _run_cases() -> None:
                     "discovery_stalled_during_audit")
             _assert(scan_result["started_at"] < first["completed_at"] and
                     first["started_at"] < scan_result["completed_at"],
-                    f"discovery_did_not_overlap_audit:{first['started_at']}:{scan_result['completed_at']}")
+                    "discovery_did_not_overlap_audit:"
+                    f"scan_start={scan_result['started_at']}:scan_end={scan_result['completed_at']}:"
+                    f"audit_start={first['started_at']}:audit_end={first['completed_at']}")
             for row in leads:
                 retained = await client.get(f"{API_URL}/v1/leads/{row['id']}", headers=_headers(USER_A))
                 _assert(retained.json()["data"]["website"] == "https://overlap.example.test/",

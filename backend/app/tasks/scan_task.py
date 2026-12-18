@@ -14,11 +14,16 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
-from app.models.all_models import EnrichmentResult, Place, QualificationProfile, SearchSession, Settings, search_session_places
+from app.models.all_models import EnrichmentResult, Place, QualificationProfile, RegionalIndexControl, SearchSession, Settings, search_session_places
 from app.services.enrichment import EnrichmentService, FixtureEnrichmentService
 from app.services.data_policy import DataPolicyError, can_analyze, can_retain
 from app.services.overture_places import OvertureProviderError
-from app.services.regional_discovery import RegionalIndexError, search_many as search_regional_index
+from app.services.regional_discovery import (
+    RegionalIndexError,
+    ensure_regional_pilot_access,
+    pilot_authorization_status,
+    search_many as search_regional_index,
+)
 from app.services.places_api import PlacesProviderError, build_business_provider
 from app.services.scoring import score_places_for_session
 from app.services.qualification_store import allowed, qualify
@@ -145,7 +150,8 @@ async def _store_places(db, session: SearchSession, places_data: list[dict]) -> 
                     Place.source_provider == provider,
                     Place.external_provider_id == provider_id,
                 ))
-                if not existing or not can_retain(existing.source_provider, existing.license_id, existing.source_provenance):
+                if (not existing or existing.regional_pilot_id != session.regional_pilot_id
+                        or not can_retain(existing.source_provider, existing.license_id, existing.source_provenance)):
                     continue
                 place_id = existing.id
         else:
@@ -176,6 +182,17 @@ async def _store_places(db, session: SearchSession, places_data: list[dict]) -> 
         )
         place_ids.append(place_id)
     session.places_fetched = len(place_ids)
+    if session.regional_pilot_id:
+        auth_ok, auth_code = pilot_authorization_status()
+        if not auth_ok:
+            raise RegionalIndexError(auth_code)
+        control = await db.scalar(select(RegionalIndexControl).where(
+            RegionalIndexControl.location_id == session.location_id,
+        ).execution_options(populate_existing=True))
+        if (not control or control.pilot_id != session.regional_pilot_id
+                or control.status != "active" or not control.pilot_expires_at
+                or control.pilot_expires_at <= datetime.utcnow()):
+            raise RegionalIndexError("regional_index_expired")
     await db.commit()
     return place_ids
 
@@ -247,6 +264,9 @@ async def async_run_scan(session_id: str, expected_user_id: str) -> None:
                 await _set_terminal(scan_uuid, user_uuid, "cancelled")
                 return
 
+            if session.regional_pilot_id:
+                await ensure_regional_pilot_access(db, session.regional_pilot_id)
+
             session = await db.get(SearchSession, scan_uuid)
             if not session:
                 return
@@ -286,10 +306,14 @@ async def async_run_scan(session_id: str, expected_user_id: str) -> None:
                 return
             session.status = "scoring"
             await db.commit()
+            if session.regional_pilot_id:
+                await ensure_regional_pilot_access(db, session.regional_pilot_id)
             scored_count = await score_places_for_session(db, str(scan_uuid))
 
             session = await db.get(SearchSession, scan_uuid)
             if session and session.opportunity_profile_id:
+                if session.regional_pilot_id:
+                    await ensure_regional_pilot_access(db, session.regional_pilot_id)
                 profile = await db.scalar(select(QualificationProfile).where(
                     QualificationProfile.id == session.opportunity_profile_id,
                     QualificationProfile.user_id == user_uuid,
@@ -306,9 +330,13 @@ async def async_run_scan(session_id: str, expected_user_id: str) -> None:
                 return
             if session.cancel_requested:
                 session.status = "cancelled"
-            else:
-                session.status = "completed"
-                session.places_scored = scored_count
+                session.completed_at = datetime.utcnow()
+                await db.commit()
+                return
+            if session.regional_pilot_id:
+                await ensure_regional_pilot_access(db, session.regional_pilot_id)
+            session.status = "completed"
+            session.places_scored = scored_count
             session.completed_at = datetime.utcnow()
             await db.commit()
     except PlacesProviderError as exc:

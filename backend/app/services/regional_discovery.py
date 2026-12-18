@@ -9,12 +9,12 @@ import platform
 import stat
 import subprocess
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -87,12 +87,39 @@ def pilot_authorization_status(path: Path = PILOT_AUTHORIZATION_FILE) -> tuple[b
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError):
         return False, "authorization_invalid"
-    if not isinstance(payload, dict) or payload.get("status") == "revoked":
+    if not isinstance(payload, dict):
         return False, "authorization_revoked"
+    status = payload.get("status")
+    if not isinstance(status, str) or any(term in status.casefold() for term in ("revoked", "denied", "expired")):
+        return False, "authorization_revoked"
+    if "approved" not in status.casefold():
+        return False, "authorization_status_invalid"
     if payload.get("real_ingestion_permitted_now") is not True:
         return False, "authorization_blocked"
     if payload.get("scope") != "internal Lahore, Pakistan technical discovery pilot":
         return False, "authorization_scope_invalid"
+    if not isinstance(payload.get("retention_days_max"), int) or payload["retention_days_max"] > 30:
+        return False, "authorization_retention_invalid"
+    if not isinstance(payload.get("rollback_days_max"), int) or payload["rollback_days_max"] > 7:
+        return False, "authorization_rollback_invalid"
+    if payload.get("initially_approved_release") != "2026-11-18.0":
+        return False, "authorization_release_invalid"
+    blockers = payload.get("blockers", [])
+    if not isinstance(blockers, list) or blockers:
+        return False, "authorization_conditions_unresolved"
+    expires = next((payload[key] for key in ("expires_at", "authorization_expires_at", "valid_until")
+                    if key in payload), None)
+    if expires is not None:
+        if not isinstance(expires, str):
+            return False, "authorization_expiry_invalid"
+        try:
+            expiry = datetime.fromisoformat(expires.replace("Z", "+00:00"))
+        except ValueError:
+            return False, "authorization_expiry_invalid"
+        if expiry.tzinfo is None:
+            expiry = expiry.replace(tzinfo=timezone.utc)
+        if expiry <= datetime.now(timezone.utc):
+            return False, "authorization_expired"
     return True, "authorized"
 
 
@@ -110,13 +137,22 @@ async def regional_index_status(
     db: AsyncSession,
     location_id: str = PILOT_LOCATION,
     *,
-    storage_checker: Callable[[], tuple[bool, str]] = filevault_status,
+    storage_checker: Callable[[], tuple[bool, str]] | None = None,
     authorization_checker: Callable[[], tuple[bool, str]] = pilot_authorization_status,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     """Return sanitized availability/freshness only; never expose index records."""
     checked_at = now or datetime.utcnow()
-    storage_ok, storage_state = storage_checker()
+    if storage_checker is not None:
+        storage_ok, storage_state = storage_checker()
+    else:
+        try:
+            storage_ok = bool(await db.scalar(text(
+                "SELECT coalesce(public.leadmap_regional_storage_verified(), false)"
+            )))
+        except Exception:
+            storage_ok = False
+        storage_state = "verified" if storage_ok else "storage_unverified"
     authorization_ok, authorization_state = authorization_checker()
     control = await db.get(RegionalIndexControl, location_id)
     base: dict[str, Any] = {
@@ -193,6 +229,17 @@ async def regional_index_status(
     return {**common, "enabled": True, "status": "ready"}
 
 
+async def ensure_regional_pilot_access(db: AsyncSession, pilot_id: UUID) -> dict[str, Any]:
+    """Recheck approval, physical storage and the fixed pilot clock before a copy read."""
+    control = await db.get(RegionalIndexControl, PILOT_LOCATION)
+    if not control or control.pilot_id != pilot_id:
+        raise RegionalIndexError("regional_pilot_identity_unavailable")
+    status = await regional_index_status(db, PILOT_LOCATION)
+    if not status["enabled"]:
+        raise RegionalIndexError(f"regional_index_{status['status']}", {"status": status["status"]})
+    return status
+
+
 def _within_location(row: RegionalIndexEntry, location) -> bool:
     west, south, east, north = location.bbox
     return (
@@ -217,7 +264,7 @@ async def search_many(
     max_results: int,
     *,
     cancelled: Callable[[], Awaitable[bool]] | None = None,
-    storage_checker: Callable[[], tuple[bool, str]] = filevault_status,
+    storage_checker: Callable[[], tuple[bool, str]] | None = None,
     authorization_checker: Callable[[], tuple[bool, str]] = pilot_authorization_status,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Return deterministic, rights-checked, unsuppressed candidates from the active index."""
@@ -284,6 +331,16 @@ async def search_many(
     while len(rows) < limit:
         if cancelled and await cancelled():
             raise RegionalIndexError("scan_cancelled", metadata)
+        authorization_ok, authorization_state = authorization_checker()
+        if not authorization_ok:
+            raise RegionalIndexError(f"regional_index_{authorization_state}", {"status": authorization_state})
+        control = await db.scalar(select(RegionalIndexControl).where(
+            RegionalIndexControl.location_id == location_id,
+        ).execution_options(populate_existing=True))
+        checked_at = datetime.utcnow()
+        if (not control or control.status != "active" or not control.pilot_expires_at
+                or control.pilot_expires_at <= checked_at):
+            raise RegionalIndexError("regional_index_expired", {"status": "expired"})
         query = select(RegionalIndexEntry).where(
             RegionalIndexEntry.revision_id == revision_id,
             RegionalIndexEntry.country == location.country,
@@ -370,6 +427,14 @@ async def search_many(
         if len(page) < PAGE_SIZE:
             exhausted = True
             break
+    authorization_ok, authorization_state = authorization_checker()
+    if not authorization_ok:
+        raise RegionalIndexError(f"regional_index_{authorization_state}", {"status": authorization_state})
+    control = await db.scalar(select(RegionalIndexControl).where(
+        RegionalIndexControl.location_id == location_id,
+    ).execution_options(populate_existing=True))
+    if not control or control.status != "active" or not control.pilot_expires_at or control.pilot_expires_at <= datetime.utcnow():
+        raise RegionalIndexError("regional_index_expired", {"status": "expired"})
     metadata["eligible_records_returned"] = len(rows)
     metadata["genuine_exhaustion"] = exhausted and len(rows) < limit
     metadata["query_completed"] = True

@@ -21,6 +21,7 @@ chrome = Path(os.environ["PUPPETEER_EXECUTABLE_PATH"])
 
 migrator_password = secrets.token_hex(32)
 app_password = secrets.token_hex(32)
+regional_operator_password = secrets.token_hex(32)
 values = {
     "LEADMAP_RUNTIME_ROOT": str(root),
     "LEADMAP_PGDATA": str(root / "pgdata"),
@@ -36,9 +37,11 @@ values = {
     "LEADMAP_REDIS_SERVER": str(redis_bin / "redis-server"),
     "LEADMAP_MIGRATOR_PASSWORD": migrator_password,
     "LEADMAP_APP_PASSWORD": app_password,
+    "LEADMAP_REGIONAL_OPERATOR_PASSWORD": regional_operator_password,
     "LEADMAP_TEST_DB_PASSWORD": secrets.token_hex(32),
     "LEADMAP_MIGRATOR_DATABASE_URL": f"postgresql+asyncpg://leadmap_migrator:{migrator_password}@127.0.0.1:{pg_port}/leadmap_e2e",
     "LEADMAP_APP_DATABASE_URL": f"postgresql+asyncpg://leadmap_app:{app_password}@127.0.0.1:{pg_port}/leadmap_e2e",
+    "LEADMAP_REGIONAL_OPERATOR_DATABASE_URL": f"postgresql+asyncpg://leadmap_regional_operator:{regional_operator_password}@127.0.0.1:{pg_port}/leadmap_e2e",
     "SUPABASE_URL": f"http://127.0.0.1:{auth_port}",
     "SUPABASE_JWT_SECRET": secrets.token_urlsafe(48),
     "ENCRYPTION_KEY": secrets.token_hex(32),
@@ -94,7 +97,9 @@ pgpass.chmod(0o600)
     + migrator_password
     + "';\nCREATE ROLE leadmap_app LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOINHERIT NOBYPASSRLS PASSWORD '"
     + app_password
-    + "';\nGRANT leadmap_regional_index_ingestor TO leadmap_app WITH INHERIT TRUE;\n",
+    + "';\nCREATE ROLE leadmap_regional_operator LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS PASSWORD '"
+    + regional_operator_password
+    + "';\n",
     encoding="utf-8",
 )
 (root / "roles.sql").chmod(0o600)

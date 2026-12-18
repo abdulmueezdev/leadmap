@@ -13,6 +13,7 @@ from app.core.auth import get_current_user
 from app.core.database import get_db
 from app.models.all_models import EnrichmentResult, LeadScore, Place, RuleSet, SearchSession, SuppressionEntry, WebsiteAudit, WebsiteFinding, search_session_places
 from app.services.data_policy import can_analyze
+from app.api.v1.pilot_access import require_regional_pilot_access, require_user_pilot_access
 
 router = APIRouter()
 LEAD_STATUSES = {"new", "contacted", "responded", "qualified", "closed_won", "closed_lost"}
@@ -46,6 +47,7 @@ async def get_leads(
     website_audit_status: Optional[str] = Query(None, max_length=20),
     finding_category: Optional[str] = Query(None, max_length=80),
 ):
+    await require_user_pilot_access(db, user_id, Place)
     if website_audit_status and website_audit_status not in {"not_audited", "pending", "running", "completed", "partial", "failed", "cancelled"}:
         raise HTTPException(status_code=422, detail="Unsupported website audit status")
     if finding_category and finding_category not in {"availability", "website_identity", "mobile", "performance", "technical_seo", "conversion_capabilities", "technology"}:
@@ -170,6 +172,7 @@ async def get_lead_details(
     place = await db.scalar(place_query.options(selectinload(Place.enrichment)))
     if not place:
         raise HTTPException(status_code=404, detail="Lead not found")
+    await require_regional_pilot_access(db, place.regional_pilot_id)
     if not can_analyze(place.source_provider, place.license_id, place.source_provenance):
         raise HTTPException(status_code=404, detail="Lead not found")
     suppression = await db.scalar(select(SuppressionEntry).where(
@@ -235,6 +238,7 @@ async def update_lead_status(
     place = await db.scalar(select(Place).where(Place.id == place_id, Place.user_id == user_id))
     if not place:
         raise HTTPException(status_code=404, detail="Lead not found")
+    await require_regional_pilot_access(db, place.regional_pilot_id)
     place.status = request.status
     await db.commit()
     return {"data": {"id": str(place.id), "status": place.status}, "meta": None, "errors": None}

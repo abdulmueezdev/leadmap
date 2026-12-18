@@ -41,10 +41,10 @@ from app.services.regional_discovery import (
     PILOT_RETENTION,
     ROLLBACK_RETENTION,
     RegionalIndexError,
-    filevault_status,
     pilot_authorization_status,
 )
 from app.services.regional_index_integrity import entry_sha256, json_safe, ordered_index_sha256
+from app.services.regional_storage import PILOT_PATHS
 
 CHILD_TIMEOUT_SECONDS = 300
 MAX_ROW_BYTES = 262_144
@@ -76,8 +76,8 @@ def validate_local_writer_url(raw_url: str | None) -> URL:
     return parsed.set(drivername="postgresql+asyncpg")
 
 
-async def writer_preflight(engine) -> dict[str, Any]:
-    """Confirm loopback server, internal-volume database files and scoped role membership."""
+async def writer_preflight(engine, *, require_storage: bool = True) -> dict[str, Any]:
+    """Confirm isolated DB identity, scoped roles/RLS and a fresh OS attestation."""
     try:
         async with engine.connect() as connection:
             row = (await connection.execute(text("""
@@ -85,8 +85,19 @@ async def writer_preflight(engine) -> dict[str, Any]:
                        current_database(),
                        coalesce(host(inet_server_addr()), 'unix_socket'),
                        coalesce(public.leadmap_regional_storage_verified(), false),
-                       coalesce((SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user), true),
-                       pg_has_role(current_user, 'leadmap_regional_index_ingestor', 'USAGE')
+                       coalesce((SELECT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb
+                                 AND NOT rolcreaterole AND NOT rolbypassrls
+                                 FROM pg_roles WHERE rolname = current_user), false),
+                       coalesce(pg_has_role(current_user, 'leadmap_regional_index_ingestor', 'USAGE'), false),
+                       coalesce((SELECT NOT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb
+                                 AND NOT rolcreaterole AND NOT rolbypassrls
+                                 FROM pg_roles WHERE rolname = 'leadmap_regional_index_ingestor'), false),
+                       coalesce((SELECT NOT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb
+                                 AND NOT rolcreaterole AND NOT rolbypassrls
+                                 FROM pg_roles WHERE rolname = 'leadmap_regional_storage_attestor'), false),
+                       coalesce(pg_has_role('leadmap_app', 'leadmap_regional_index_ingestor', 'MEMBER'), true),
+                       coalesce((SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls
+                                 FROM pg_roles WHERE rolname = 'leadmap_app'), true)
             """))).one()
             policies = (await connection.execute(text("""
                 SELECT count(*)
@@ -97,38 +108,89 @@ async def writer_preflight(engine) -> dict[str, Any]:
                     OR (tablename IN ('search_sessions','places','export_jobs','audit_logs','qualification_profiles')
                         AND policyname IN ('regional_pilot_cleanup_read','regional_pilot_cleanup_delete')))
             """))).scalar_one()
+            forced_rls_tables = (await connection.execute(text("""
+                SELECT count(*)
+                FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = current_schema()
+                  AND c.relname IN ('regional_index_revisions','regional_index_controls','regional_index_entries',
+                                    'search_sessions','places','export_jobs','audit_logs','qualification_profiles')
+                  AND c.relrowsecurity AND c.relforcerowsecurity
+            """))).scalar_one()
     except Exception as exc:
         raise RegionalIndexError("regional_index_writer_preflight_failed", {
             "failure_kind": type(exc).__name__,
         }) from exc
-    current_user, database, server_address, storage_verified, elevated, is_member = row
+    (current_user, database, server_address, storage_verified, operator_restricted,
+     is_member, ingestor_restricted, attestor_restricted, app_member, app_elevated) = row
     if server_address not in LOCAL_HOSTS and server_address != "unix_socket":
         raise RegionalIndexError("regional_index_writer_not_local")
-    if elevated or not is_member or policies != 13:
+    if current_user != "leadmap_regional_operator" or database != "leadmap_phase3g_pilot":
+        raise RegionalIndexError("regional_index_writer_identity_unverified")
+    if (not operator_restricted or not is_member or not ingestor_restricted
+            or not attestor_restricted or app_member or app_elevated):
         raise RegionalIndexError("regional_index_writer_role_unscoped")
-    if not storage_verified:
+    if require_storage and not storage_verified:
         raise RegionalIndexError("regional_index_writer_storage_unverified")
-    return {"database_status": "local_verified", "role_status": "scoped_ingestor_verified"}
+    if policies != 13 or forced_rls_tables != 8:
+        raise RegionalIndexError("regional_index_writer_rls_unverified")
+    return {
+        "database_connectivity": "verified",
+        "database_identity": "verified_isolated_pilot",
+        "role_status": "scoped_operator_and_ingestor_verified",
+        "rls_status": "verified",
+        "database_storage_attestation": "verified" if storage_verified else "not_required",
+    }
 
 
-def _require_real_pilot_preflight() -> dict[str, str]:
+def _source_policy_status(release: str) -> tuple[bool, str]:
+    """Verify the pinned schema and fail-closed known-source policy wiring."""
+    from app.services.data_policy import OVERTURE_SOURCE_LICENSES, evaluate_overture_sources
+
+    if release not in APPROVED_RELEASE_SCHEMAS:
+        return False, "release_unapproved"
+    if not OVERTURE_SOURCE_LICENSES:
+        return False, "source_policy_unconfigured"
+    for dataset, rule in OVERTURE_SOURCE_LICENSES.items():
+        try:
+            allowed = evaluate_overture_sources([{"dataset": dataset, "license": rule.license_id}])
+        except ValueError:
+            if rule.retention_allowed or rule.analysis_allowed or rule.export_allowed:
+                return False, "source_policy_inconsistent"
+            continue
+        if not (rule.retention_allowed and rule.analysis_allowed and rule.export_allowed
+                and allowed["retention_allowed"] and allowed["analysis_allowed"]):
+            return False, "source_policy_inconsistent"
+    try:
+        evaluate_overture_sources([{"dataset": "foursquare", "license": "Apache-2.0"}])
+    except ValueError:
+        pass
+    else:
+        return False, "restricted_source_policy_inconsistent"
+    return True, "verified_known_sources_unknown_denied"
+
+
+def _require_real_pilot_preflight(release: str) -> dict[str, str]:
     if not settings.REGIONAL_INDEX_ENABLED or not settings.OVERTURE_ENABLED:
         raise RegionalIndexError("regional_index_disabled")
     auth_ok, auth_code = pilot_authorization_status(PILOT_AUTHORIZATION_FILE)
     if not auth_ok:
         raise RegionalIndexError(auth_code)
-    storage_ok, storage_code = filevault_status()
-    if not storage_ok:
-        raise RegionalIndexError(storage_code)
-    return {"authorization_status": "authorized", "storage_status": "verified"}
+    policy_ok, policy_code = _source_policy_status(release)
+    if not policy_ok:
+        raise RegionalIndexError(f"regional_index_{policy_code}")
+    return {
+        "authorization_status": "authorized",
+        "source_policy_status": policy_code,
+        "feature_configuration": "enabled",
+    }
 
 
 def _safe_workspace(path: Path) -> Path:
     if path.is_symlink():
         raise RegionalIndexError("regional_index_working_directory_invalid")
     resolved = path.resolve()
-    if not (str(resolved).startswith("/System/Volumes/Data/")
-            or str(resolved).startswith("/private/var/")):
+    expected = PILOT_PATHS["stage"].resolve()
+    if resolved != expected:
         raise RegionalIndexError("regional_index_working_directory_unverified")
     resolved.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(resolved, 0o700)
@@ -370,7 +432,7 @@ async def _verify_revision(db: AsyncSession, revision: RegionalIndexRevision) ->
 
 async def refresh_index(release: str, working_directory: Path) -> dict[str, Any]:
     """Stage a source-filtered release and atomically switch the active pointer."""
-    preflight = _require_real_pilot_preflight()
+    preflight = _require_real_pilot_preflight(release)
     schema = APPROVED_RELEASE_SCHEMAS.get(release)
     if not schema:
         raise RegionalIndexError("regional_index_release_unapproved")
@@ -397,6 +459,11 @@ async def refresh_index(release: str, working_directory: Path) -> dict[str, Any]
                 control = RegionalIndexControl(location_id=PILOT_LOCATION)
                 db.add(control)
                 await db.flush()
+            if control.pilot_started_at is None:
+                control.pilot_started_at = now
+                control.pilot_expires_at = now + PILOT_RETENTION
+            elif not control.pilot_expires_at:
+                raise RegionalIndexError("regional_index_pilot_clock_invalid")
             revision = RegionalIndexRevision(
                 location_id=PILOT_LOCATION,
                 source_provider="overture_places",
@@ -419,6 +486,12 @@ async def refresh_index(release: str, working_directory: Path) -> dict[str, Any]
         }
 
         async def persist_batch(records: list[dict[str, Any]]) -> None:
+            if not settings.REGIONAL_INDEX_ENABLED or not settings.OVERTURE_ENABLED:
+                raise RegionalIndexError("regional_index_disabled")
+            auth_ok, auth_code = pilot_authorization_status(PILOT_AUTHORIZATION_FILE)
+            if not auth_ok:
+                raise RegionalIndexError(auth_code)
+            await writer_preflight(engine)
             normalized = []
             for raw in records:
                 row = _validate_record(raw, release)
@@ -440,11 +513,9 @@ async def refresh_index(release: str, working_directory: Path) -> dict[str, Any]
                 if (not control or control.status != "active" or not revision
                         or revision.status != "building"):
                     raise RegionalIndexError("regional_index_stage_lost")
-                if control.pilot_expires_at and control.pilot_expires_at <= checked:
+                if (not control.pilot_started_at or not control.pilot_expires_at
+                        or control.pilot_expires_at <= checked):
                     raise RegionalIndexError("regional_index_pilot_expired")
-                if control.pilot_started_at is None:
-                    control.pilot_started_at = checked
-                    control.pilot_expires_at = checked + PILOT_RETENTION
                 await db.execute(RegionalIndexEntry.__table__.insert(), normalized)
                 aggregates["record_count"] += len(normalized)
                 await db.commit()
@@ -480,6 +551,8 @@ async def refresh_index(release: str, working_directory: Path) -> dict[str, Any]
         manifest = _manifest_from(metrics, aggregates, aggregates["record_count"],
                                   ordered_index_sha256(hashes))
         checksum = canonical_digest(manifest)
+        preflight = _require_real_pilot_preflight(release)
+        preflight_db = await writer_preflight(engine)
         async with session_factory() as db:
             control = await db.scalar(select(RegionalIndexControl).where(
                 RegionalIndexControl.location_id == PILOT_LOCATION,

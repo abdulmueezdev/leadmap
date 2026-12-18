@@ -18,6 +18,7 @@ from app.core.database import get_db
 from app.models.all_models import Place, WebsiteAudit, WebsiteFinding, WebsiteInvestigation, WebsiteRecommendation
 from app.services.website_intelligence import audit_versions
 from app.services.data_policy import can_analyze
+from app.api.v1.pilot_access import require_regional_pilot_access
 from app.services.website_intelligence.queue import reserve_audit, release_audit
 from app.services.website_intelligence.safety import WebsiteInspectionError, normalize_http_url
 from app.tasks.website_audit_task import run_website_audit
@@ -168,6 +169,7 @@ async def associate_website(
     )
     if not place or not can_analyze(place.source_provider, place.license_id, place.source_provenance):
         raise HTTPException(status_code=404, detail="Lead not found")
+    await require_regional_pilot_access(db, place.regional_pilot_id)
     active = await db.scalar(select(WebsiteAudit.id).where(
         WebsiteAudit.place_id == place_id, WebsiteAudit.user_id == user_id,
         WebsiteAudit.status.in_(("pending", "running")),
@@ -227,9 +229,10 @@ async def list_website_audits(
     limit: int = Query(20, ge=1, le=50),
 ):
     await _expire_stale_audits(db, user_id)
-    place = await db.scalar(select(Place.id).where(Place.id == place_id, Place.user_id == user_id))
+    place = await db.scalar(select(Place).where(Place.id == place_id, Place.user_id == user_id))
     if not place:
         raise HTTPException(status_code=404, detail="Lead not found")
+    await require_regional_pilot_access(db, place.regional_pilot_id)
     rows = (await db.execute(
         select(WebsiteAudit)
         .where(WebsiteAudit.user_id == user_id, WebsiteAudit.place_id == place_id)
@@ -265,6 +268,7 @@ async def create_website_audit(
     )
     if not place or not can_analyze(place.source_provider, place.license_id, place.source_provenance):
         raise HTTPException(status_code=404, detail="Lead not found")
+    await require_regional_pilot_access(db, place.regional_pilot_id)
     if not place.website:
         raise HTTPException(status_code=409, detail="Website information is unavailable. Add a candidate website first.")
     try:
@@ -361,6 +365,9 @@ async def get_website_audit(
     )
     if not audit:
         raise HTTPException(status_code=404, detail="Website audit not found")
+    audit_place = await db.get(Place, audit.place_id)
+    if audit_place and audit_place.user_id == user_id:
+        await require_regional_pilot_access(db, audit_place.regional_pilot_id)
     detail = _audit_summary(audit, finding_count=len(audit.findings))
     if not detail["received_at"] and audit.status == "pending":
         received = await broker_receipt(audit.task_id)
@@ -427,6 +434,7 @@ async def assess_recommendation(
     place = await db.get(Place, row.place_id) if row else None
     if not place or place.user_id != user_id or not can_analyze(place.source_provider, place.license_id, place.source_provenance):
         raise HTTPException(status_code=404, detail="Recommendation not found")
+    await require_regional_pilot_access(db, place.regional_pilot_id)
     row.review_state, row.review_reason, row.reviewed_at = request.state, request.reason, datetime.utcnow()
     await db.commit()
     return {"data": _assessment(row), "meta": None, "errors": None}

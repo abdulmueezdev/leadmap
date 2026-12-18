@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Boolean, DateTime, Index, Integer, Float, ForeignKey, ForeignKeyConstraint, LargeBinary, Text, Table, UniqueConstraint, CheckConstraint, text
+from sqlalchemy import Column, String, Boolean, DateTime, Index, Integer, BigInteger, Float, ForeignKey, ForeignKeyConstraint, LargeBinary, Text, Table, UniqueConstraint, CheckConstraint, text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID, JSONB
 from sqlalchemy.orm import relationship
 from app.core.database import Base
@@ -12,6 +12,25 @@ search_session_places = Table(
     Column("place_id", UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), primary_key=True),
     Column("created_at", DateTime, default=datetime.utcnow, nullable=False),
 )
+
+
+class RegionalStorageAttestation(Base):
+    """Admin-only evidence used by the local operator's boolean SQL gate."""
+    __tablename__ = "regional_storage_attestations"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ck_regional_storage_attestation_singleton"),
+    )
+
+    id = Column(Integer, primary_key=True, default=1)
+    data_directory = Column(Text, nullable=False)
+    volume_uuid = Column(String(80), nullable=False)
+    device_identifier = Column(String(80), nullable=False)
+    device_number = Column(BigInteger, nullable=False)
+    filevault_enabled = Column(Boolean, nullable=False)
+    internal_apfs = Column(Boolean, nullable=False)
+    paths_verified = Column(Boolean, nullable=False)
+    retention_copy_verified = Column(Boolean, nullable=False)
+    verified_at = Column(DateTime(timezone=True), nullable=False)
 
 
 class RegionalIndexRevision(Base):

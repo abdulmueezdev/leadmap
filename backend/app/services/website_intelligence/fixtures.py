@@ -34,7 +34,10 @@ def fixture_transport() -> httpx.MockTransport:
         if host.startswith("slow.") and path == "/":
             await asyncio.sleep(4)
         if host.startswith("overlap.") and path == "/":
-            await asyncio.sleep(5)
+            # Keep this fixture in-flight long enough for the concurrent scan
+            # request to reach a worker even when earlier integration jobs
+            # temporarily occupy the other worker slot.
+            await asyncio.sleep(10)
         if host.startswith("review.") and path == "/":
             body = """<html><head><meta name="description" content="Fixture dental care"></head>
 <body><h1>Fixture Dental Office</h1><p>Local practice in Austin, TX.</p><p>Serving families in Manchester.</p>

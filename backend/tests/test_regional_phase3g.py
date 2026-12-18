@@ -12,9 +12,10 @@ from uuid import uuid4
 import duckdb
 
 from app.services.overture_places import OvertureProviderError, normalize_feature
-from app.services.regional_discovery import RegionalIndexError
+from app.services.regional_discovery import RegionalIndexError, pilot_authorization_status
 from app.services.regional_index_integrity import entry_sha256
-from app.services.regional_index_manager import _validate_record, validate_local_writer_url
+from app.services.regional_index_manager import _source_policy_status, _validate_record, validate_local_writer_url
+from app.services import regional_storage
 from app.services.regional_ingestion import (
     REGIONAL_COLUMNS,
     _validate_regional_schema,
@@ -214,6 +215,77 @@ class Phase3GUnitTests(unittest.TestCase):
         with self.assertRaises(RegionalIndexError) as network:
             validate_local_writer_url("postgresql+asyncpg://db.invalid/leadmap_local_test")
         self.assertEqual(network.exception.code, "regional_index_writer_not_local")
+
+    def test_preflight_rights_authorization_and_expiry_are_separate_gates(self):
+        self.assertEqual(_source_policy_status("2026-11-18.0"),
+                         (True, "verified_known_sources_unknown_denied"))
+        self.assertFalse(_source_policy_status("2026-12-16.0")[0])
+        with tempfile.TemporaryDirectory(prefix="phase3g-auth-fixture-", dir=str(Path.cwd())) as directory:
+            auth_path = Path(directory) / "owner-authorization.json"
+            payload = {
+                "status": "approved_for_internal_pilot",
+                "scope": "internal Lahore, Pakistan technical discovery pilot",
+                "real_ingestion_permitted_now": True,
+                "initially_approved_release": "2026-11-18.0",
+                "retention_days_max": 30,
+                "rollback_days_max": 7,
+                "blockers": [],
+                "expires_at": "2099-01-01T00:00:00Z",
+            }
+            auth_path.write_text(json.dumps(payload), encoding="utf-8")
+            auth_path.chmod(0o600)
+            self.assertEqual(pilot_authorization_status(auth_path), (True, "authorized"))
+            payload["blockers"] = ["storage prerequisite unresolved"]
+            auth_path.write_text(json.dumps(payload), encoding="utf-8")
+            self.assertEqual(pilot_authorization_status(auth_path),
+                             (False, "authorization_conditions_unresolved"))
+            payload["blockers"] = []
+            payload["expires_at"] = "2000-01-01T00:00:00Z"
+            auth_path.write_text(json.dumps(payload), encoding="utf-8")
+            self.assertEqual(pilot_authorization_status(auth_path), (False, "authorization_expired"))
+
+    def test_storage_attestation_uses_resolved_device_and_time_machine_exclusion(self):
+        with tempfile.TemporaryDirectory(prefix="phase3g-storage-fixture-", dir=str(Path.cwd())) as directory:
+            root = Path(directory)
+            data_volume = root / "data-volume"
+            pilot = root / "pilot"
+            database = pilot / "database"
+            data_volume.mkdir(mode=0o700)
+            pilot.mkdir(mode=0o700)
+            database.mkdir(mode=0o700)
+            device_number = data_volume.stat().st_dev
+            facts = {
+                "platform_supported": True, "filevault": True, "internal_apfs": True,
+                "volume_uuid": "synthetic-volume", "device": "synthetic-device",
+                "device_number": device_number,
+            }
+            backup = {
+                "destination_status": "none_configured", "local_snapshot_count": 0,
+                "pilot_directory_excluded": True, "pilot_directory_included": False,
+                "checks_available": True,
+            }
+            with patch.object(regional_storage, "DATA_VOLUME", data_volume), \
+                    patch.object(regional_storage, "mac_volume_facts", return_value=facts), \
+                    patch.object(regional_storage, "_time_machine_facts", return_value=backup):
+                verified = regional_storage.verify_pilot_storage(
+                    {"database": database}, pilot_root=pilot,
+                )
+                self.assertEqual(verified["storage_status"], "verified")
+                self.assertEqual(verified["retention_copy_status"], "verified")
+                backup["pilot_directory_excluded"] = False
+                backup["pilot_directory_included"] = True
+                blocked = regional_storage.verify_pilot_storage(
+                    {"database": database}, pilot_root=pilot,
+                )
+                self.assertEqual(blocked["storage_status"], "verified")
+                self.assertEqual(blocked["retention_copy_status"], "blocked")
+
+    def test_host_storage_prefix_is_not_encryption_evidence(self):
+        with patch.object(regional_storage.platform, "system", return_value="Linux"):
+            facts = regional_storage.mac_volume_facts(Path("/System/Volumes/Data"))
+        self.assertFalse(facts["filevault"])
+        self.assertFalse(facts["internal_apfs"])
+        self.assertIsNone(facts["device_number"])
 
 
 if __name__ == "__main__":

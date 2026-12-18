@@ -25,6 +25,7 @@ from app.services.data_policy import can_analyze
 from app.services.qualification import CHANNELS, SERVICES
 from app.services.discovery_locations import public_location_catalog
 from app.services.regional_discovery import regional_index_status
+from app.api.v1.pilot_access import require_regional_pilot_access, require_user_pilot_access
 
 logger = structlog.get_logger("api.scans")
 router = APIRouter()
@@ -136,6 +137,7 @@ async def list_scans(
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
 ):
+    await require_user_pilot_access(db, user_id, SearchSession)
     await _expire_stale_scans(db, user_id)
     total = await db.scalar(select(func.count(SearchSession.id)).where(SearchSession.user_id == user_id)) or 0
     rows = (await db.execute(
@@ -319,6 +321,7 @@ async def get_scan_status(
     session = await db.scalar(select(SearchSession).where(SearchSession.id == session_id, SearchSession.user_id == user_id))
     if not session:
         raise HTTPException(status_code=404, detail="Scan not found")
+    await require_regional_pilot_access(db, session.regional_pilot_id)
     return {"data": _scan_payload(session), "meta": None, "errors": None}
 
 
@@ -353,6 +356,7 @@ async def opportunity_results(
     ))
     if not session:
         raise HTTPException(status_code=404, detail="Scan not found")
+    await require_regional_pilot_access(db, session.regional_pilot_id)
     if not session.opportunity_intent or not session.opportunity_profile_id:
         raise HTTPException(status_code=409, detail="This scan has no opportunity-first search intent")
     place_rows = (await db.execute(
@@ -481,6 +485,7 @@ async def get_scan_leads(
     scan = await db.scalar(select(SearchSession).where(SearchSession.id == session_id, SearchSession.user_id == user_id))
     if not scan:
         raise HTTPException(status_code=404, detail="Scan not found")
+    await require_regional_pilot_access(db, scan.regional_pilot_id)
     base = select(Place).join(search_session_places).where(
         search_session_places.c.session_id == session_id,
         Place.user_id == user_id,
