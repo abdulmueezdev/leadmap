@@ -1,0 +1,45 @@
+{
+  "audited_case_public_contact_channel_counts": {
+    "business_email": 1,
+    "business_phone": 2,
+    "social_profile": 3
+  },
+  "blind_review_packet": {
+    "case_count": 50,
+    "contains_case_cohort": false,
+    "contains_model_predictions": false,
+    "mode": "0400",
+    "nonpermitted_source_references": 0,
+    "status": "verified_private_filtered"
+  },
+  "dns_status_counts": {
+    "not_applicable": 36,
+    "resolution_failed": 6,
+    "resolved_public": 8
+  },
+  "network_request_count": 64,
+  "pages_inspected": 14,
+  "raw_contact_values_persisted": false,
+  "robots_denied_pages": 1,
+  "sample_count": 50,
+  "sanitized_error_counts": {
+    "access_forbidden": 2,
+    "certificate_error": 1,
+    "http_error": 1,
+    "no_provider_url": 36,
+    "resolution_failed": 6,
+    "robots_disallowed": 1
+  },
+  "site_audit_duration_ms": {
+    "max": 15523.0,
+    "min": 1225.0
+  },
+  "status": "aggregate_only",
+  "website_audit_status_counts": {
+    "completed": 3,
+    "failed": 5,
+    "not_audited_dns_gate": 6,
+    "not_audited_no_provider_url": 36
+  },
+  "website_field_unknown_is_absence": false
+}

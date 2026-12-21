@@ -17,6 +17,7 @@ PREDICTIONS = {
 LABELS = {"positive", "negative", "ambiguous"}
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.commercial_manifest import load_immutable_manifest, validate_manifest
+from scripts.phase3i_enrollment import load_immutable_enrollment, validate_predictions_against_enrollment
 
 
 REQUIRED = {"manifest_id", "manifest_sha256", "case_id", "cohort", "service",
@@ -31,8 +32,12 @@ def _is_true(value):
     return str(value).strip().casefold() in {"true", "1", "yes"}
 
 
-def evaluate_rows(rows, manifest):
+def evaluate_rows(rows, manifest, *, enrollment=None):
     manifest = validate_manifest(manifest)
+    if manifest["manifest_id"].startswith("phase3i-") and enrollment is None:
+        raise ValueError("Phase 3I review requires the immutable pre-score enrollment manifest")
+    if enrollment is not None:
+        validate_predictions_against_enrollment(enrollment, manifest)
     manifest_cases = {case["case_id"]: case for case in manifest["cases"]}
     cohorts = defaultdict(list)
     seen = set()
@@ -175,15 +180,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv_path", type=Path)
     parser.add_argument("--manifest", type=Path, required=True, help="Read-only private enrollment and prediction manifest")
+    parser.add_argument("--enrollment", type=Path, help="Immutable pre-score enrollment manifest (required for Phase 3I)")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     manifest = load_immutable_manifest(args.manifest)
+    if manifest["manifest_id"].startswith("phase3i-") and args.enrollment is None:
+        parser.error("--enrollment is required for Phase 3I prediction manifests")
+    enrollment = load_immutable_enrollment(args.enrollment) if args.enrollment else None
     with args.csv_path.open(newline="", encoding="utf-8") as handle:
         result = {
             "schema_version": 2,
             "manifest_id": manifest["manifest_id"],
             "manifest_sha256": manifest["manifest_sha256"],
-            "cohorts": evaluate_rows(csv.DictReader(handle), manifest),
+            "cohorts": evaluate_rows(csv.DictReader(handle), manifest, enrollment=enrollment),
         }
     output = json.dumps(result, indent=2, sort_keys=True) + "\n"
     if args.output:

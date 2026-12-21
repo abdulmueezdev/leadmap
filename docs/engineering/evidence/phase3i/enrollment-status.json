@@ -1,0 +1,71 @@
+{
+  "challenge": {
+    "confidence_high": 2,
+    "confidence_low": 13,
+    "confidence_medium": 5,
+    "confidence_missing": 0,
+    "count": 20,
+    "phone_available": 17,
+    "website_field_present": 5,
+    "website_field_unknown": 15
+  },
+  "deletion_deadline_utc": "2027-01-20T14:18:32.700772+00:00",
+  "file_mode": "0400",
+  "frozen_enrollment_sha256": "d371022d4890e4a960a223a6bded07a67fcb0522e2a65ad70d59e3a46001bcf1",
+  "index": {
+    "location_id": "lahore_pk",
+    "pilot_expires_at": "2027-01-20T14:18:32.700772+00:00",
+    "record_count": 1995,
+    "release": "2026-11-18.0",
+    "rollback_available": false,
+    "schema_version": "v2.0.0"
+  },
+  "population": {
+    "field_provenance_rejected": 0,
+    "license_record_field_occurrences": {
+      "CDLA-Permissive-2.0": 841
+    },
+    "record_rights_eligible": 841,
+    "restaurant_candidates": 841,
+    "rights_rejected": 0,
+    "source_dataset_record_field_occurrences": {
+      "Microsoft": 23,
+      "Overture": 841,
+      "meta": 818
+    },
+    "suppression_entries_in_local_ledger": 0
+  },
+  "private_case_map_mode": "0400",
+  "provider_queries_started": 0,
+  "qualification_predictions_run": 0,
+  "representative": {
+    "confidence_high": 2,
+    "confidence_low": 20,
+    "confidence_medium": 8,
+    "confidence_missing": 0,
+    "count": 30,
+    "phone_available": 26,
+    "website_field_present": 9,
+    "website_field_unknown": 21
+  },
+  "retention_expires_with_pilot": true,
+  "selection": {
+    "audit_outcomes_used_for_selection": false,
+    "challenge_dimensions_in_scope": [
+      "material_opportunity_candidate",
+      "healthy_website",
+      "existing_booking_or_ordering",
+      "incomplete_audit",
+      "uncertain_identity",
+      "missing_provider_url",
+      "minor_technical_issue",
+      "service_category_mismatch"
+    ],
+    "method": "seeded_stratified_random_by_website_field_phone_availability_and_provider_confidence_band",
+    "predictions_used_for_selection": false,
+    "seed_sha256": "bd73d5087f73c892065517626b11ae503bf426850a89647ec6f9b8b7026ce82e",
+    "seed_withheld": true
+  },
+  "status": "pre_score_enrollment_frozen",
+  "time_machine_excluded": true
+}

@@ -1,4 +1,4 @@
-# Phase 3D commercial review runbook
+# Commercial review runbook
 
 ## Purpose and current packet
 
@@ -37,6 +37,21 @@ python3 scripts/freeze_commercial_manifest.py \
 ```
 
 The freezer requires explicit source-rights and study-authorization references, suppression clearance, a preselection plan, and ordered selection/enrollment/prediction/freeze timestamps. It writes a new file once with mode `0400` under the Git-ignored `private_review/` directory. It refuses to overwrite the frozen manifest. Do not put names, contact data, URLs or reviewer notes in the public repository.
+
+### Phase 3I review packet and separate enrollment binding
+
+Phase 3I stores the pre-score enrollment and post-enrollment prediction manifest as two distinct, immutable owner-only files. The review packet is generated from successfully completed, robots-allowed website observations only. It contains no cohort assignment, automated prediction, model version, score, or prediction digest. Keep it inside the Time Machine-excluded pilot folder; do not attach it to an issue, commit it, or send it to a reviewer until an independent reviewer has been appointed and the current rights/suppression checks have been repeated.
+
+For a Phase 3I review, supply both files. The evaluator verifies the prediction manifest against the enrollment checksum and exact case set before it accepts any row:
+
+```sh
+python3 scripts/evaluate_commercial_labels.py \
+  private_review/phase3i/reviews.csv \
+  --enrollment private_review/phase3i/enrollment-<run>.json \
+  --manifest private_review/phase3i/predictions-<run>.json
+```
+
+Every eligible case must appear exactly once and match the frozen case, cohort, service, prediction, freeze time, manifest ID/checksum, and prediction digest. Any changed enrollment or prediction requires a new study run; never edit either frozen file. Record labels only from an owner or genuinely independent reviewer with an evidence-based rationale and source/suppression recheck. Leave labels blank until then. The Phase 3I challenge draw is a separate stratified exploratory cohort; its current selection does not establish coverage of each named challenge dimension.
 
 Each CSV review submission must include the manifest ID and SHA-256, case ID, cohort, service, eligibility, frozen automated classification/time and prediction digest copied from that manifest. The evaluator checks those fields, the manifest checksum, every enrolled case exactly once, and review timestamps after the manifest freeze:
 

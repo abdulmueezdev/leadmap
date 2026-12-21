@@ -702,7 +702,7 @@ def test_summary(source: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, type=Path, help="private runner evidence directory")
-    parser.add_argument("--phase", choices=("phase1c", "phase2", "phase2b", "phase2c", "phase3", "phase3e", "phase3f", "phase3g", "phase3h"), default="phase1c", help="sanitized output phase")
+    parser.add_argument("--phase", choices=("phase1c", "phase2", "phase2b", "phase2c", "phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i"), default="phase1c", help="sanitized output phase")
     parser.add_argument("--output", type=Path, default=None, help="sanitized bundle directory")
     args = parser.parse_args()
     source = args.source.resolve()
@@ -839,15 +839,15 @@ def main() -> int:
         ),
     })
     print(f"Sanitized evidence written: {output}")
-    if args.phase in {"phase2c", "phase3", "phase3e", "phase3f", "phase3g", "phase3h"}:
+    if args.phase in {"phase2c", "phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i"}:
         prior = read_json(DEFAULT_OUTPUT / "phase2b/integration-results.json")
         expected = {row["scenario"] for row in prior["scenarios"]}
         if len(expected) != 13:
             raise ValueError("Historical regression inventory changed")
         expected.add("Phase 2C persisted recommendations manual assessment and policy isolation")
-        if args.phase in {"phase3g", "phase3h"}:
+        if args.phase in {"phase3g", "phase3h", "phase3i"}:
             expected.add("Phase 3G synthetic regional search suppression integrity cancellation restart and retention cleanup")
-        if args.phase in {"phase3", "phase3e", "phase3f", "phase3g", "phase3h"}:
+        if args.phase in {"phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i"}:
             expected.update({"Phase 3 simultaneous audit intake serial claims and stale queue recovery",
                              "Phase 3 qualification history profile isolation and durable batches",
                              "Phase 3B service-specific discovery and tenant-scoped website research"})
@@ -876,14 +876,14 @@ def main() -> int:
             "provider_pilot":bool(pilot), "commercial_review":False,
         }
         write_json(output/"test-inventory.json", inventory)
-        required_screens = len(SCREENSHOTS) if args.phase in {"phase3", "phase3e", "phase3f", "phase3g", "phase3h"} else len(SCREENSHOTS)-2
+        required_screens = len(SCREENSHOTS) if args.phase in {"phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i"} else len(SCREENSHOTS)-2
         if (len(expected) != len(executed) or set(executed) != expected or len(copied) != required_screens
                 or "UNVERIFIED" in test_summary(source) or not backend_count or len(tests) != int(backend_count[1])
                 or len(tests) < 65 or inventory["backend_skipped"] or not frontend_count
                 or int(frontend_count[1]) < 18 or frontend_count[1] != frontend_count[2]
                 or inventory["frontend_skipped_or_todo"] or not network.get("responses")
                 or not schema or not upgrade or not catalog or not schema_catalog or worker_failures or storage_gate
-                or (args.phase in {"phase3g", "phase3h"} and not synthetic_regional_benchmark)
+                or (args.phase in {"phase3g", "phase3h", "phase3i"} and not synthetic_regional_benchmark)
                 or (output.name == "extended") != bool(pilot)):
             print("Mandatory verification inventory incomplete. See test-inventory.json and test-summary.txt")
             return 1
