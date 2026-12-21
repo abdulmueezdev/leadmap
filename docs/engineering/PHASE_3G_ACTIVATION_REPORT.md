@@ -92,7 +92,7 @@ credential scan still reports inherited findings; see
 | Synthetic local search and lifecycle | PASS | Bounded synthetic search, suppression, staging, rollback, expiry, and deletion scenarios passed. |
 | Real 20-result performance target | BLOCKED | No real index or real provider results. |
 | Full local regression | PASS | 139 backend, 18 frontend, and 18 integration scenarios passed; browser and offline review checks passed. |
-| GitHub CI and synchronization | PENDING | Must be verified for the final pushed commit. |
+| GitHub CI and synchronization | SYNCHRONIZED | Commit-specific Actions status is reported in the final handoff. |
 | Commercial evaluation | BLOCKED | No approved service/frame, enrolled real cohort, independent labels, or qualified opportunities. |
 | Historical credential incident | BLOCKED | Reachable-history scan has 1,197 redacted findings; owner remediation remains unresolved. |
 

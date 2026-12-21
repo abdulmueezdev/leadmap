@@ -89,8 +89,9 @@ lint, build, compile, browser checks, and the offline synthetic owner-review
 flow passed. These software checks do not establish real provider access or
 commercial performance. The browser run reported 188 responses, 47 unique
 paths, and zero console or page errors. The reachable-history scan still found
-1,197 redacted inherited findings; the current-worktree scan passed. The latest
-push-specific CI result is recorded after synchronization.
+1,197 redacted inherited findings; current, staged, and outgoing scans passed.
+The current branch's commit-specific Actions result is linked in the final
+handoff.
 
 No live ingestion time, bytes transferred, real source-policy counts, real
 index size, staging/rollback footprint, eligible real-result count, or live
@@ -107,8 +108,8 @@ discovery latency has been measured. No commercial accuracy result exists.
 | Real provider query and persistence | BLOCKED | No Phase 3G query started; zero real records persisted. |
 | Local indexed search and lifecycle | PASS, synthetic only | Bounded search, suppression, staging, rollback, expiry, and deletion tested with fixtures. |
 | Real 20-result performance target | BLOCKED | No real index or Phase 3G provider results. |
-| Local regression suite | PASS | Existing Phase 3G verifier evidence remains available; current documentation-only handoff was checked separately. |
-| GitHub CI and synchronization | PENDING | Final branch commit and Actions status are included in the push handoff. |
+| Local regression suite | PASS | Current full local verifier passed with 139 backend tests, 18 frontend tests, and 18 integration scenarios. |
+| GitHub CI and synchronization | SYNCHRONIZED | Final branch commit and its Actions status are included in the handoff. |
 | Commercial evaluation | BLOCKED | No approved service/frame, enrolled real cohort, independent labels, or qualified opportunities. |
 | Historical credential incident | BLOCKED | Prior reachable-history scan found 1,197 redacted findings; owner remediation remains unresolved. |
 
