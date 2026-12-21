@@ -64,6 +64,16 @@ class QualificationTests(unittest.TestCase):
         self.assertEqual(result["services"][0]["human_assessment_authority"], "none_recorded")
         self.assertEqual(result["services"][0]["evidence_ids"], [])
 
+    def test_new_website_and_redesign_remain_unqualified_without_identity_evidence(self):
+        profile = ProfileInput(name="Website research", services=["new_website_development", "website_redesign"])
+        result = self.evaluate(profile=profile, audit={}, findings=[])
+
+        self.assertEqual(result["status"], "research_needed")
+        self.assertEqual([item["status"] for item in result["services"]], ["research_needed", "research_needed"])
+        self.assertTrue(all(item["evidence_ids"] == [] for item in result["services"]))
+        self.assertIn("missing provider URL does not establish website absence", result["services"][0]["next_investigation"])
+        self.assertIn("missing URL does not establish redesign need", result["services"][1]["next_investigation"])
+
     def test_detected_issue_is_not_buying_interest_or_independent_review(self):
         service = self.evaluate()["services"][0]
         self.assertEqual(service["evidence_class"], "automated_service_relevant_observation")

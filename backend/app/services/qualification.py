@@ -147,6 +147,14 @@ def evaluate(profile: ProfileInput, lead, audit, findings, recommendations, chan
         evidence_class = "insufficient_evidence"
         reason = "Current evidence is insufficient for this service."
         next_step = "Check the applicable customer journey and source evidence."
+        if service == "new_website_development":
+            next_step = "Confirm through permitted independent evidence whether the business has an official website; a missing provider URL does not establish website absence."
+        elif service == "website_redesign":
+            next_step = "Inspect a current, verified official website for specific technical or usability evidence; a missing URL does not establish redesign need."
+        elif service == "website_performance_optimization":
+            next_step = "Collect bounded repeat measurements on the relevant customer journey before assessing a performance improvement."
+        elif service == "mobile_optimization":
+            next_step = "Review mobile layout and inquiry controls on the verified official website before assessing a mobile improvement."
         advice = recommendations.get(service) if corroborated else None
         human = reviews.get(service) if corroborated else None
         if blocked:

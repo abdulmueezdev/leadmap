@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import re
+import time
+from pathlib import Path
 
 import httpx
 
@@ -34,10 +38,17 @@ def fixture_transport() -> httpx.MockTransport:
         if host.startswith("slow.") and path == "/":
             await asyncio.sleep(4)
         if host.startswith("overlap.") and path == "/":
-            # Keep this fixture in-flight long enough for the concurrent scan
-            # request to reach a worker even when earlier integration jobs
-            # temporarily occupy the other worker slot.
-            await asyncio.sleep(10)
+            barrier_id = request.url.params.get("barrier")
+            runtime_root = os.environ.get("LEADMAP_RUNTIME_ROOT")
+            if barrier_id and re.fullmatch(r"[a-f0-9]{32}", barrier_id) and runtime_root:
+                barrier = Path(runtime_root) / "phase4a-overlap-barriers" / barrier_id
+                barrier.mkdir(parents=True, exist_ok=True)
+                (barrier / "reached").write_text("ready\n", encoding="ascii")
+                deadline = time.monotonic() + 15
+                while not (barrier / "release").exists() and time.monotonic() < deadline:
+                    await asyncio.sleep(0.025)
+                if not (barrier / "release").exists():
+                    raise httpx.ReadTimeout("bounded integration barrier expired", request=request)
         if host.startswith("review.") and path == "/":
             body = """<html><head><meta name="description" content="Fixture dental care"></head>
 <body><h1>Fixture Dental Office</h1><p>Local practice in Austin, TX.</p><p>Serving families in Manchester.</p>

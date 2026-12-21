@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Optional
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -17,6 +18,32 @@ from app.api.v1.pilot_access import require_regional_pilot_access, require_user_
 
 router = APIRouter()
 LEAD_STATUSES = {"new", "contacted", "responded", "qualified", "closed_won", "closed_lost"}
+
+
+def _provider_website_candidates(source_provenance) -> list[str]:
+    """Expose provider URL candidates without returning the raw provenance blob."""
+    if not isinstance(source_provenance, dict):
+        return []
+    candidates = source_provenance.get("provider_websites")
+    if not isinstance(candidates, list):
+        return []
+    safe = []
+    for value in candidates:
+        if not isinstance(value, str) or not value.strip() or len(value) > 2048:
+            continue
+        candidate = value.strip()
+        try:
+            parsed = urlsplit(candidate)
+            if (parsed.scheme not in {"http", "https"} or not parsed.hostname
+                    or parsed.username is not None or parsed.password is not None):
+                continue
+        except ValueError:
+            continue
+        if candidate not in safe:
+            safe.append(candidate)
+        if len(safe) >= 20:
+            break
+    return safe
 
 
 class LeadStatusUpdate(BaseModel):
@@ -221,6 +248,7 @@ async def get_lead_details(
         "provider_confidence": place.provider_confidence, "operating_status": place.operating_status,
         "source_data_version": place.source_data_version, "license_id": place.license_id,
         "attribution": place.attribution, "field_states": place.field_states or {},
+        "provider_website_candidates": _provider_website_candidates(place.source_provenance),
         "collected_at": place.collected_at.isoformat() if place.collected_at else None,
         "website_inspected_at": place.website_inspected_at.isoformat() if place.website_inspected_at else None,
     }, "meta": None, "errors": None}

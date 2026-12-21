@@ -12,17 +12,18 @@ import io
 import json
 import os
 import signal
+import shutil
 import subprocess
 import statistics
 import sys
 import time
 import traceback
 import zipfile
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Awaitable, Callable
 from unittest.mock import patch
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 import jwt
@@ -276,6 +277,31 @@ async def _wait_scan(client: httpx.AsyncClient, user_id: UUID, scan_id: str, tim
             _sample_worker_rss_kib(resource_samples)
         await asyncio.sleep(0.12)
     raise AssertionError(f"scan_did_not_reach_terminal_state:{last_state}")
+
+
+async def _wait_scan_started(client: httpx.AsyncClient, user_id: UUID, scan_id: str, timeout: float = 10) -> dict:
+    deadline = time.monotonic() + timeout
+    last_state = "not_polled"
+    while time.monotonic() < deadline:
+        response = await client.get(f"{API_URL}/v1/scans/{scan_id}", headers=_headers(user_id))
+        _assert(response.status_code == 200, "scan_start_poll_failed")
+        scan = response.json()["data"]
+        last_state = f"{scan['status']}:{scan.get('error_code') or 'none'}"
+        if scan.get("started_at"):
+            return scan
+        if scan["status"] in {"completed", "failed", "cancelled"}:
+            raise AssertionError(f"scan_terminal_without_start:{last_state}")
+        await asyncio.sleep(0.05)
+    raise AssertionError(f"scan_start_not_persisted_within_bound:{last_state}")
+
+
+async def _wait_fixture_marker(path: Path, timeout: float = 10) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if path.is_file():
+            return
+        await asyncio.sleep(0.025)
+    raise AssertionError("integration_barrier_not_reached_within_bound")
 
 
 async def _wait_import(client: httpx.AsyncClient, user_id: UUID, import_id: str, timeout: float = 60) -> dict:
@@ -1546,57 +1572,116 @@ async def _run_cases() -> None:
         async def audit_lifecycle_case():
             from app.models.all_models import WebsiteAudit
             leads = leads_by_user["a"][:3]
-            for row in leads:
+            barrier_root = RUNTIME / "phase4a-overlap-barriers"
+            shutil.rmtree(barrier_root, ignore_errors=True)
+            barrier_root.mkdir(parents=True, exist_ok=True)
+            tokens = [uuid4().hex for _ in leads]
+            websites = []
+            for row, token in zip(leads, tokens):
                 changed = await client.patch(f"{API_URL}/v1/leads/{row['id']}/website",
-                    json={"website_url":"https://overlap.example.test/",
+                    json={"website_url":f"https://overlap.example.test/?barrier={token}",
                           "replacement_rationale":"Use a controlled local test fixture for serial audit recovery."}, headers=_headers(USER_A))
                 _assert(changed.status_code == 200, "audit_candidate_rejected")
+                websites.append(changed.json()["data"]["website_url"])
             starts = await asyncio.gather(*(client.post(
                 f"{API_URL}/v1/leads/{row['id']}/website-audits", headers=_headers(USER_A)) for row in leads))
             _assert(sorted(response.status_code for response in starts) == [202,429,429],
                     "serial_admission_did_not_apply_backpressure")
             first_index = next(index for index,response in enumerate(starts) if response.status_code == 202)
-            audit_id = starts[first_index].json()["data"]["id"]
-            deadline = time.monotonic() + 10
-            audit_state = None
-            while time.monotonic() < deadline:
-                state_response = await client.get(f"{API_URL}/v1/website-audits/{audit_id}", headers=_headers(USER_A))
-                audit_state = state_response.json().get("data") if state_response.status_code == 200 else None
-                if audit_state and audit_state["status"] == "running":
-                    break
-                await asyncio.sleep(0.05)
-            _assert(audit_state and audit_state["status"] == "running", "serial_audit_never_started_before_discovery")
-            scan = await _create_scan(client, USER_A, "dentists")
-            scan_result, first = await asyncio.gather(_wait_scan(client, USER_A, scan["id"], timeout=60),
-                                                      _wait_website_audit(client, USER_A, audit_id, timeout=90))
-            _assert(scan_result["status"] == "completed" and first["status"] == "completed",
-                    "discovery_stalled_during_audit")
-            _assert(scan_result["started_at"] < first["completed_at"] and
-                    first["started_at"] < scan_result["completed_at"],
-                    "discovery_did_not_overlap_audit:"
-                    f"scan_start={scan_result['started_at']}:scan_end={scan_result['completed_at']}:"
-                    f"audit_start={first['started_at']}:audit_end={first['completed_at']}")
-            for row in leads:
-                retained = await client.get(f"{API_URL}/v1/leads/{row['id']}", headers=_headers(USER_A))
-                _assert(retained.json()["data"]["website"] == "https://overlap.example.test/",
-                        "rediscovery_overwrote_user_website")
-            results = [first]
-            for index,row in enumerate(leads):
-                if index != first_index:
+            results = []
+            start_wait_ms = []
+            overlap_ms = []
+            for index in [first_index, *(item for item in range(len(leads)) if item != first_index)]:
+                if index == first_index:
+                    response = starts[index]
+                else:
                     deadline = time.monotonic() + 5
                     while True:
-                        retry = await client.post(f"{API_URL}/v1/leads/{row['id']}/website-audits", headers=_headers(USER_A))
-                        if retry.status_code != 429 or time.monotonic() >= deadline:
+                        response = await client.post(f"{API_URL}/v1/leads/{leads[index]['id']}/website-audits",
+                                                     headers=_headers(USER_A))
+                        if response.status_code != 429 or time.monotonic() >= deadline:
                             break
                         await asyncio.sleep(0.1)
-                    _assert(retry.status_code == 202, f"serial_retry_failed:{retry.status_code}")
-                    results.append(await _wait_website_audit(client, USER_A, retry.json()["data"]["id"], timeout=90))
+                    _assert(response.status_code == 202, f"serial_retry_failed:{response.status_code}")
+
+                audit_id = response.json()["data"]["id"]
+                barrier = barrier_root / tokens[index]
+                released = False
+                scan_id = None
+                scan_finished = False
+                audit_finished = False
+                try:
+                    await _wait_fixture_marker(barrier / "reached", timeout=10)
+                    audit_state_response = await client.get(f"{API_URL}/v1/website-audits/{audit_id}", headers=_headers(USER_A))
+                    audit_state = audit_state_response.json().get("data") if audit_state_response.status_code == 200 else None
+                    _assert(audit_state and audit_state["status"] == "running" and audit_state["started_at"],
+                            "fixture_reached_before_audit_start_was_persisted")
+
+                    scan_submitted = time.monotonic()
+                    scan = await _create_scan(client, USER_A, "dentists")
+                    scan_id = scan["id"]
+                    scan_started = await _wait_scan_started(client, USER_A, scan["id"], timeout=10)
+                    start_wait_ms.append(round((time.monotonic() - scan_submitted) * 1000, 1))
+                    live_audit = await client.get(f"{API_URL}/v1/website-audits/{audit_id}", headers=_headers(USER_A))
+                    _assert(live_audit.status_code == 200 and live_audit.json()["data"]["status"] == "running",
+                            "audit_not_running_when_discovery_start_persisted")
+
+                    (barrier / "release").write_text("release\n", encoding="ascii")
+                    released = True
+                    scan_result, audit_result = await asyncio.gather(
+                        _wait_scan(client, USER_A, scan["id"], timeout=60),
+                        _wait_website_audit(client, USER_A, audit_id, timeout=90),
+                    )
+                    scan_finished = audit_finished = True
+                    _assert(scan_result["status"] == "completed" and audit_result["status"] == "completed",
+                            "discovery_or_audit_failed_during_controlled_overlap")
+                    scan_start = datetime.fromisoformat(scan_result["started_at"].replace("Z", "+00:00"))
+                    audit_end = datetime.fromisoformat(audit_result["completed_at"].replace("Z", "+00:00"))
+                    if scan_start.tzinfo is None:
+                        scan_start = scan_start.replace(tzinfo=timezone.utc)
+                    if audit_end.tzinfo is None:
+                        audit_end = audit_end.replace(tzinfo=timezone.utc)
+                    overlap = round(max(0.0, (audit_end - scan_start).total_seconds()) * 1000, 1)
+                    _assert(overlap > 0, "discovery_did_not_overlap_audit_after_start_barrier")
+                    overlap_ms.append(overlap)
+                    results.append(audit_result)
+                    for row in leads:
+                        retained = await client.get(f"{API_URL}/v1/leads/{row['id']}", headers=_headers(USER_A))
+                        _assert(retained.json()["data"]["website"] == websites[leads.index(row)],
+                                "rediscovery_overwrote_user_website")
+                finally:
+                    if not released:
+                        barrier.mkdir(parents=True, exist_ok=True)
+                        (barrier / "release").write_text("release\n", encoding="ascii")
+                    if scan_id and not scan_finished:
+                        try:
+                            await client.post(f"{API_URL}/v1/scans/{scan_id}/cancel", headers=_headers(USER_A))
+                            await _wait_scan(client, USER_A, scan_id, timeout=30)
+                        except Exception:
+                            pass
+                    if not audit_finished:
+                        try:
+                            await _wait_website_audit(client, USER_A, audit_id, timeout=30)
+                        except Exception:
+                            pass
+            _assert(len(results) == 3, "controlled_overlap_repeat_count_mismatch")
             _assert(all(row["status"] == "completed" and row["dispatched_at"] and row["received_at"]
                         and row["heartbeat_at"] and row["started_at"] for row in results), "audit_lifecycle_missing")
             ordered = sorted(results, key=lambda row:row["started_at"])
             _assert(all(left["completed_at"] <= right["started_at"] for left,right in zip(ordered, ordered[1:])),
                     "audit_lane_allowed_overlapping_execution")
-            print("AUDIT_LANE | 3 competing submissions backpressured; serial retries and discovery completed", flush=True)
+            summary = {
+                "fixture": "synthetic integration fixture",
+                "overlap_repetitions": len(overlap_ms),
+                "scan_start_wait_ms": {"min": min(start_wait_ms), "max": max(start_wait_ms)},
+                "persisted_overlap_ms": {"min": min(overlap_ms), "max": max(overlap_ms)},
+                "serial_audit_admission": "one accepted from three competing requests; remaining two retried serially",
+                "interpretation": "Deterministic synchronization validates overlap without a sleep-based assumption; it does not by itself identify the historical timing failure's root cause.",
+            }
+            (EVIDENCE / "phase4a-overlap-diagnostic.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+            _emit(f"AUDIT_DISCOVERY_BARRIER | repetitions={len(overlap_ms)} max_start_wait_ms={max(start_wait_ms)} min_overlap_ms={min(overlap_ms)} synthetic_fixture=true")
+            print("AUDIT_LANE | 3 competing submissions backpressured; bounded overlap repeated and audits remained serial", flush=True)
+            shutil.rmtree(barrier_root, ignore_errors=True)
             _stop("worker")
             try:
                 response = await client.post(f"{API_URL}/v1/leads/{leads[0]['id']}/website-audits", headers=_headers(USER_A))

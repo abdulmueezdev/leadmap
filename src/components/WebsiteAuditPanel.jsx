@@ -260,6 +260,16 @@ const WebsiteAuditPanel = ({ lead }) => {
             <Button type="submit" variant="outline" disabled={associate.isPending || (replacingStrongAssociation && replacementRationale.trim().length < 12)}>{associate.isPending ? 'SAVING…' : 'SAVE CANDIDATE'}</Button>
           </form>
         </div>
+        {lead.provider_website_candidates?.length > 0 && <div role="group" aria-label="Provider website candidates" style={{ display: 'grid', gap: '8px' }}>
+          <strong style={{ fontSize: '13px' }}>Provider-supplied website candidates · unverified</strong>
+          <ul style={{ margin: 0, paddingLeft: '20px', display: 'grid', gap: '8px' }}>
+            {lead.provider_website_candidates.map((candidate) => <li key={candidate} style={{ overflowWrap: 'anywhere' }}>
+              <code>{candidate}</code>{' '}
+              <Button type="button" variant="outline" onClick={() => setWebsiteUrl(candidate)}>USE AS CANDIDATE</Button>
+            </li>)}
+          </ul>
+          <small>Selecting a URL only fills the candidate field. Save it before an audit; provider candidates do not establish business identity.</small>
+        </div>}
         {!lead.website && <div style={{ fontSize: '12px', color: 'var(--gray-mid)' }}>Add a candidate URL from your own research. LeadMap checks for matching business evidence during the audit.</div>}
         {notice && <div role="status" style={{ fontSize: '13px', padding: '9px', background: 'var(--gray-light)' }}>{notice}</div>}
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
