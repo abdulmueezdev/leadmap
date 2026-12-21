@@ -32,7 +32,8 @@ const statusText = {
 };
 
 const retryableErrors = new Set([
-  'dns_failure', 'request_timeout', 'connection_failure', 'tls_handshake_failure',
+  'dns_temporary_failure', 'dns_timeout', 'dns_resolver_failure', 'network_connectivity_failure',
+  'request_timeout', 'connection_failure', 'tls_handshake_failure',
   'server_error', 'rate_limited', 'inspection_capacity', 'worker_queue_timeout', 'worker_timeout', 'audit_dispatch_failed', 'worker_start_timeout',
 ]);
 
@@ -41,7 +42,11 @@ const failureMessage = (audit) => {
   const status = audit?.metrics?.failure?.http_status ?? audit?.metrics?.failure?.robots_status;
   const statusSuffix = status ? ` (HTTP ${status})` : '';
   const messages = {
-    dns_failure: 'LeadMap could not resolve this website during the audit. This result does not establish that the business has no website.',
+    dns_failure: 'DNS returned no address for this hostname at the time checked. This does not establish that the business has no website.',
+    dns_temporary_failure: 'The DNS resolver reported a temporary failure. No website page was fetched; retry later if the candidate URL is still believed to be correct.',
+    dns_timeout: 'The bounded DNS lookup timed out. No website page was fetched; this does not establish that the business has no website.',
+    dns_resolver_failure: 'The DNS resolver could not complete the lookup. No website page was fetched; the cause is not known to be a missing website.',
+    network_connectivity_failure: 'The local network path was unavailable during the check. No website page was fetched.',
     restricted_host: 'The destination did not pass LeadMap’s public-network safety checks, so no page was inspected.',
     robots_disallowed: 'The site’s robots.txt explicitly disallows this inspection. No page content was fetched.',
     robots_unavailable: `LeadMap could not retrieve a usable robots.txt${statusSuffix}. Inspection stopped under the conservative access policy.`,

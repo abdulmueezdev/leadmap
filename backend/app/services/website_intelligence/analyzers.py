@@ -108,7 +108,11 @@ def analyze_availability(fetch: dict[str, Any]) -> tuple[dict[str, Any], list[di
 
 def analyze_inspection_failure(url: str, code: str, details: dict[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
     categories = {
-        "dns_failure": ("dns_failure", "DNS lookup failed"),
+        "dns_failure": ("dns_failure", "DNS returned no address for this hostname"),
+        "dns_temporary_failure": ("dns_temporary_failure", "DNS resolver reported a temporary failure"),
+        "dns_timeout": ("dns_timeout", "DNS lookup exceeded its time limit"),
+        "dns_resolver_failure": ("dns_resolver_failure", "DNS resolver could not complete the lookup"),
+        "network_connectivity_failure": ("network_connectivity_failure", "Network path was unavailable"),
         "request_timeout": ("request_timeout", "Website request timed out"),
         "connection_failure": ("connection_failure", "Connection could not be established"),
         "certificate_error": ("certificate_error", "TLS certificate validation failed"),
@@ -140,7 +144,7 @@ def analyze_inspection_failure(url: str, code: str, details: dict[str, Any] | No
             "stage", "http_status", "robots_status", "robots_url", "robots_failure_class",
             "robots_redirects", "redirects", "content_type", "redirect_count", "declared_bytes",
             "downloaded_bytes", "attempt_count", "resolver_exception_type", "resolver_error_code",
-            "resolver_error_number", "resolver_message", "address_classification", "resolved_address_count",
+            "resolver_error_number", "resolver_message", "sanitized_error_message", "address_classification", "resolved_address_count",
             "address_family_count", "non_public_address_count", "connection_exception_type",
             "tls_exception_type", "tls_verify_code", "tls_verify_message", "request_exception_type",
             "sanitized_error_message", "dns_resolutions",
