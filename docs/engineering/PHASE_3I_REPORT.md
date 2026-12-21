@@ -108,6 +108,6 @@ The sanitized verifier bundle is [under `evidence/phase3i/regression`](evidence/
 - **Evidence sufficiency:** current local evidence cannot independently establish current operation, official website association, or actual service need across all cases. Any additional review must use permitted owner-supervised local lookups; no external record upload or business contact is authorized.
 - **Credential history:** the full reachable-history scanner reports 1,197 redacted inherited findings. Current-worktree, staged and outgoing scans for this phase passed with no matches. The existing incident still needs the repository/security owner's remediation decision; history was not rewritten.
 - **Branch protection:** GitHub reports this development branch as unprotected. Repository administration is needed to enable the agreed rules before any future merge.
-- **CI record:** GitHub Actions run 50862289487 passed on the implementation commit. The latest branch run is available in [GitHub Actions](https://github.com/abdulmueezdev/leadmap/actions?query=branch%3Acodex%2Fphase3i-commercial-validation); the final report-only commit is checked before handoff.
+- **CI record:** The review implementation commit `a08be2590b54842bab2e5b3af5f6394ea620e188` passed GitHub Actions [run 50870606648](https://github.com/abdulmueezdev/leadmap/actions/runs/50870606648). The final report correction is pushed and its own CI run is checked in the handoff.
 
 This phase does not merge to `main`, deploy, or claim production readiness.
