@@ -110,6 +110,7 @@
     "test_selection_plan_must_precede_selection",
     "test_service_specific_intent_validates_and_deduplicates_categories",
     "test_single_category_provider_query_compatibility",
+    "test_source_check_is_transient_aggregate_only_and_cleans_stage",
     "test_sparse_javascript_shell_keeps_unseen_capabilities_and_seo_unknown",
     "test_spatial_selection_uses_pinned_place_collection_and_validates_path",
     "test_specific_robots_group_replaces_wildcard_and_allow_wins_tie",

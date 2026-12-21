@@ -56,57 +56,63 @@ Until those decisions are recorded, do not persist real provider records. The
 Phase 3G Lahore workflow fails closed when its local index is unauthorized or
 unavailable; it does not silently fall back to the remote request.
 
-## Phase 3G follow-up
+## Phase 3G follow-up — live pilot result
 
-Phase 3G retained the measured Phase 3F diagnosis: wide remote object access
-caused latency-sensitive request fan-out, and STAC file selection reduced the
-scope without making a 20-result remote query reliable. No Phase 3G live query
-was run, so the Phase 3F timings, selected-file schema result, object sizes,
-query profile, and request counts remain the last measured provider evidence.
-They must not be presented as a Phase 3G recheck.
+The earlier Phase 3F diagnosis remains: the remote 20-result adapter suffered
+latency-sensitive remote range-request fan-out and did not meet its timeout.
+The 2026-12-21 Phase 3G continuation resolved the two pilot authorization
+conditions through the approved process, refreshed the storage attestation,
+and passed the full no-query preflight before fetching or persisting records.
 
-The sanitized 2026-12-21 no-query preflight stopped before STAC or object
-access. It reports two unresolved data-handling conditions in the private
-owner authorization record; FileVault and the resolved internal APFS volume
-verified; all seven pilot directories present, private, symlink-free, and on
-that volume; and the Time Machine exclusion, no destination, zero local
-snapshots, and retention-copy status verified. The repository-bundled
-PostgreSQL 16.16 runtime is provisioned on loopback port 48471. Database
-identity, restricted role, RLS, and storage attestation are verified, and
-Alembic reports no new upgrade operations. The regional index is missing and
-contains zero rows. The private `LEADMAP_DUCKDB_EXTENSIONS` setting now points
-to the local DuckDB extension cache; a no-network smoke check loaded `httpfs`
-in DuckDB 2.0.1 with auto-install disabled. The preflight exited 2 with `query_started=false` and
-`records_persisted=0`.
+A bounded transient source check on release 2026-11-18.0 completed schema
+v2.0.0 validation and per-record policy evaluation. It classified 2,012
+candidates as 1,995 eligible and 17 rejected. The subsequent authorized refresh
+selected one Place file with 747,530,276 declared bytes, transferred
+13,941,371 bytes in 57 HTTP GETs, completed in 13.971 seconds, and activated
+1,995 permitted records. It reported zero server errors and zero temporary
+bytes; raw mixed-source Parquet was not retained. These results are Phase 3G
+measurements and do not revise the old Phase 3F timeout measurements.
 
-The Time Machine exclusion was applied and verified. The local PostgreSQL
-database setup is documented in
-[PHASE_3G_LOCAL_POSTGRES_SETUP.md](PHASE_3G_LOCAL_POSTGRES_SETUP.md). The
-current user request is reflected in the private authorization flag, but the
-two existing data-handling blockers were retained. No STAC lookup, object
-request, or real record persistence has occurred in Phase 3G.
+Lahore's normal path now reads the local filtered PostgreSQL index. Five
+fresh-process and five warm 20-result service searches completed before and
+after a successful local database restart. After restart, the refreshed
+attestation and full no-query preflight passed, and the manifest-consistent
+index remained ready with 1,995 entries. The post-restart cold-query median and
+maximum were 0.0232 and 0.0268 seconds; the warm-query median and maximum were
+0.0153 and 0.0389 seconds. These service-level timings exclude authentication,
+HTTP handling, scan-session persistence, queue delay, worker startup, and
+browser rendering. The ephemeral request scope had no user-specific suppression
+rows, so the measurement does not replace the synthetic tenant-suppression
+regression tests or a full authenticated flow.
 
-Phase 3G added a source-filtered local regional index path with bounded DuckDB
-extraction and PostgreSQL staging/activation controls. Its extraction and
-search tests used only local synthetic fixtures; these establish the tested
-software behavior, not successful Overture access or live discovery. The UI
-uses the local path for Lahore and fails closed if no authorized index is
-available; it does not silently fall back to the unreliable remote request.
-The local derivative remains unpopulated with real records.
+The local measured footprint after restart was 15,801,367 bytes for the pilot
+database, 6,242,304 bytes for the regional tables and indexes, 33,554,432
+bytes for WAL, and zero bytes in staging. This is one local snapshot, not a
+capacity or cost forecast. The pilot uses a fixed 30-day retention window and
+seven-day rollback policy; refresh does not extend expiry.
 
-The provider recovery is therefore **not complete**. The measured Phase 3F
-root cause remains remote range-request fan-out. The Phase 3G local path is
-implemented and its software behavior is covered with synthetic fixtures, but
-it is not populated or validated with real data. The prior 90-second timeout
-remains a failure; no timeout increase or retry count is claimed as a remedy.
-See [PHASE_3G_REPORT.md](PHASE_3G_REPORT.md),
+The original remote 20-result timeout remains unresolved. The local strategy
+avoids remote range requests during normal Lahore discovery by materializing
+only policy-eligible records for this internal pilot. It does not establish
+full-area completeness, commercial accuracy, or production readiness. The
+sanitized reports are [PHASE_3G_REPORT.md](PHASE_3G_REPORT.md),
 [PHASE_3G_ACTIVATION_REPORT.md](PHASE_3G_ACTIVATION_REPORT.md), and the
-[sanitized preflight](evidence/phase3g/preflight-2026-12-21.json).
+[live evidence directory](evidence/phase3g).
 
-## Remaining blockers
+## Remaining blockers and limits
 
-- The normal 20-result request has not completed within 90 seconds; one-result calls exceed the 45-second default.
-- Website, phone and social enrichment fields are omitted from the efficient projection.
-- Phase 3G still has two unresolved private data-handling authorization blockers. No real row was persisted or used for restart/persistence testing.
-- No eligible commercial cohort, independent labels, qualified opportunities or commercial accuracy result exists for Phase 3F.
-- The local/regional derivative still requires resolution of the private study blockers before any refresh.
+- The Phase 3F remote 20-result request still failed to complete within its
+  90-second bound; one-result calls exceeded the 45-second default.
+- Website, phone, and social enrichment fields remain outside the optimized
+  remote projection. The local pilot's source-provenance fields are retained
+  only where the row-level policy permits them.
+- No approved commercial service frame, independent labels, qualified
+  opportunities, or commercial accuracy result exists.
+- Authenticated HTTP and worker-queue latency, tenant-specific live
+  suppression, scheduled production deletion, and production deployment
+  behavior were not tested by the service-level pilot benchmark.
+- The inherited historical credential incident and administrator branch
+  protection review remain open repository-security follow-ups.
+
+Phase 3G verifies the authorized internal local pilot only. Do not merge to
+main, deploy, or call it production-ready.

@@ -1,7 +1,7 @@
 {
   "console_error_count": 0,
   "page_error_count": 0,
-  "request_count": 174,
+  "request_count": 173,
   "unique_responses": [
     "GET /v1/dashboard/stats 200",
     "GET /v1/discovery/options 200",

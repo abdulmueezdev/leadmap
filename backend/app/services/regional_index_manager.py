@@ -44,7 +44,7 @@ from app.services.regional_discovery import (
     pilot_authorization_status,
 )
 from app.services.regional_index_integrity import entry_sha256, json_safe, ordered_index_sha256
-from app.services.regional_storage import PILOT_PATHS
+from app.services.regional_storage import PILOT_PATHS, verify_pilot_storage
 
 CHILD_TIMEOUT_SECONDS = 300
 MAX_ROW_BYTES = 262_144
@@ -293,6 +293,9 @@ async def _run_worker(release: str, working_directory: Path, consume_batch) -> d
         raise RegionalIndexError("regional_index_extension_directory_invalid")
     env = {
         "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+        # The worker never opens a database connection, but Pydantic settings
+        # requires DATABASE_URL while importing shared service configuration.
+        "DATABASE_URL": "postgresql+asyncpg://127.0.0.1/leadmap_source_check",
         "HOME": str(working_directory),
         "TMPDIR": str(working_directory),
         "PYTHONPATH": str(backend_dir),
@@ -373,6 +376,94 @@ async def _run_worker(release: str, working_directory: Path, consume_batch) -> d
         if process.returncode is None:
             process.kill()
             await process.wait()
+
+
+async def check_source_eligibility(
+    release: str,
+    *,
+    authorization_path: Path = PILOT_AUTHORIZATION_FILE,
+) -> dict[str, Any]:
+    """Check the one pending source-rights condition without storing provider rows."""
+    authorized, authorization_code = pilot_authorization_status(
+        authorization_path, allow_source_check_only=True,
+    )
+    if not authorized:
+        raise RegionalIndexError(authorization_code)
+    if authorization_code != "source_check_only":
+        raise RegionalIndexError("regional_index_source_check_not_pending")
+    if not settings.REGIONAL_INDEX_ENABLED or not settings.OVERTURE_ENABLED:
+        raise RegionalIndexError("regional_index_disabled")
+    schema = APPROVED_RELEASE_SCHEMAS.get(release)
+    if not schema:
+        raise RegionalIndexError("regional_index_release_unapproved")
+    policy_ok, policy_code = _source_policy_status(release)
+    if not policy_ok:
+        raise RegionalIndexError(f"regional_index_{policy_code}")
+    storage = verify_pilot_storage()
+    if (storage["storage_status"] != "verified"
+            or storage["retention_copy_status"] != "verified"):
+        raise RegionalIndexError("regional_index_storage_unverified")
+
+    base = _safe_workspace(PILOT_PATHS["stage"])
+    stage = _private_stage(base)
+    dataset_counts: dict[str, int] = {}
+    license_counts: dict[str, int] = {}
+
+    async def observe_batch(records: list[dict[str, Any]]) -> None:
+        for record in records:
+            provenance = record.get("source_provenance")
+            datasets = provenance.get("source_datasets", []) if isinstance(provenance, dict) else []
+            for dataset in (datasets if isinstance(datasets, list) else []):
+                if isinstance(dataset, str) and dataset:
+                    dataset_counts[dataset] = dataset_counts.get(dataset, 0) + 1
+            licenses = record.get("applicable_licenses", [])
+            for license_id in (licenses if isinstance(licenses, list) else []):
+                if isinstance(license_id, str) and license_id:
+                    license_counts[license_id] = license_counts.get(license_id, 0) + 1
+
+    try:
+        metrics = await _run_worker(release, stage, observe_batch)
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+    metrics.pop("persisted_record_count", None)
+    candidate_count = int(metrics.get("candidate_count", 0))
+    invalid_records = int(metrics.get("invalid_records", 0))
+    query_completed = metrics.get("query_completed") is True
+    schema_validated = metrics.get("schema_version") == schema
+    spill_free = metrics.get("temporary_bytes_at_query_end") == 0
+    source_eligibility_resolved = bool(
+        candidate_count > 0 and invalid_records == 0 and query_completed
+        and schema_validated and spill_free
+    )
+    safe_metric_keys = {
+        "candidate_count", "policy_rejected", "invalid_records", "geographic_exclusions",
+        "duplicates_removed", "eligible_records", "websites_available", "phones_available",
+        "selected_file_count", "selected_declared_bytes", "network_get_count", "network_bytes",
+        "network_server_errors", "duration_seconds", "peak_process_rss_kib",
+        "temporary_bytes_at_query_end",
+    }
+    safe_metrics = {key: metrics.get(key) for key in sorted(safe_metric_keys) if key in metrics}
+    return {
+        "status": "source_check_completed" if query_completed else "source_check_incomplete",
+        "release": release,
+        "schema_version": schema,
+        "schema_validated": schema_validated,
+        "authorization_status": "source_check_only",
+        "source_policy_status": policy_code,
+        "query_completed": query_completed,
+        "source_eligibility_resolved": source_eligibility_resolved,
+        "candidate_source_status": (
+            "evaluated" if source_eligibility_resolved else "incomplete_or_no_candidates"
+        ),
+        "dataset_record_counts": dict(sorted(dataset_counts.items())),
+        "license_record_counts": dict(sorted(license_counts.items())),
+        "metrics": safe_metrics,
+        "records_persisted": 0,
+        "provider_row_values_retained": False,
+        "raw_parquet_retained": False,
+        "temporary_bytes_at_query_end": metrics.get("temporary_bytes_at_query_end"),
+    }
 
 
 def _manifest_from(metrics: dict[str, Any], aggregates: dict[str, Any], record_count: int,

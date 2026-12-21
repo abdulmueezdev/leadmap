@@ -57,9 +57,10 @@ The private runtime file is:
 
 `~/Library/Application Support/LeadMap/phase3g-pilot/credentials/regional-db.env`
 
-Its verified mode is `0600`. It carries the values for
-`LEADMAP_REGIONAL_ADMIN_DATABASE_URL`, `LEADMAP_MIGRATOR_DATABASE_URL`, and
-`LEADMAP_REGIONAL_INDEX_WRITER_DATABASE_URL`, plus the expected port. Never
+Its verified mode is 0600. It carries the admin, migrator, restricted writer,
+and application connection values plus the expected port. The application
+connection is used only by local discovery; it is not granted the regional
+ingestion capability. Never
 put those values in source, command arguments, shell history, screenshots,
 logs, or verification evidence. Load them from the private file only when
 running local administration commands:
@@ -90,9 +91,10 @@ backend/.venv311/bin/python scripts/refresh_regional_index.py status
 backend/.venv311/bin/python scripts/refresh_regional_index.py refresh --release 2026-11-18.0
 ```
 
-These are status and no-query checks. They do not fetch Overture data. The
-last recorded no-query run verified the database, storage, and extension
-setting, but returned `authorization_conditions_unresolved`; two
-data-handling blockers remain in the private authorization record. The
-provider query and persistence command must stay disabled until those blockers
-are resolved and the preflight reports `real_ingestion_ready=true`.
+These are status and no-query checks. They do not fetch Overture data. The two authorization conditions were later resolved with independent storage
+and transient record-level source-policy evidence. The refreshed no-query
+preflight passed before ingestion and again after restart. A bounded refresh
+activated 1,995 eligible records; post-restart index status and local discovery
+were verified. See [PHASE_3G_ACTIVATION_REPORT.md](PHASE_3G_ACTIVATION_REPORT.md)
+for sanitized evidence. The private runtime file and its connection values
+remain outside Git.

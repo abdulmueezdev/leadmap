@@ -37,6 +37,9 @@ MAX_CANDIDATES_EXAMINED = 100_000
 PAGE_SIZE = 256
 APPROVED_RELEASE_SCHEMAS = {"2026-11-18.0": "v2.0.0"}
 PILOT_AUTHORIZATION_FILE = Path(__file__).resolve().parents[3] / "private_review/phase3g/owner-authorization.json"
+SOURCE_ELIGIBILITY_PENDING = (
+    "per-record source eligibility is not yet observed; real provider data not acquired"
+)
 
 
 class RegionalIndexError(Exception):
@@ -68,7 +71,11 @@ def filevault_status() -> tuple[bool, str]:
     return False, "host_encryption_unverified"
 
 
-def pilot_authorization_status(path: Path = PILOT_AUTHORIZATION_FILE) -> tuple[bool, str]:
+def pilot_authorization_status(
+    path: Path = PILOT_AUTHORIZATION_FILE,
+    *,
+    allow_source_check_only: bool = False,
+) -> tuple[bool, str]:
     """Require the private owner authorization record on the local pilot host."""
     try:
         if path.is_symlink() or not path.is_file():
@@ -104,9 +111,6 @@ def pilot_authorization_status(path: Path = PILOT_AUTHORIZATION_FILE) -> tuple[b
         return False, "authorization_rollback_invalid"
     if payload.get("initially_approved_release") != "2026-11-18.0":
         return False, "authorization_release_invalid"
-    blockers = payload.get("blockers", [])
-    if not isinstance(blockers, list) or blockers:
-        return False, "authorization_conditions_unresolved"
     expires = next((payload[key] for key in ("expires_at", "authorization_expires_at", "valid_until")
                     if key in payload), None)
     if expires is not None:
@@ -120,6 +124,13 @@ def pilot_authorization_status(path: Path = PILOT_AUTHORIZATION_FILE) -> tuple[b
             expiry = expiry.replace(tzinfo=timezone.utc)
         if expiry <= datetime.now(timezone.utc):
             return False, "authorization_expired"
+    blockers = payload.get("blockers", [])
+    if not isinstance(blockers, list):
+        return False, "authorization_conditions_unresolved"
+    if blockers:
+        if allow_source_check_only and blockers == [SOURCE_ELIGIBILITY_PENDING]:
+            return True, "source_check_only"
+        return False, "authorization_conditions_unresolved"
     return True, "authorized"
 
 

@@ -1,56 +1,42 @@
 {
-  "authorization_blocker_count": 2,
-  "checks": {
-    "duckdb_httpfs_smoke": {
-      "autoinstall_disabled": true,
-      "duckdb_version": "2.0.1",
-      "httpfs_loaded": true,
-      "provider_network_requested": false
-    },
-    "preflight": {
-      "all_paths_private_same_volume": true,
-      "database": {
-        "connectivity": "verified",
-        "identity": "verified_isolated_pilot",
-        "rls": "verified",
-        "role": "scoped_operator_and_ingestor_verified",
-        "storage_attestation": "verified"
-      },
-      "exit_code": 2,
-      "owner_approval": "authorization_conditions_unresolved",
-      "path_count": 7,
-      "query_started": false,
-      "real_ingestion_ready": false,
-      "records_persisted": 0,
-      "retention_copy_status": "verified",
-      "source_policy": "verified",
-      "storage_status": "verified",
-      "time_machine_excluded": true
-    },
-    "status": {
-      "authorization_status": "authorization_conditions_unresolved",
-      "exit_code": 0,
-      "record_count": 0,
-      "regional_index_status": "missing",
-      "status": "checked",
-      "storage_status": "verified"
-    },
-    "storage": {
-      "database_connectivity": "verified",
-      "database_identity": "verified_isolated_pilot",
-      "exit_code": 0,
-      "retention_copy_status": "verified",
-      "status": "ready",
-      "storage_status": "verified",
-      "time_machine_excluded": true
-    }
+  "attestation": {
+    "attestation_written": true,
+    "database_connectivity": "verified",
+    "database_identity": "verified_isolated_pilot",
+    "exit_code": 0,
+    "retention_copy_status": "verified",
+    "status": "ready",
+    "storage_status": "verified",
+    "time_machine_excluded": true
   },
-  "database_name": "leadmap_phase3g_pilot",
-  "database_runtime": "bundled_postgresql_16.16",
   "date": "2026-12-21",
-  "duckdb_extension_directory_configured": true,
-  "port": 48471,
-  "private_config_mode": "0600",
-  "provider_query_started": false,
-  "records_persisted": 0
+  "index_status": {
+    "authorization_status": "authorized",
+    "exit_code": 0,
+    "index_status": "missing",
+    "record_count": 0,
+    "status": "checked",
+    "storage_status": "verified"
+  },
+  "preflight": {
+    "all_pilot_paths_private_same_volume": true,
+    "database": {
+      "connectivity": "verified",
+      "identity": "verified_isolated_pilot",
+      "rls": "verified",
+      "role": "scoped_operator_and_ingestor_verified",
+      "storage_attestation": "verified"
+    },
+    "exit_code": 0,
+    "owner_approval": "verified",
+    "path_count": 7,
+    "query_started": false,
+    "real_ingestion_ready": true,
+    "records_persisted": 0,
+    "retention_copy_status": "verified",
+    "source_policy": "verified",
+    "storage_status": "verified",
+    "time_machine_excluded": true
+  },
+  "source_check_evidence_ref": "docs/engineering/evidence/phase3g/source-eligibility-check-2026-12-21.json"
 }

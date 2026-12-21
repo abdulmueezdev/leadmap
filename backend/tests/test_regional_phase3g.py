@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import tempfile
@@ -12,10 +13,14 @@ from uuid import uuid4
 import duckdb
 
 from app.services.overture_places import OvertureProviderError, normalize_feature
-from app.services.regional_discovery import RegionalIndexError, pilot_authorization_status
+from app.services.regional_discovery import (
+    RegionalIndexError,
+    SOURCE_ELIGIBILITY_PENDING,
+    pilot_authorization_status,
+)
 from app.services.regional_index_integrity import entry_sha256
 from app.services.regional_index_manager import _source_policy_status, _validate_record, validate_local_writer_url
-from app.services import regional_storage
+from app.services import regional_index_manager, regional_storage
 from app.services.regional_ingestion import (
     REGIONAL_COLUMNS,
     _validate_regional_schema,
@@ -239,10 +244,95 @@ class Phase3GUnitTests(unittest.TestCase):
             auth_path.write_text(json.dumps(payload), encoding="utf-8")
             self.assertEqual(pilot_authorization_status(auth_path),
                              (False, "authorization_conditions_unresolved"))
-            payload["blockers"] = []
+            payload["blockers"] = [SOURCE_ELIGIBILITY_PENDING]
+            auth_path.write_text(json.dumps(payload), encoding="utf-8")
+            self.assertEqual(pilot_authorization_status(auth_path),
+                             (False, "authorization_conditions_unresolved"))
+            self.assertEqual(pilot_authorization_status(auth_path, allow_source_check_only=True),
+                             (True, "source_check_only"))
+            payload["blockers"] = [SOURCE_ELIGIBILITY_PENDING, "another unresolved condition"]
+            auth_path.write_text(json.dumps(payload), encoding="utf-8")
+            self.assertEqual(pilot_authorization_status(auth_path, allow_source_check_only=True),
+                             (False, "authorization_conditions_unresolved"))
+            payload["blockers"] = [SOURCE_ELIGIBILITY_PENDING]
             payload["expires_at"] = "2000-01-01T00:00:00Z"
             auth_path.write_text(json.dumps(payload), encoding="utf-8")
+            self.assertEqual(pilot_authorization_status(auth_path, allow_source_check_only=True),
+                             (False, "authorization_expired"))
+            payload["blockers"] = []
+            auth_path.write_text(json.dumps(payload), encoding="utf-8")
             self.assertEqual(pilot_authorization_status(auth_path), (False, "authorization_expired"))
+
+    def test_source_check_is_transient_aggregate_only_and_cleans_stage(self):
+        with tempfile.TemporaryDirectory(prefix="phase3g-source-check-", dir=str(Path.cwd())) as directory:
+            root = Path(directory)
+            auth_path = root / "owner-authorization.json"
+            payload = {
+                "status": "approved_for_internal_pilot",
+                "scope": "internal Lahore, Pakistan technical discovery pilot",
+                "real_ingestion_permitted_now": True,
+                "initially_approved_release": "2026-11-18.0",
+                "retention_days_max": 30,
+                "rollback_days_max": 7,
+                "blockers": [SOURCE_ELIGIBILITY_PENDING],
+                "expires_at": "2099-01-01T00:00:00Z",
+            }
+            auth_path.write_text(json.dumps(payload), encoding="utf-8")
+            auth_path.chmod(0o600)
+            stage_root = root / "stage"
+            stage_root.mkdir(mode=0o700)
+
+            async def fake_worker(release, workdir, consume_batch):
+                await consume_batch([{
+                    "license_id": "CDLA-Permissive-2.0",
+                    "applicable_licenses": ["CDLA-Permissive-2.0"],
+                    "source_provenance": {"source_datasets": ["meta", "microsoft"]},
+                }])
+                return {
+                    "release": release,
+                    "schema_version": "v2.0.0",
+                    "candidate_count": 1,
+                    "policy_rejected": 0,
+                    "invalid_records": 0,
+                    "geographic_exclusions": 0,
+                    "duplicates_removed": 0,
+                    "eligible_records": 1,
+                    "websites_available": 0,
+                    "phones_available": 0,
+                    "selected_file_count": 1,
+                    "selected_declared_bytes": 512,
+                    "network_get_count": 1,
+                    "network_bytes": 512,
+                    "network_server_errors": 0,
+                    "duration_seconds": 0.01,
+                    "peak_process_rss_kib": 1024,
+                    "temporary_bytes_at_query_end": 0,
+                    "query_completed": True,
+                    "persisted_record_count": 1,
+                }
+
+            with patch.dict(regional_index_manager.PILOT_PATHS, {"stage": stage_root}), \
+                    patch.object(regional_index_manager, "verify_pilot_storage", return_value={
+                        "storage_status": "verified", "retention_copy_status": "verified",
+                    }), \
+                    patch.object(regional_index_manager, "_source_policy_status",
+                                 return_value=(True, "verified_known_sources_unknown_denied")), \
+                    patch.object(regional_index_manager, "_run_worker", side_effect=fake_worker), \
+                    patch.object(regional_index_manager, "create_async_engine",
+                                 side_effect=AssertionError("source_check_must_not_connect_to_database")), \
+                    patch.object(regional_index_manager.settings, "REGIONAL_INDEX_ENABLED", True), \
+                    patch.object(regional_index_manager.settings, "OVERTURE_ENABLED", True):
+                result = asyncio.run(regional_index_manager.check_source_eligibility(
+                    "2026-11-18.0", authorization_path=auth_path,
+                ))
+
+            self.assertEqual(result["status"], "source_check_completed")
+            self.assertTrue(result["source_eligibility_resolved"])
+            self.assertEqual(result["dataset_record_counts"], {"meta": 1, "microsoft": 1})
+            self.assertEqual(result["license_record_counts"], {"CDLA-Permissive-2.0": 1})
+            self.assertEqual(result["records_persisted"], 0)
+            self.assertFalse(result["provider_row_values_retained"])
+            self.assertEqual(list(stage_root.iterdir()), [])
 
     def test_storage_attestation_uses_resolved_device_and_time_machine_exclusion(self):
         with tempfile.TemporaryDirectory(prefix="phase3g-storage-fixture-", dir=str(Path.cwd())) as directory:

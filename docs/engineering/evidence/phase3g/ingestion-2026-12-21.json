@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-21",
+  "action": "bounded persistent regional refresh",
+  "status": "activated",
+  "release": "2026-11-18.0",
+  "schema_version": "v2.0.0",
+  "schema_validated": true,
+  "query_completed": true,
+  "records_persisted": 1995,
+  "source_policy": {
+    "candidate_count": 2012,
+    "eligible_records": 1995,
+    "policy_rejected": 17,
+    "invalid_records": 0,
+    "geographic_exclusions": 0,
+    "duplicates_removed": 0
+  },
+  "source_counts_can_overlap_by_record": true,
+  "dataset_record_counts": {
+    "alltheplaces": 1,
+    "meta": 1958,
+    "microsoft": 36,
+    "overture": 1995
+  },
+  "license_record_counts": {
+    "CC0-1.0": 1,
+    "CDLA-Permissive-2.0": 1995
+  },
+  "remote_access": {
+    "selected_file_count": 1,
+    "selected_declared_bytes": 747530276,
+    "http_get_count": 57,
+    "transferred_bytes": 13941371,
+    "server_errors": 0
+  },
+  "resources": {
+    "duration_seconds": 13.971,
+    "peak_process_rss_kib": 225680,
+    "temporary_bytes_at_query_end": 0,
+    "staging_bytes_after_activation": 0
+  },
+  "retention": {
+    "pilot_window_days": 30,
+    "refresh_extends_pilot_expiry": false,
+    "raw_parquet_retained": false,
+    "per_record_provenance_retained_with_permitted_index": true
+  },
+  "row_values_in_evidence": false
+}

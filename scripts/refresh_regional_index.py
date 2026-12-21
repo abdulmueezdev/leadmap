@@ -32,6 +32,7 @@ from app.services.regional_index_manager import (
     rollback_index,
     shutdown_pilot,
     prune_expired,
+    check_source_eligibility,
     validate_local_writer_url,
     writer_preflight,
 )
@@ -144,16 +145,22 @@ async def _dry_run_preflight(release: str) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("refresh", "status", "rollback", "prune", "shutdown"))
+    parser.add_argument("action", choices=("refresh", "source-check", "status", "rollback", "prune", "shutdown"))
     parser.add_argument("--release", choices=sorted(APPROVED_RELEASE_SCHEMAS),
                         default="2026-11-18.0")
     parser.add_argument("--execute", action="store_true",
-                        help="Perform the real public Overture extraction after local authorization checks.")
+                        help="Run a transient source-check, or perform a real refresh after all authorization checks.")
     parser.add_argument("--workspace", type=Path,
                         default=PILOT_PATHS["stage"])
     args = parser.parse_args()
 
     try:
+        if args.action == "source-check":
+            if not args.execute:
+                raise RegionalIndexError("regional_index_source_check_requires_execute")
+            result = asyncio.run(check_source_eligibility(args.release))
+            _print(result)
+            return 0 if result["source_eligibility_resolved"] else 2
         if args.action == "refresh" and not args.execute:
             result = asyncio.run(_dry_run_preflight(args.release))
             _print(result)

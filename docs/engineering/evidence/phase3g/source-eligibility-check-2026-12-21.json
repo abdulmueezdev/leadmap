@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-21",
+  "status": "source_check_completed",
+  "release": "2026-11-18.0",
+  "schema_version": "v2.0.0",
+  "schema_validated": true,
+  "authorization_status": "source_check_only",
+  "source_policy_status": "verified_known_sources_unknown_denied",
+  "query_completed": true,
+  "source_eligibility_resolved": true,
+  "candidate_source_status": "evaluated",
+  "candidate_count": 2012,
+  "eligible_records": 1995,
+  "policy_rejected": 17,
+  "invalid_records": 0,
+  "geographic_exclusions": 0,
+  "duplicates_removed": 0,
+  "dataset_record_counts": {
+    "alltheplaces": 1,
+    "meta": 1958,
+    "microsoft": 36,
+    "overture": 1995
+  },
+  "license_record_counts": {
+    "CC0-1.0": 1,
+    "CDLA-Permissive-2.0": 1995
+  },
+  "metrics": {
+    "selected_file_count": 1,
+    "selected_declared_bytes": 747530276,
+    "network_get_count": 57,
+    "network_bytes": 13941371,
+    "network_server_errors": 0,
+    "duration_seconds": 14.043,
+    "peak_process_rss_kib": 224256,
+    "temporary_bytes_at_query_end": 0
+  },
+  "records_persisted": 0,
+  "provider_row_values_retained": false,
+  "raw_parquet_retained": false
+}

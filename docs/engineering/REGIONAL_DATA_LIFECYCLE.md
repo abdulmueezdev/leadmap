@@ -2,104 +2,95 @@
 
 ## Scope and current state
 
-The Lahore pilot is internal and manual. It is scoped to the pinned release and
-schema, permitted source records and fields, and the authorized evaluation
-purpose. The retention window is 30 days from the first authorized ingestion.
-Refreshes do not restart that clock. Keep at most one previous valid revision
-for seven days, never beyond pilot expiry.
+The internal Lahore pilot uses Overture Places release 2026-11-18.0, schema
+v2.0.0, and the source records and fields that pass the pinned source policy.
+The two conditions in the private owner authorization record were resolved
+through the approved process using independently verified storage evidence
+and a bounded transient record-level source check.
 
-No real records have been ingested. The current sanitized
-[preflight](evidence/phase3g/preflight-2026-12-21.json) verifies the local
-PostgreSQL database, current migration head, restricted role, RLS, storage
-attestation, all seven private pilot paths, FileVault, APFS, the Time Machine
-exclusion, and retention-copy status. The regional index is missing and has
-zero records. The private authorization record still has two unresolved
-data-handling blockers, so the no-query preflight reports
-`authorization_conditions_unresolved`, `real_ingestion_ready=false`, and
-`query_started=false`. The compatible local `httpfs` extension directory is
-configured; a no-network smoke check loaded it with autoinstall disabled.
+The successful persistent refresh activated 1,995 eligible records and rejected
+17 candidates under source policy. No raw mixed-source Parquet file was kept.
+The regional derivative resides in the isolated local PostgreSQL database
+under the authorized 30-day pilot clock. Refresh does not restart that clock.
+The index was verified after PostgreSQL restart and remains available only
+while authorization, storage, and expiry checks pass.
 
-## Implemented storage strategy and tradeoffs
+See the [activation report](PHASE_3G_ACTIVATION_REPORT.md), [sanitized
+authorization review](evidence/phase3g/authorization-review-2026-12-21.json),
+[ingestion evidence](evidence/phase3g/ingestion-2026-12-21.json), and
+[restart evidence](evidence/phase3g/live-discovery-2026-12-21.json).
+
+## Storage strategy and tradeoffs
 
 - The regional derivative uses an isolated local PostgreSQL 16.16 pilot
-  database, a dedicated restricted operator, staged revisions, checksums, and
-  atomic activation. The bundled runtime listens only on loopback port 48471.
-  The normal application role cannot read the storage attestation or join the
-  ingestion capability.
-- DuckDB is transient and reads only selected Overture Parquet objects during
-  a manual refresh. The raw mixed-source files are not retained as the
-  regional index.
-- This approach avoids adding a hosted regional database or paid service. It
-  uses local disk for active, staging, rollback, temporary work, and WAL. Live
-  extract size and the peak footprint have not been measured.
-- Refreshes are pinned to a release and schema. The operator must review
-  compatibility, allowed source provenance, aggregate acceptance/rejection
-  counts, and checksums before activating a revision.
-- There is no dollar cost estimate: the active index, extract size, and
-  retained footprint have not been measured. A hosted or regional extraction
-  option would add storage, refresh transfer, and operational cost and needs a
-  separate reviewed design.
-- Preserve per-record provenance and applicable source and Overture
-  attribution wherever records are used or displayed. Overture Places includes
-  source-specific licenses; unknown sources, missing provenance, mismatched
-  licenses, and sources outside the conservative allowlist are rejected. See
-  the [Places guide](https://docs.overturemaps.org/guides/places/) and
-  [attribution requirements](https://docs.overturemaps.org/attribution/).
+  database on loopback port 48471, a dedicated restricted operator, staged
+  revisions, checksums, and atomic activation. The normal application role
+  cannot read the storage attestation or join the ingestion capability.
+- DuckDB is transient and reads selected Overture Parquet objects during a
+  manual refresh. The raw mixed-source files are not retained as the index.
+- The observed first refresh selected one file with 747,530,276 declared bytes
+  and transferred 13,941,371 bytes in 57 requests. The activated index tables
+  and indexes used 6,242,304 bytes at the post-restart measurement. The whole
+  pilot database used 15,801,367 bytes and WAL used 33,554,432 bytes at that
+  snapshot. These local sizes are measurements, not cost forecasts.
+- No hosted database or paid service was introduced. A regional hosted
+  extraction would add storage, refresh transfer, network exposure, operational
+  controls, and cost and would need a separate reviewed design.
+- Per-record source provenance, applicable licenses, and attribution are
+  retained with permitted records. Unknown sources, missing provenance,
+  mismatched licenses, and sources outside the conservative allowlist are
+  rejected. See the [Places guide](https://docs.overturemaps.org/guides/places/)
+  and [attribution requirements](https://docs.overturemaps.org/attribution/).
 
-## Current preflight
+## Verified gates
 
-The current no-query preflight verifies:
+Before the persistent refresh, the complete no-query preflight verified the
+pinned release and source policy, resolved owner authorization, database
+identity, restricted roles, RLS, fresh storage attestation, FileVault, the
+internal APFS data volume, all seven private same-volume paths, Time Machine
+exclusion, no configured destination, zero local snapshots, and retention-copy
+status. It returned real-ingestion-ready without starting a query. After the
+database restart, the attestation was refreshed and the complete no-query
+preflight passed again. The current index status was ready with the expected
+release, schema, and 1,995-record manifest-consistent count.
 
-1. The pinned release/schema and source-policy bundle.
-2. The owner authorization flag reflecting the user's current request, while
-   retaining two existing data-handling blockers in the private record.
-3. FileVault and the internal APFS data volume.
-4. The database, WAL, temporary, socket, stage, logs, and credentials paths as
-   private, symlink-free, and on the same encrypted volume.
-5. The Time Machine exclusion, no configured destination, zero local
-   snapshots, and retention-copy status.
-6. PostgreSQL identity, restricted operator/ingestor roles, RLS, and a fresh
-   storage attestation.
-7. Zero real index rows and no provider request.
+The sanitized condition review describes both conditions and their evidence.
+It does not include the private authorization record or credentials.
 
-The private authorization blockers are not cleared based on a general
-directive. They require the owner to resolve the stated data-handling
-conditions. The worker's local extension dependency is configured and its
-load was verified without triggering a download or provider request.
+## Operator sequence and guardrails
 
-The database setup sequence, exact `initdb` flags, private connection-file
-location, and safe status commands are documented in
-[PHASE_3G_LOCAL_POSTGRES_SETUP.md](PHASE_3G_LOCAL_POSTGRES_SETUP.md). No
-credentials or database files are committed.
+The authorized initial refresh is complete. Further refreshes remain manual,
+pinned to an approved release, and must verify schema compatibility, per-row
+source rights, aggregate rejection counts, checksums, and the remaining pilot
+retention window before activation. Do not treat the 30-day clock as renewable
+by refresh.
 
-## Operator sequence after gates pass
-
-Do not fetch, stage, or store real rows until both the unresolved owner
-conditions are resolved and the no-query preflight reports every gate ready.
-Then run one bounded manual
-refresh for release `2026-11-18.0`. Reject unapproved rows before persistent
-storage. Record only sanitized aggregate counts and checksums. Verify the
-staged schema and row count before atomic activation. Measure query completion,
-persistence, restart recovery, cancellation, memory, temporary files, WAL, and
-storage footprint. Stop on expiry, rights mismatch, schema drift,
-storage-attestation failure, or authorization revocation.
+Discovery rechecks authorization, storage, pilot expiry, record checksums,
+source policy, and tenant suppressions. It reads only the local regional index;
+it does not silently fall back to a remote query. The observed service-level
+searches used an ephemeral request scope and did not establish authenticated
+HTTP/worker behavior for a real account.
 
 ## Retention, rollback, and deletion
 
-- First authorized ingestion starts the fixed 30-day expiry.
-- Refresh does not extend expiry. Keep one previous valid revision for up to
-  seven days, and delete it earlier if the pilot expires.
-- If authorization is revoked, or the pilot expires, block discovery and
+- The first authorized activation started the fixed 30-day expiry.
+- Keep at most one previous valid revision for up to seven days, and delete it
+  earlier if the pilot expires. The first activation had no prior revision to
+  retain.
+- If authorization is revoked or the pilot expires, block discovery and
   refresh, delete pilot-tagged active, staged, temporary, and rollback copies,
   and verify deletion while preserving unrelated tenant data and suppression
   entries.
 - Database backups, WAL, filesystem snapshots, temporary work, and any
-  explicitly approved backup copy must obey the same deletion clock. Document
-  and verify the resulting deletion evidence.
+  explicitly approved backup copy must obey the same deletion clock. No backup
+  destination or local snapshots were present at the recorded verification.
 - Failed refreshes must leave the prior active revision intact. Cancellation
   must terminate the worker and its child process and remove partial staged
-  data.
+  data. The observed pre-query cancellation returned no rows, and staging was
+  empty after the completed checks; active user-facing worker interruption
+  latency remains unmeasured.
+- Expiry and authorization checks fail closed. Scheduled production deletion
+  and deletion evidence remain operational follow-up.
 
-Synthetic tests cover these lifecycle rules. No real rows exist yet, so no
-real-data retention, restart, rollback, cancellation, or deletion has been
-demonstrated.
+This is an internal, manual, time-limited technical pilot. It does not establish
+production readiness, representativeness, or commercial accuracy.

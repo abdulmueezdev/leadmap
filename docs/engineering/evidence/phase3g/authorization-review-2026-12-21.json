@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-21",
+  "review_type": "sanitized owner-condition review",
+  "private_authorization_contents_included": false,
+  "conditions": [
+    {
+      "condition": "Host FileVault state had not been independently verified.",
+      "sanitized_description": "The local pilot's host disk-encryption state needed direct verification.",
+      "why_it_remained_open": "The earlier approval record retained this verification condition after storage setup had completed.",
+      "evidence_satisfies_condition": true,
+      "independent_evidence": {
+        "filevault": "verified",
+        "internal_apfs_volume": "verified",
+        "pilot_paths_private_same_volume_symlink_free": 7,
+        "runtime_configuration_file_exists": true,
+        "runtime_configuration_file_private_mode": true,
+        "runtime_configuration_file_owner_verified": true,
+        "time_machine_exclusion": true,
+        "configured_backup_destination": "none",
+        "local_snapshot_count": 0,
+        "retention_copy_status": "verified",
+        "storage_attestation_refreshed": true
+      },
+      "resolution": "Resolved in the private authorization record with a reference to sanitized independent evidence."
+    },
+    {
+      "condition": "Per-record source eligibility for real Lahore data had not been observed.",
+      "sanitized_description": "The actual Lahore candidates needed source, license, and field-provenance evaluation before persistence.",
+      "why_it_remained_open": "A pinned policy bundle did not by itself establish the provenance of the real records returned by the provider.",
+      "evidence_satisfies_condition": true,
+      "independent_evidence": {
+        "release": "2026-11-18.0",
+        "schema_version": "v2.0.0",
+        "schema_validated": true,
+        "query_completed": true,
+        "candidate_count": 2012,
+        "eligible_records": 1995,
+        "policy_rejected": 17,
+        "invalid_records": 0,
+        "geographic_exclusions": 0,
+        "duplicates_removed": 0,
+        "dataset_record_counts": {
+          "alltheplaces": 1,
+          "meta": 1958,
+          "microsoft": 36,
+          "overture": 1995
+        },
+        "license_record_counts": {
+          "CC0-1.0": 1,
+          "CDLA-Permissive-2.0": 1995
+        },
+        "provider_row_values_retained": false,
+        "raw_parquet_retained": false,
+        "records_persisted_during_source_check": 0
+      },
+      "resolution": "Resolved in the private authorization record after the bounded transient source check and schema validation completed."
+    }
+  ],
+  "pre_ingestion_full_no_query_preflight": {
+    "exit_code": 0,
+    "owner_approval": "verified",
+    "source_policy": "verified",
+    "database_connectivity": "verified",
+    "database_identity": "verified_isolated_pilot",
+    "role": "scoped_operator_and_ingestor_verified",
+    "rls": "verified",
+    "storage_attestation": "verified",
+    "physical_storage": "verified",
+    "retention_copy_status": "verified",
+    "time_machine_excluded": true,
+    "real_ingestion_ready": true,
+    "query_started_by_preflight": false,
+    "records_persisted_by_preflight": 0
+  },
+  "later_persistent_refresh": {
+    "query_completed": true,
+    "records_persisted": 1995,
+    "index_activated": true
+  }
+}
