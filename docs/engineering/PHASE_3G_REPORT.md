@@ -45,27 +45,32 @@ attribution documentation describe source-specific licensing obligations:
 [Places guide](https://docs.overturemaps.org/guides/places/) and
 [attribution](https://docs.overturemaps.org/attribution/).
 
-The sanitized no-query preflight is
-[preflight-2026-12-19.json](evidence/phase3g/preflight-2026-12-19.json).
+The current sanitized no-query preflight is
+[preflight-2026-12-21.json](evidence/phase3g/preflight-2026-12-21.json).
 It reports:
 
 - Owner authorization: blocked.
-- FileVault and the resolved data volume: verified.
-- Pilot directories: five of seven exist and are private; temporary and WAL
-  paths are missing or unverified.
-- Time Machine: no destination and zero local snapshots; the pilot directory
-  is included and is not excluded; retention-copy status is blocked.
+- FileVault and the resolved internal APFS data volume: verified.
+- Pilot directories: five of seven exist, are private, and resolve to the
+  approved volume; temporary and WAL paths are missing.
+- Time Machine: the pilot directory is excluded; no destination or local
+  snapshots; retention-copy status verified.
 - Database connectivity: not configured. Database identity, role, RLS, and
   storage attestation are unverified.
 - Real ingestion readiness: false. No provider query started; zero real records
   persisted; preflight exit code 2.
 
-The user approved adding a persistent Time Machine exclusion. The attempt
-returned exit code 80 with “requires root privileges”; this execution
-environment has no root access, so the exclusion was not added. Do not enable
-real ingestion until an administrator applies the exclusion and the next
-preflight verifies it, the missing directories and database are configured,
-and the private owner authorization permits the study.
+The initial attempt to add the approved Time Machine exclusion required root
+privileges. On 2026-12-21, the user reported it was applied and a live
+read-only check returned [Excluded]. The elevated no-query preflight now
+verifies that exclusion and the encrypted volume. The exclusion closes one
+retention gate, but the missing temporary and WAL paths still leave overall
+storage unverified.
+
+No local PostgreSQL binary or listener was found in the checked locations and
+ports; neither the admin database connection nor the restricted writer
+connection is configured. The private owner authorization remains blocked.
+Do not query or persist real records until these remaining gates are resolved.
 
 ## Measured development results
 
@@ -117,7 +122,7 @@ gzip. No live Overture or website pilot ran.
 | Gate | Status | Evidence or blocker |
 | --- | --- | --- |
 | Pinned release and source policy | PARTIAL | Policy bundle verified for 2026-11-18.0 / v2.0.0; no real row-level rights checked. |
-| Local storage and authorization | BLOCKED | Root-only Time Machine exclusion unavailable; two paths missing; database is not configured; private owner authorization is blocked. |
+| Local storage and authorization | BLOCKED | Time Machine exclusion and encrypted volume verified; two paths missing; database is not configured; private owner authorization is blocked. |
 | Real provider query and persistence | BLOCKED | No query started; zero real records persisted. |
 | Lahore discovery uses local index | PASS | Existing Discover path uses the index and fails closed when not ready. |
 | Synthetic local search and lifecycle | PASS | Bounded synthetic search, suppression, staging, rollback, expiry, and deletion scenarios passed. |
@@ -129,17 +134,17 @@ gzip. No live Overture or website pilot ran.
 
 ## Required owner actions
 
-1. In an administrator session, apply and verify the previously approved
-   exclusion for /Users/macbook/Library/Application Support/LeadMap/phase3g-pilot.
-2. Configure the missing private temporary and WAL paths; provision the
-   restricted local database roles and storage attestor; rerun preflight and
-   confirm backup and snapshot retention controls.
-3. Update the private authorization record to permit the specific pinned
+1. Provide an approved local PostgreSQL runtime for the isolated pilot
+   database, configure the admin and restricted writer connections through
+   private runtime configuration, and provision the missing temporary and WAL
+   paths with the database data directory.
+2. Update the private authorization record to permit the specific pinned
    ingestion and evaluation purpose. Keep it private.
-4. Only after every gate passes, run one bounded manual refresh, inspect
-   aggregate source-policy counts, and measure real query completion,
+3. Rerun the no-query preflight. Only after every gate passes, run one bounded
+   manual refresh, inspect aggregate source-policy counts, and measure query
+   completion,
    persistence, restart recovery, cancellation, and resource cleanup.
-5. Resolve the inherited credential incident and obtain an administrator
+4. Resolve the inherited credential incident and obtain an administrator
    confirmation of branch protection.
 
 This report does not declare production readiness, merge to main, or deploy.

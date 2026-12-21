@@ -9,17 +9,19 @@ the first authorized ingestion. Refreshes do not restart that clock. Keep at
 most one previous valid revision for seven days, never beyond pilot expiry.
 
 No real records have been ingested. The current preflight is
-[preflight-2026-12-19.json](evidence/phase3g/preflight-2026-12-19.json):
-authorization is blocked, database connectivity is not configured, two pilot
-paths are missing or unverified, and Time Machine reports the pilot directory
-included. The preflight made no provider request and persisted zero real rows.
+[preflight-2026-12-21.json](evidence/phase3g/preflight-2026-12-21.json):
+authorization is blocked, database connectivity is not configured, and the
+temporary and WAL paths are missing. FileVault, the data volume, and the
+Time Machine exclusion are verified. The preflight made no provider request
+and persisted zero real rows.
 
 ## Implemented storage strategy and tradeoffs
 
-- The regional derivative uses the existing PostgreSQL service with a dedicated
-  restricted operator role, staged revisions, checksums, and atomic activation.
-  The normal application role is not a member of the ingestion role and cannot
-  read the storage-attestation table.
+- The regional derivative is designed for an isolated local PostgreSQL pilot
+  database with a dedicated restricted operator role, staged revisions,
+  checksums, and atomic activation. No PostgreSQL runtime or database is
+  currently configured for this pilot. The normal application role is not a
+  member of the ingestion role and cannot read the storage-attestation table.
 - DuckDB is transient and reads only selected Overture Parquet objects during a
   manual refresh. The raw mixed-source files are not retained as the regional
   index.
@@ -53,9 +55,8 @@ Do not fetch, stage, or store real rows until all gates pass:
 3. FileVault is on and the PostgreSQL data directory, staging, temporary files,
    WAL, backups, and snapshots reside on the approved encrypted local volume.
 4. The pilot root is excluded from Time Machine, or another approved deletion
-   plan is verified. Current status is included, with no destination and zero
-   local snapshots. The requested exclusion attempt failed because this
-   environment does not have root privileges.
+   plan is verified. Current status is excluded, with no destination and zero
+   local snapshots; retention-copy status is verified.
 5. The expected private temporary and WAL directories exist with restricted
    permissions. The current preflight found these two paths missing or
    unverified; only five of seven expected paths passed.
@@ -68,20 +69,16 @@ Do not fetch, stage, or store real rows until all gates pass:
 8. The sanitized status check confirms the expected local release, scope,
    role, storage, and authorization.
 
-The owner authorization and database are currently blocked or unconfigured.
-The private authorization contents were not read or changed.
+The owner authorization is currently blocked and the database is unconfigured.
+The private authorization contents were not changed.
 
-## Administrator action for the approved backup exclusion
+## Backup exclusion verification
 
-An administrator must run this command locally and verify that the output
-reports the pilot root as excluded:
-
-    sudo tmutil addexclusion -p '/Users/macbook/Library/Application Support/LeadMap/phase3g-pilot'
-    tmutil isexcluded '/Users/macbook/Library/Application Support/LeadMap/phase3g-pilot'
-
-Then rerun the no-query preflight. The activation report must not be updated to
-ready until that preflight verifies the exclusion and every other storage and
-authorization gate.
+The prior root-only change is now verified: tmutil isexcluded returned
+[Excluded] for the pilot root, and the elevated no-query preflight confirmed
+the exclusion, encrypted data volume, and retention-copy status. This does not
+resolve the missing temporary/WAL directories, unconfigured database, or
+blocked owner authorization. Overall storage remains unverified.
 
 ## Operator sequence after gates pass
 

@@ -49,25 +49,29 @@ unrelated tenant data. These checks use synthetic fixtures.
 
 ## Provider and storage preflight
 
-The sanitized no-query result is
-[preflight-2026-12-19.json](evidence/phase3g/preflight-2026-12-19.json).
+The current sanitized no-query result is
+[preflight-2026-12-21.json](evidence/phase3g/preflight-2026-12-21.json).
 Its material results:
 
 - Pinned release 2026-11-18.0 / schema v2.0.0; source-policy bundle verified.
 - Owner authorization blocked.
-- FileVault and resolved data volume verified.
-- Five of seven pilot directories exist and are private; temporary and WAL
-  paths are missing or unverified.
-- No Time Machine destination or local snapshots were detected. The pilot
-  directory is included and not excluded, so retention-copy status is blocked.
+- FileVault and the resolved internal APFS data volume verified.
+- Five of seven pilot directories exist, are private, and resolve to the
+  verified volume; temporary and WAL paths are missing.
+- The pilot directory is excluded from Time Machine. No destination or local
+  snapshots were detected; retention-copy status is verified.
 - Database connectivity is not configured; identity, role, RLS, and storage
   attestation are unverified.
 - No query started; zero real records persisted; preflight exited 2.
 
-The approved Time Machine exclusion could not be applied because the execution
-environment returned “requires root privileges.” No real Overture request was
-made. The exclusion and all other authorization, database, and storage gates
-must pass before ingestion.
+The Time Machine exclusion is verified, but overall storage is still
+unverified until the database-created temporary and WAL paths exist on the
+approved volume. The admin attestation command returned
+admin_database_not_configured; the writer status returned
+regional_index_writer_not_configured. No PostgreSQL binary was found in PATH
+or the checked common locations, and the checked loopback ports 48471, 5432,
+and 63232 had no listener. The owner authorization remains blocked. No real
+Overture request was made.
 
 The previous Phase 3F remote query timed out for a 20-result request at
 90 seconds. Phase 3G did not repeat the live query. No current live result

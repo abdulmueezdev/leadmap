@@ -6,33 +6,41 @@ business records.
 
 ## Run identity
 
-- Date: 2026-12-19
+- Date: 2026-12-21
 - Repository: [abdulmueezdev/leadmap](https://github.com/abdulmueezdev/leadmap)
 - Branch: codex/phase3g-regional-discovery
 - Starting local checkpoint: 1d25b843681c9cb2308e19878d09ed750c78cb73
 - Requested source: Overture Places, release 2026-11-18.0, schema v2.0.0
-- Preflight: exit code 2, mode dry_run_no_provider_query
-- Evidence: [sanitized preflight JSON](evidence/phase3g/preflight-2026-12-19.json)
+- Preflight: exit code 2, no-query dry run
+- Evidence: [sanitized preflight JSON](evidence/phase3g/preflight-2026-12-21.json)
 
 ## Gate results
 
 | Gate | Measured result |
 | --- | --- |
 | Pinned release policy | Verified for configured release/schema; no real record provenance was observed. |
-| Owner authorization | Blocked. Private authorization contents were not read or changed. |
-| FileVault and volume | FileVault verified; resolved data volume verified. |
+| Owner authorization | Blocked. The preflight evaluated the private record without displaying its fields; the record was not changed. |
+| FileVault and volume | FileVault verified; resolved internal APFS data volume verified. |
 | Pilot paths | Five of seven expected paths exist and are private. Temporary and WAL paths are missing or unverified. |
-| Time Machine | No destination; zero local snapshots; pilot root is included, not excluded; retention-copy status blocked. |
-| Database | Connectivity not configured; identity, role, RLS, and storage attestation not verified. |
+| Time Machine | User-reported [Excluded] was independently verified. No destination or local snapshots; retention-copy status verified. |
+| Database | Connectivity not configured; identity, role, RLS, and storage attestation not verified. No database service, expected local listener, or configured admin/writer connection was found. |
 | Provider activity | No STAC or object request started. |
 | Persistence | Zero real records persisted. |
 
-The user explicitly approved a persistent Time Machine exclusion. The direct
-attempt returned exit code 80: tmutil requires root privileges. A
-non-interactive sudo retry returned exit code 1 because a password is
-required. This execution environment has no administrator credentials, so the
-exclusion remains unapplied. The exact administrator action and verification command are in
-[REGIONAL_DATA_LIFECYCLE.md](REGIONAL_DATA_LIFECYCLE.md).
+The initial attempt to apply the approved Time Machine exclusion failed because
+tmutil required root privileges and non-interactive sudo required a password.
+On 2026-12-21, `tmutil isexcluded` returned [Excluded], and an elevated
+no-query preflight verified the exclusion, FileVault, the APFS volume, and
+retention-copy status. This closes the backup-exclusion subgate.
+
+The same preflight still found only five of seven pilot paths. The temporary
+and WAL paths are missing, so overall storage remains unverified. It also
+reported owner authorization blocked and database connectivity unconfigured.
+The no-query database attestation returned
+`admin_database_not_configured`; index status returned
+`regional_index_writer_not_configured`. No PostgreSQL binary was found in
+PATH or the checked common installation locations, and the checked loopback
+ports 48471, 5432, and 63232 had no listener.
 
 ## Local validation
 
@@ -57,12 +65,12 @@ synchronization.
 
 ## Required next steps
 
-An administrator must apply the previously approved Time Machine exclusion and
-verify it. The owner/operator must then provide the two missing restricted
-storage paths, provision and verify the local database identity, role, RLS, and
-storage attestation, and confirm that the private study authorization permits
-the pinned ingestion. Rerun the no-query preflight and proceed only when every
-gate passes.
+The owner/operator must provide an approved local PostgreSQL runtime for the
+isolated pilot database, configure the admin and restricted writer connections
+through private runtime configuration, and provision the two missing paths
+with the database data directory. The private study authorization must permit
+the pinned ingestion and evaluation purpose. Rerun the no-query preflight and
+proceed only when every gate passes.
 
 After a successful preflight, run one bounded manual refresh and report
 aggregate policy counts, completion, persistence, restart recovery,

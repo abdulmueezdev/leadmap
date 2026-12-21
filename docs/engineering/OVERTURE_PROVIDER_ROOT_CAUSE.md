@@ -65,21 +65,24 @@ was run, so the Phase 3F timings, selected-file schema result, object sizes,
 query profile, and request counts remain the last measured provider evidence.
 They must not be presented as a Phase 3G recheck.
 
-The sanitized 2026-12-19 no-query preflight stopped before STAC or object access.
-It reports owner authorization blocked; FileVault and the resolved volume
-verified; five of seven pilot directories present and private; temporary and
-WAL paths missing or unverified; no Time Machine destination or local
-snapshots; and the pilot directory included rather than excluded. Retention
-copy status is blocked. Database connectivity is not configured, and database
-identity, role, RLS, and storage attestation are unverified. The preflight
-exited 2 with `query_started=false` and `real_records_persisted=0`.
+The sanitized 2026-12-21 no-query preflight stopped before STAC or object
+access. It reports owner authorization blocked; FileVault and the resolved
+internal APFS volume verified; five of seven pilot directories present,
+private, and on that volume; and temporary and WAL paths missing. The pilot
+directory is excluded from Time Machine; no destination or local snapshots
+were found, and retention-copy status is verified. Overall storage remains
+unverified because two paths are absent. Database connectivity is not
+configured, and database identity, role, RLS, and storage attestation are
+unverified. The preflight exited 2 with `query_started=false` and
+`records_persisted=0`.
 
-The user approved the Time Machine exclusion, but adding it returned exit 80
-because this execution environment lacks root privileges. No exclusion was
-installed. The private authorization record was not read or changed.
-Consequently, no current-release schema compatibility against real rows,
-real-source distribution, bounded provider completion, persistence, or
-restart result can be asserted for Phase 3G.
+The prior root-only exclusion attempt failed, but the user later applied it.
+On 2026-12-21, tmutil isexcluded returned [Excluded] and the elevated preflight
+verified it. The admin attestation and writer checks returned
+`admin_database_not_configured` and
+`regional_index_writer_not_configured`. No PostgreSQL binary was found
+in PATH or checked common locations, and the checked loopback ports had no
+listener. The private authorization record was not changed.
 
 Phase 3G added a source-filtered local regional index path with bounded DuckDB
 extraction and PostgreSQL staging/activation controls. Its extraction and
@@ -96,7 +99,7 @@ it is not populated or validated with real data. The prior 90-second timeout
 remains a failure; no timeout increase or retry count is claimed as a remedy.
 See [PHASE_3G_REPORT.md](PHASE_3G_REPORT.md),
 [PHASE_3G_ACTIVATION_REPORT.md](PHASE_3G_ACTIVATION_REPORT.md), and the
-[sanitized preflight](evidence/phase3g/preflight-2026-12-19.json).
+[sanitized preflight](evidence/phase3g/preflight-2026-12-21.json).
 
 ## Remaining blockers
 
