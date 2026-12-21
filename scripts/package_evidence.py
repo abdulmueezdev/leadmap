@@ -702,7 +702,7 @@ def test_summary(source: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, type=Path, help="private runner evidence directory")
-    parser.add_argument("--phase", choices=("phase1c", "phase2", "phase2b", "phase2c", "phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i"), default="phase1c", help="sanitized output phase")
+    parser.add_argument("--phase", choices=("phase1c", "phase2", "phase2b", "phase2c", "phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4a"), default="phase1c", help="sanitized output phase")
     parser.add_argument("--output", type=Path, default=None, help="sanitized bundle directory")
     args = parser.parse_args()
     source = args.source.resolve()
