@@ -1,0 +1,14 @@
+{
+  "fixture": "synthetic integration fixture",
+  "overlap_repetitions": 3,
+  "scan_start_wait_ms": {
+    "min": 70.6,
+    "max": 71.4
+  },
+  "persisted_overlap_ms": {
+    "min": 297.0,
+    "max": 312.2
+  },
+  "serial_audit_admission": "one accepted from three competing requests; remaining two retried serially",
+  "interpretation": "Deterministic synchronization validates overlap without a sleep-based assumption; it does not by itself identify the historical timing failure's root cause."
+}
