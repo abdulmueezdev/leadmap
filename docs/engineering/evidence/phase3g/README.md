@@ -1,20 +1,25 @@
 # Phase 3G sanitized evidence
 
 This directory contains only aggregate or synthetic evidence. It contains no
-business-level provider records, contact values, credentials, owner authorization
-contents, database files, raw provider responses, or private reviewer manifests.
+business-level provider records, contact values, credentials, private owner
+authorization contents, database files, raw provider responses, or reviewer
+manifests.
 
 - `baseline/` is the sanitized verification snapshot from the Phase 3F starting
   checkpoint.
-- `regression/` is the complete Phase 3G local verifier output, including the
-  synthetic regional lifecycle and cold-process/warm-process benchmark.
-- `preflight-2026-12-21.json` records the resumed no-query owner,
-  database, and storage preflight. The 2026-12-19 and older preflight files
-  preserve earlier snapshots.
+- `regression/` is the completed Phase 3G local verifier output, including
+  synthetic regional lifecycle and cold-process/warm-process benchmark data.
+- `preflight-2026-12-21-pre-database.json` preserves the earlier state before
+  local PostgreSQL provisioning.
+- `preflight-2026-12-21.json` records the current no-query database,
+  authorization, and storage preflight.
 
-The current preflight returned `authorization_blocked` and
-`real_ingestion_ready=false`. It verified FileVault, the data volume, and
-the Time Machine exclusion, but found missing temporary/WAL paths and no
-configured database. It started no provider query and persisted zero real
-records. The local regression tests used disposable credentials and synthetic
-fixtures only.
+The current preflight verifies the bundled PostgreSQL 16.16 pilot database,
+current migration state, scoped roles/RLS, storage attestation, all seven
+private same-volume paths, FileVault, APFS, Time Machine exclusion, and
+retention-copy status. A no-network check loaded the configured DuckDB 2.0.1
+`httpfs` extension with automatic downloads disabled. The private
+authorization record still has two unresolved data-handling conditions. The
+regional index is missing and has zero records. The preflight made no provider
+request and persisted zero real records. Local regression tests use
+disposable credentials and synthetic fixtures only.

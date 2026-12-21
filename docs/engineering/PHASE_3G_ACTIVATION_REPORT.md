@@ -1,83 +1,110 @@
 # Phase 3G activation report
 
-**Result: blocked before provider access.** This activation attempt performed
-only a no-query local preflight. It did not contact Overture or persist real
-business records.
+**Result: blocked before provider access.** The isolated local PostgreSQL pilot
+database and storage safeguards are now verified. The current private
+authorization record still has two unresolved data-handling conditions, so no
+Overture request was started and no real business records were persisted.
 
 ## Run identity
 
 - Date: 2026-12-21
 - Repository: [abdulmueezdev/leadmap](https://github.com/abdulmueezdev/leadmap)
-- Branch: codex/phase3g-regional-discovery
-- Starting local checkpoint: 1d25b843681c9cb2308e19878d09ed750c78cb73
-- Requested source: Overture Places, release 2026-11-18.0, schema v2.0.0
-- Preflight: exit code 2, no-query dry run
-- Evidence: [sanitized preflight JSON](evidence/phase3g/preflight-2026-12-21.json)
+- Branch: `codex/phase3g-regional-discovery`
+- Resumed checkpoint: `c76abd5441acb4429a86096dd8bbe9e00b43c055`
+- Requested source: Overture Places, release `2026-11-18.0`, schema `v2.0.0`
+- Preflight: no-query dry run; exit code 2 because authorization conditions
+  remain unresolved
+- Evidence: [sanitized current preflight](evidence/phase3g/preflight-2026-12-21.json)
+- Earlier pre-database snapshot: [sanitized preflight](evidence/phase3g/preflight-2026-12-21-pre-database.json)
 
 ## Gate results
 
 | Gate | Measured result |
 | --- | --- |
-| Pinned release policy | Verified for configured release/schema; no real record provenance was observed. |
-| Owner authorization | Blocked. The preflight evaluated the private record without displaying its fields; the record was not changed. |
-| FileVault and volume | FileVault verified; resolved internal APFS data volume verified. |
-| Pilot paths | Five of seven expected paths exist and are private. Temporary and WAL paths are missing or unverified. |
-| Time Machine | User-reported [Excluded] was independently verified. No destination or local snapshots; retention-copy status verified. |
-| Database | Connectivity not configured; identity, role, RLS, and storage attestation not verified. No database service, expected local listener, or configured admin/writer connection was found. |
+| Pinned release policy | Verified for the configured release/schema; no real row provenance was observed. |
+| Owner authorization | Blocked with two unresolved data-handling conditions. The current user instruction was recorded in the private approval record, but the conditions were preserved and not cleared. |
+| PostgreSQL runtime | Bundled PostgreSQL 16.16 is running locally on loopback port 48471; isolated database `leadmap_phase3g_pilot` is reachable. |
+| Database schema and roles | Alembic head is `d9734f2b0a65`; `alembic check` reports no new upgrade operations. Database identity, restricted operator/ingestor role, RLS, and storage attestation all verify. |
+| Private runtime configuration | Admin, migrator, and restricted writer connections are stored outside Git in `~/Library/Application Support/LeadMap/phase3g-pilot/credentials/regional-db.env`, mode `0600`; values are not in evidence. |
+| FileVault and volume | FileVault and the resolved internal APFS data volume are verified. |
+| Pilot paths | All seven required paths exist, are private, symlink-free, and on the approved volume. |
+| Time Machine and retention copies | Pilot directory is excluded; no destination or local snapshots; retention-copy status is verified. |
+| Worker runtime | Private `LEADMAP_DUCKDB_EXTENSIONS` is configured. DuckDB 2.0.1 loaded the local `httpfs` extension with automatic downloads disabled; no provider network request was made by this smoke check. |
+| Regional index | Missing; status check reports zero records. |
 | Provider activity | No STAC or object request started. |
 | Persistence | Zero real records persisted. |
 
-The initial attempt to apply the approved Time Machine exclusion failed because
-tmutil required root privileges and non-interactive sudo required a password.
-On 2026-12-21, `tmutil isexcluded` returned [Excluded], and an elevated
-no-query preflight verified the exclusion, FileVault, the APFS volume, and
-retention-copy status. This closes the backup-exclusion subgate.
+The user explicitly asked for real Lahore ingestion and live discovery testing.
+That request was recorded as the current permission in the private local
+authorization file, without changing its other fields. The preflight then
+reported `authorization_conditions_unresolved` because two existing
+data-handling blockers remain. Those conditions were not removed or inferred
+from the request. The ingestion gate therefore remains closed.
 
-The same preflight still found only five of seven pilot paths. The temporary
-and WAL paths are missing, so overall storage remains unverified. It also
-reported owner authorization blocked and database connectivity unconfigured.
-The no-query database attestation returned
-`admin_database_not_configured`; index status returned
-`regional_index_writer_not_configured`. No PostgreSQL binary was found in
-PATH or the checked common installation locations, and the checked loopback
-ports 48471, 5432, and 63232 had no listener.
+## Database provisioning
+
+The machine did not have a system PostgreSQL installation, but the repository
+bundles PostgreSQL 16.16. The pilot database was initialized under the approved
+Time Machine-excluded directory, bound only to `127.0.0.1:48471`, and configured
+with peer authentication for the local socket and SCRAM authentication for
+loopback TCP. Roles were scoped so the normal application role cannot assume
+the ingestion capability or read storage attestation. Migrations and the
+regional role provisioning script were applied; the OS-derived storage
+attestation passed.
+
+See [PHASE_3G_LOCAL_POSTGRES_SETUP.md](PHASE_3G_LOCAL_POSTGRES_SETUP.md) for
+the exact non-secret provisioning steps and safe local configuration names.
 
 ## Local validation
 
-The full local verifier exited 0. It reported 139 backend tests, 18 frontend
-tests across seven files, and 18/18 integration scenarios passing. Migration
-checks, lint, build, compile, browser checks, and the offline synthetic
-owner-review flow also passed. Browser evidence records 187 responses, 47
-unique paths, and zero console or page errors.
+The Phase 3G full local verifier was rerun and exited 0. It reported
+139 backend tests, 18 frontend tests across seven files, and 18/18 integration
+scenarios passing. Migration checks, lint, build, compile, browser checks, and
+the offline synthetic owner-review flow passed. The browser run reported 188
+responses, 47 unique paths, and zero console or page errors.
 
 The synthetic regional benchmark used 25 fixture rows. Five new-process and
-five warm-process runs each returned 20 synthetic rows, examined 22 candidates,
-suppressed two rows, and produced no duplicate identities. It is not a live
-business discovery result or an end-to-end API/worker measurement. See
-[LAHORE_PILOT_BENCHMARKS.md](LAHORE_PILOT_BENCHMARKS.md) and the sanitized
+five warm-process runs each returned 20 synthetic rows, suppressed two rows,
+and produced no duplicate identities. The current cold-process index-call
+median/maximum was 0.10644/0.10920 seconds and the whole-process
+median/maximum was 0.74829/0.75551 seconds. The warm index-call
+median/maximum was 0.00706/0.10627 seconds. These are software checks, not live
+Lahore business results or end-to-end API/worker measurements.
+See [LAHORE_PILOT_BENCHMARKS.md](LAHORE_PILOT_BENCHMARKS.md) and the sanitized
 [regression evidence](evidence/phase3g/regression).
 
-Current-worktree and staged secret scans passed. The reachable-history scan
-reported 1,197 redacted findings associated with the inherited credential
-incident; that historical security issue remains unresolved. The outgoing
-scan, push status, and GitHub CI must be recorded in the handoff after
-synchronization.
+No Phase 3G provider request, live record schema validation, real-index restart
+recovery, real-row cancellation, or real-data resource measurement has been
+demonstrated. No commercial accuracy result was created. The historical
+credential scan still reports inherited findings; see
+[PHASE_3G_REPORT.md](PHASE_3G_REPORT.md).
 
-## Required next steps
+## Acceptance gates
 
-The owner/operator must provide an approved local PostgreSQL runtime for the
-isolated pilot database, configure the admin and restricted writer connections
-through private runtime configuration, and provision the two missing paths
-with the database data directory. The private study authorization must permit
-the pinned ingestion and evaluation purpose. Rerun the no-query preflight and
-proceed only when every gate passes.
+| Gate | Status | Evidence or blocker |
+| --- | --- | --- |
+| Pinned release and source policy | PARTIAL | Policy bundle verified for `2026-11-18.0` / `v2.0.0`; no real row-level provenance checked. |
+| Local database and storage | PASS | Bundled PostgreSQL, migrations, roles/RLS, attestation, seven private paths, FileVault/APFS, and Time Machine exclusion verified. |
+| Owner authorization | BLOCKED | Two unresolved data-handling conditions remain in the private authorization record. |
+| Extraction runtime | PASS | Local `httpfs` extension load verified with autoinstall disabled. |
+| Real provider query and persistence | BLOCKED | No query started; zero real records persisted. |
+| Lahore discovery uses local index | PASS | Existing Discover path uses the index and fails closed when not ready. |
+| Synthetic local search and lifecycle | PASS | Bounded synthetic search, suppression, staging, rollback, expiry, and deletion scenarios passed. |
+| Real 20-result performance target | BLOCKED | No real index or real provider results. |
+| Full local regression | PASS | 139 backend, 18 frontend, and 18 integration scenarios passed; browser and offline review checks passed. |
+| GitHub CI and synchronization | PENDING | Must be verified for the final pushed commit. |
+| Commercial evaluation | BLOCKED | No approved service/frame, enrolled real cohort, independent labels, or qualified opportunities. |
+| Historical credential incident | BLOCKED | Reachable-history scan has 1,197 redacted findings; owner remediation remains unresolved. |
 
-After a successful preflight, run one bounded manual refresh and report
-aggregate policy counts, completion, persistence, restart recovery,
-cancellation, resource cleanup, and storage footprint. Do not infer these
-results from the synthetic fixtures.
+## Required next actions
 
-Commercial evaluation remains separate and blocked: no eligible real cohort,
-independent labels, qualified opportunities, or commercial accuracy result was
-created. This report does not declare production readiness, merge to main, or
-deploy.
+1. Resolve both data-handling blockers in the private authorization record. Do
+   not clear them without the required owner review/evidence.
+2. Rerun the no-query preflight after resolving authorization conditions. Only
+   after every gate passes, run the bounded
+   manual refresh and report aggregate source-policy counts, query completion,
+   persistence, restart recovery, cancellation, cleanup, and storage footprint.
+3. Reconcile the inherited credential incident and obtain administrator
+   confirmation of branch protection.
+
+This report does not declare production readiness, merge to `main`, or deploy.

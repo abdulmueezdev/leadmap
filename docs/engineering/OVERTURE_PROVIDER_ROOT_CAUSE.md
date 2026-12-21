@@ -66,23 +66,25 @@ query profile, and request counts remain the last measured provider evidence.
 They must not be presented as a Phase 3G recheck.
 
 The sanitized 2026-12-21 no-query preflight stopped before STAC or object
-access. It reports owner authorization blocked; FileVault and the resolved
-internal APFS volume verified; five of seven pilot directories present,
-private, and on that volume; and temporary and WAL paths missing. The pilot
-directory is excluded from Time Machine; no destination or local snapshots
-were found, and retention-copy status is verified. Overall storage remains
-unverified because two paths are absent. Database connectivity is not
-configured, and database identity, role, RLS, and storage attestation are
-unverified. The preflight exited 2 with `query_started=false` and
+access. It reports two unresolved data-handling conditions in the private
+owner authorization record; FileVault and the resolved internal APFS volume
+verified; all seven pilot directories present, private, symlink-free, and on
+that volume; and the Time Machine exclusion, no destination, zero local
+snapshots, and retention-copy status verified. The repository-bundled
+PostgreSQL 16.16 runtime is provisioned on loopback port 48471. Database
+identity, restricted role, RLS, and storage attestation are verified, and
+Alembic reports no new upgrade operations. The regional index is missing and
+contains zero rows. The private `LEADMAP_DUCKDB_EXTENSIONS` setting now points
+to the local DuckDB extension cache; a no-network smoke check loaded `httpfs`
+in DuckDB 2.0.1 with auto-install disabled. The preflight exited 2 with `query_started=false` and
 `records_persisted=0`.
 
-The prior root-only exclusion attempt failed, but the user later applied it.
-On 2026-12-21, tmutil isexcluded returned [Excluded] and the elevated preflight
-verified it. The admin attestation and writer checks returned
-`admin_database_not_configured` and
-`regional_index_writer_not_configured`. No PostgreSQL binary was found
-in PATH or checked common locations, and the checked loopback ports had no
-listener. The private authorization record was not changed.
+The Time Machine exclusion was applied and verified. The local PostgreSQL
+database setup is documented in
+[PHASE_3G_LOCAL_POSTGRES_SETUP.md](PHASE_3G_LOCAL_POSTGRES_SETUP.md). The
+current user request is reflected in the private authorization flag, but the
+two existing data-handling blockers were retained. No STAC lookup, object
+request, or real record persistence has occurred in Phase 3G.
 
 Phase 3G added a source-filtered local regional index path with bounded DuckDB
 extraction and PostgreSQL staging/activation controls. Its extraction and
@@ -105,6 +107,6 @@ See [PHASE_3G_REPORT.md](PHASE_3G_REPORT.md),
 
 - The normal 20-result request has not completed within 90 seconds; one-result calls exceed the 45-second default.
 - Website, phone and social enrichment fields are omitted from the efficient projection.
-- The private study authorization is blocked, the database is unconfigured, and the backup exclusion could not be installed. No real row was persisted or used for restart/persistence testing.
+- Phase 3G still has two unresolved private data-handling authorization blockers. No real row was persisted or used for restart/persistence testing.
 - No eligible commercial cohort, independent labels, qualified opportunities or commercial accuracy result exists for Phase 3F.
-- The approved local/regional derivative requires an administrator-applied Time Machine exclusion, the missing restricted storage paths, a provisioned and attested local database, and an authorized study before any refresh.
+- The local/regional derivative still requires resolution of the private study blockers before any refresh.
