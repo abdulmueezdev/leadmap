@@ -1,0 +1,76 @@
+{
+  "status": "completed",
+  "environment": "local authorized Lahore pilot; actual frontend, API, PostgreSQL, Redis, Celery worker, and disposable local auth",
+  "provider": "overture_places",
+  "release": "2026-11-18.0",
+  "service": "new_website_development",
+  "category": "restaurants",
+  "location": "lahore_pk",
+  "mock_data": false,
+  "source_index_reingested": false,
+  "fresh_process_trials": {
+    "completed": 5,
+    "results_per_trial": [20, 20, 20, 20, 20],
+    "request_to_20_visible_ms": [1861, 1868, 1856, 1950, 1863],
+    "request_to_20_visible_median_ms": 1863,
+    "api_submission_ms": [110, 112, 110, 189, 111],
+    "queue_delay_ms": [121, 120, 119, 127, 119],
+    "worker_execution_ms": [403, 404, 401, 415, 402],
+    "browser_render_after_view_navigation_ms": [160, 170, 158, 164, 165],
+    "authenticated_api_readback_after_completion_ms": [83, 79, 80, 79, 79],
+    "under_10_seconds": 5
+  },
+  "warm_process_trials": {
+    "completed": 5,
+    "results_per_trial": [20, 20, 20, 20, 20],
+    "request_to_20_visible_ms": [1854, 1783, 1800, 1800, 1808],
+    "request_to_20_visible_median_ms": 1800,
+    "api_submission_ms": [113, 80, 80, 81, 79],
+    "queue_delay_ms": [121, 53, 54, 55, 54],
+    "worker_execution_ms": [405, 373, 375, 377, 409],
+    "browser_render_after_view_navigation_ms": [156, 115, 133, 133, 139],
+    "authenticated_api_readback_after_completion_ms": [80, 78, 78, 78, 81],
+    "under_10_seconds": 5
+  },
+  "workflow": {
+    "ui_submission_mode": "live",
+    "scan_completion": "10_of_10_completed",
+    "persisted_and_displayed_results": "20_of_20_for_each_trial",
+    "source_provenance_and_license_attribution": "present_on_all_200_test_result_rows",
+    "restart_recovery": "completed scan and 20 results remained readable by API and after browser reload",
+    "lead_detail": "website intelligence and source attribution rendered",
+    "website_identity": "provider candidate association remained uncertain",
+    "qualification_http_status": 200,
+    "qualification_status": "research_needed",
+    "buying_interest": "not_assessed",
+    "human_reviews_created": 0,
+    "website_audit": {
+      "attempted_from_lead_detail_ui": true,
+      "status": "failed",
+      "error_code": "dns_failure",
+      "identity_status": "candidate_uncertain",
+      "content_fetched": false
+    }
+  },
+  "tenant_and_worker_checks": {
+    "owner_can_read_lead": true,
+    "cross_tenant_lead_status": 404,
+    "cross_tenant_scan_status": 404,
+    "tenant_suppression_created": true,
+    "suppressed_record_excluded_for_owner": true,
+    "owner_replenished_to_20": true,
+    "other_tenant_suppression_count": 0,
+    "suppressed_provider_record_available_to_other_tenant": true,
+    "active_worker_cancellation": "passed",
+    "worker_queue_cleanup_count": 0,
+    "partial_results_after_cancel": 0,
+    "authorization_expiry_and_revocation": "covered by regression tests; private live pilot authorization was not mutated"
+  },
+  "timing_notes": [
+    "End-to-end timing starts at the Discover UI request and stops after 20 lead links are visible.",
+    "Browser render timing is measured after the user opens View Leads.",
+    "Persistence timing is an authenticated API read after scan completion; the database write transaction itself is not separately instrumented.",
+    "Website audits are excluded from the 10-second discovery target."
+  ],
+  "sensitive_data": "No business-level rows, names, contact values, URLs, record IDs, screenshots, or private manifests are included."
+}

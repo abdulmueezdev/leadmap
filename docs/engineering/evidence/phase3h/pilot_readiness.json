@@ -1,0 +1,45 @@
+{
+  "storage_attestation": {
+    "status": "ready",
+    "attestation_written": true,
+    "database_connectivity": "verified",
+    "database_identity": "verified_isolated_pilot",
+    "database_listener": "loopback_only",
+    "role": "scoped_operator_and_ingestor_verified",
+    "rls": "verified",
+    "storage_status": "verified",
+    "retention_copy_status": "verified",
+    "filevault": "verified",
+    "internal_apfs": "verified",
+    "pilot_paths_private_same_volume_symlink_free": true,
+    "time_machine_excluded": true,
+    "configured_backup_destination": "none",
+    "local_snapshot_count": 0
+  },
+  "no_query_preflight": {
+    "exit_code": 0,
+    "owner_approval": "verified",
+    "source_policy": "verified",
+    "feature_configuration": "enabled",
+    "real_ingestion_ready": true,
+    "query_started": false,
+    "records_persisted": 0
+  },
+  "active_index": {
+    "status": "ready",
+    "location": "lahore_pk",
+    "release": "2026-11-18.0",
+    "schema_version": "v2.0.0",
+    "record_count_after_test_cleanup": 1995,
+    "source_index_reingested": false,
+    "pilot_expiry_policy": "existing 30-day authorization preserved",
+    "rollback_window_policy": "existing seven-day window preserved",
+    "rollback_revision_available": false
+  },
+  "test_data_cleanup": {
+    "disposable_auth_accounts_created": 4,
+    "remaining_test_database_users": 0,
+    "remaining_test_user_owned_rows": 0,
+    "remaining_test_scan_memberships": 0
+  }
+}
