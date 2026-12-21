@@ -87,4 +87,11 @@ Verification command: `LEADMAP_EVIDENCE_PHASE=phase3i ./scripts/verify_local.sh`
 
 The sanitized verifier bundle is [under `evidence/phase3i/regression`](evidence/phase3i/regression). It includes synthetic test screenshots only. No private manifests, case maps, business-level records, real source URLs, contact values or screenshots exposing real businesses are included in the Phase 3I Git evidence.
 
-The inherited credential-history incident remains a separate security blocker. This phase does not rewrite history, merge to `main`, deploy, or claim production readiness.
+## Remaining blockers
+
+- **Independent review:** no independent reviewer has been appointed. The owner must identify a reviewer and authorize sharing the private, filtered packet through an approved restricted channel. Until then, commercial metrics stay `null`.
+- **Credential history:** the full reachable-history scanner reports 1,197 redacted inherited findings. Current-worktree, staged and outgoing scans for this phase passed with no matches. The existing incident still needs the repository/security owner's remediation decision; history was not rewritten.
+- **Branch protection:** GitHub reports this development branch as unprotected. Repository administration is needed to enable the agreed rules before any future merge.
+- **CI record:** GitHub Actions run 50862289487 passed on the implementation commit. The latest branch run is available in [GitHub Actions](https://github.com/abdulmueezdev/leadmap/actions?query=branch%3Acodex%2Fphase3i-commercial-validation); the final report-only commit is checked before handoff.
+
+This phase does not merge to `main`, deploy, or claim production readiness.
