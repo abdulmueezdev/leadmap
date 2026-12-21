@@ -1,6 +1,6 @@
 LeadMap PHASE3I sanitized verification evidence
 Integration scenarios: passed=18 failed=0
-Celery worker: received=66 completed=49 provider_failures=5 worker_failures=0
+Celery worker: received=64 completed=48 provider_failures=5 worker_failures=0
 Google Places storage/export gate: disabled
 Browser screenshots: 22 local synthetic-fixture screenshots
 Real Overture discovery pilot: not run
@@ -9,7 +9,7 @@ Analyzer accuracy sample: not run
 No separate live Overture recheck summary is present.
 Missing website checks: not run
 Resource benchmark: not available
-Synthetic local regional search: 5 cold processes and 5 warm runs completed; cold index median=0.1119s; warm index median=0.00725s; fixture only; no hardware cold-cache claim
+Synthetic local regional search: 5 cold processes and 5 warm runs completed; cold index median=0.11071s; warm index median=0.00682s; fixture only; no hardware cold-cache claim
 Only allowlisted scenario statuses, schema counts, network paths and local fixture screenshots are included.
 Credentials, auth headers, environment files, user identifiers, raw logs and browser profiles are excluded.
 Phase 3D offline owner-review browser flow: PASS; synthetic fixture only; no real labels.

@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LeadMap Phase 3I local review</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #162033; background: #f4f6fa; }
+    body { max-width: 880px; margin: 2rem auto; padding: 0 1rem 3rem; }
+    main, section, fieldset { background: white; border: 1px solid #d8deea; border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0; }
+    h1, h2, h3 { line-height: 1.2; }
+    label { display: block; margin: .7rem 0 .2rem; font-weight: 600; }
+    input[type="text"], textarea, select, input[type="file"] { box-sizing: border-box; width: 100%; padding: .6rem; border: 1px solid #aab4c5; border-radius: 6px; background: white; }
+    textarea { min-height: 6rem; }
+    .check { display: flex; gap: .6rem; align-items: flex-start; font-weight: 400; }
+    .check input { margin-top: .35rem; }
+    .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+    button { background: #174ea6; color: white; border: 0; border-radius: 7px; padding: .65rem 1rem; cursor: pointer; }
+    button:disabled { background: #8994a6; cursor: not-allowed; }
+    button.secondary { background: #46566f; }
+    .muted { color: #536177; }
+    .notice { background: #fff8e6; border-left: 4px solid #c18400; padding: .8rem 1rem; }
+    .source { border-top: 1px solid #e0e5ee; padding: .65rem 0; overflow-wrap: anywhere; }
+    .hidden { display: none; }
+    #caseTitle { overflow-wrap: anywhere; }
+    @media print { button, input, textarea, select { display: none; } body { background: white; } }
+  </style>
+</head>
+<body>
+  <h1>Phase 3I independent human review</h1>
+  <p class="notice">This page works with files you select on this computer. It makes no background network requests and does not store reviews in browser storage. Do not load the packet until the project owner has appointed you and authorized this private review session. Do not contact businesses or save records to shared or cloud-synced folders.</p>
+
+  <main id="appointment">
+    <h2>Reviewer appointment</h2>
+    <p class="muted">Complete this information only after you have agreed to participate and the owner has appointed you.</p>
+    <label for="reviewerName">Name or authorized pseudonym</label><input id="reviewerName" type="text" autocomplete="off">
+    <label for="reviewerRole">Professional role</label><input id="reviewerRole" type="text" autocomplete="off">
+    <label for="experience">Relevant experience</label><textarea id="experience"></textarea>
+    <label for="relationship">Relationship to the LeadMap project</label><textarea id="relationship"></textarea>
+    <label for="appointmentRef">Owner appointment reference</label><input id="appointmentRef" type="text" autocomplete="off" aria-describedby="appointmentHelp">
+    <p id="appointmentHelp" class="muted">The owner supplies this reference after confirming your appointment. It does not identify a business.</p>
+    <label class="check"><input id="willing" type="checkbox"> I am a real human, willing to participate, and will complete this review myself.</label>
+    <label class="check"><input id="independent" type="checkbox"> I confirm that I can provide an independent assessment and have disclosed my relationship above.</label>
+    <label class="check"><input id="handling" type="checkbox"> I accept the local-only handling, no-contact, restricted-storage, and existing pilot deletion/retention limits.</label>
+    <label class="check"><input id="ownerAppointed" type="checkbox"> The project owner has appointed me and authorized this review session.</label>
+    <div class="row"><button id="enableFiles" type="button">Confirm and load private files</button><span id="gateStatus" role="status" class="muted">Files are locked until every appointment field is complete.</span></div>
+  </main>
+
+  <section id="fileSection" class="hidden">
+    <h2>Load owner-provided private files</h2>
+    <p>Select the owner appointment receipt, randomized review packet, and its separate owner-only local support file. Keep all files on this device. The support file is used only in memory to show the business identity and already permitted source evidence.</p>
+    <label for="appointmentFile">Owner appointment receipt (JSON)</label><input id="appointmentFile" type="file" accept="application/json,.json">
+    <label for="packetFile">Randomized review packet (JSON)</label><input id="packetFile" type="file" accept="application/json,.json">
+    <label for="supportFile">Owner-only local support (JSON)</label><input id="supportFile" type="file" accept="application/json,.json">
+    <div class="row"><button id="loadFiles" type="button">Open review</button><span id="loadStatus" role="status" class="muted"></span></div>
+  </section>
+
+  <section id="reviewSection" class="hidden" aria-live="polite">
+    <div class="row"><button id="previous" type="button" class="secondary">Previous case</button><button id="next" type="button" class="secondary">Next case</button><span id="progress" class="muted"></span></div>
+    <h2 id="caseTitle"></h2>
+    <p id="caseScope" class="muted"></p>
+    <div id="sources"></div>
+    <fieldset>
+      <legend>Assess each evidence question separately</legend>
+      <label for="identityCheck">Business identity</label><select id="identityCheck"><option value="">Choose…</option><option>supported</option><option>unknown</option><option>inconsistent</option></select>
+      <label for="operationCheck">Current operating status</label><select id="operationCheck"><option value="">Choose…</option><option>supported</option><option>unknown</option><option>inconsistent</option></select>
+      <label for="websiteCheck">Website association</label><select id="websiteCheck"><option value="">Choose…</option><option>supported</option><option>unknown</option><option>inconsistent</option></select>
+      <label for="fitCheck">Fit for the stated service</label><select id="fitCheck"><option value="">Choose…</option><option>supported</option><option>unknown</option><option>inconsistent</option></select>
+      <label for="decision">Independent overall judgment</label><select id="decision"><option value="">Choose…</option><option>positive</option><option>negative</option><option>ambiguous</option></select>
+      <label for="rationale">Evidence-based rationale</label><textarea id="rationale" maxlength="2000"></textarea>
+      <label for="judgmentSource">Basis of judgment</label><select id="judgmentSource"><option value="">Choose…</option><option value="permitted_existing_evidence">Permitted evidence already provided</option><option value="owner_supervised_local_lookup">Owner-supervised local lookup</option><option value="both">Both</option><option value="insufficient_evidence">Insufficient evidence</option></select>
+      <h3>Evidence references</h3><div id="evidenceRefs"></div>
+      <h3>Request an owner-supervised local lookup</h3>
+      <p class="muted">These checkboxes create a request only. The page does not search, contact, or send business information anywhere.</p>
+      <div id="lookupRequests"></div>
+      <div class="row"><button id="saveCase" type="button">Save this case in memory</button><span id="saveStatus" role="status" class="muted"></span></div>
+    </fieldset>
+    <div class="row"><button id="export" type="button">Export private review draft</button><span id="exportStatus" role="status" class="muted"></span></div>
+  </section>
+
+  <script>
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const forbiddenKeys = new Set(['cohort','selection_cohort','automated_classification','automated_predictions_included','prediction','prediction_digest','prediction_digests_included','prediction_manifest_id','prediction_manifest_sha256','model','model_version','model_version_included','threshold','metrics_eligible','sampling_seed','selection_plan_id','website_field_status','phone_available','provider_confidence_band','source_release','applicable_licenses','source_record_ref','external_provider_id','record_sha256','source_rights_confirmed','study_authorized','suppression_clear','audit_status','dns_status','pages_inspected','error_code','manifest_sha256','enrollment_sha256']);
+    const lookupFields = ['business_identity','operating_status','website_association','service_fit'];
+    let packet = null, support = null, ownerAppointment = null, active = 0, savedReviews = new Map(), profile = null;
+
+    function containsForbidden(value) {
+      if (Array.isArray(value)) return value.some(containsForbidden);
+      if (!value || typeof value !== 'object') return false;
+      return Object.entries(value).some(([key, child]) => forbiddenKeys.has(key.toLowerCase()) || containsForbidden(child));
+    }
+    function readJson(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => { try { resolve(JSON.parse(String(reader.result))); } catch { reject(new Error('The selected file is not valid JSON.')); } };
+        reader.onerror = () => reject(new Error('Could not read the selected local file.'));
+        reader.readAsText(file);
+      });
+    }
+    function appointmentProfile() {
+      return {
+        name_or_pseudonym: $('reviewerName').value.trim(),
+        professional_role: $('reviewerRole').value.trim(),
+        relevant_experience: $('experience').value.trim(),
+        relationship_to_project: $('relationship').value.trim(),
+        owner_appointment_reference: $('appointmentRef').value.trim(),
+        willing_to_participate: $('willing').checked,
+        independence_confirmed: $('independent').checked,
+        data_handling_accepted: $('handling').checked,
+        owner_appointment_confirmed: $('ownerAppointed').checked
+      };
+    }
+    $('enableFiles').addEventListener('click', () => {
+      const p = appointmentProfile();
+      const valid = p.name_or_pseudonym && p.professional_role && p.relevant_experience.length >= 12 &&
+        p.relationship_to_project && p.owner_appointment_reference && p.willing_to_participate &&
+        p.independence_confirmed && p.data_handling_accepted && p.owner_appointment_confirmed;
+      if (!valid) { $('gateStatus').textContent = 'Complete the appointment fields and all confirmations first.'; return; }
+      profile = p;
+      $('fileSection').classList.remove('hidden');
+      $('gateStatus').textContent = 'Appointment confirmed for this local session. Keep the files private.';
+    });
+    $('loadFiles').addEventListener('click', async () => {
+      try {
+        const [loadedAppointment, loadedPacket, loadedSupport] = await Promise.all([
+          readJson($('appointmentFile').files[0]), readJson($('packetFile').files[0]), readJson($('supportFile').files[0])
+        ]);
+        const appointmentDate = Date.parse(loadedAppointment.appointment_date_utc || '');
+        if (loadedAppointment.schema_version !== 1 || loadedAppointment.owner_decision !== 'appointed' ||
+            loadedAppointment.owner_confirmed !== true || loadedAppointment.authorized_local_session !== true ||
+            !loadedAppointment.owner_name_or_pseudonym ||
+            loadedAppointment.owner_appointment_reference !== profile.owner_appointment_reference ||
+            loadedAppointment.reviewer_name_or_pseudonym !== profile.name_or_pseudonym || !Number.isFinite(appointmentDate))
+          throw new Error('The owner appointment receipt does not authorize this reviewer and session.');
+        if (containsForbidden(loadedPacket)) throw new Error('The packet contains hidden study metadata and cannot be opened.');
+        if (loadedPacket.schema_version !== 1 || !Array.isArray(loadedPacket.cases) || loadedPacket.cases.length !== 50 ||
+            loadedSupport.schema_version !== 1 || loadedSupport.packet_id !== loadedPacket.packet_id || !Array.isArray(loadedSupport.cases))
+          throw new Error('The packet and support file do not match the Phase 3I review format.');
+        const refs = loadedPacket.cases.map(x => x.case_ref);
+        if (new Set(refs).size !== 50 || loadedSupport.cases.map(x => x.case_ref).join('|') !== refs.join('|'))
+          throw new Error('The randomized case references do not match.');
+        packet = loadedPacket; support = loadedSupport; ownerAppointment = loadedAppointment; profile = appointmentProfile();
+        $('reviewSection').classList.remove('hidden');
+        renderCase();
+        $('loadStatus').textContent = 'Loaded in memory only.';
+      } catch (error) { $('loadStatus').textContent = error.message; }
+    });
+    function currentCase() { return packet.cases[active]; }
+    function currentSupport() { return support.cases[active]; }
+    function appendText(tag, text, parent, className) {
+      const el = document.createElement(tag); el.textContent = text;
+      if (className) el.className = className;
+      parent.appendChild(el); return el;
+    }
+    function renderCase() {
+      const c = currentCase(), s = currentSupport(), review = savedReviews.get(c.case_ref) || c.review;
+      $('caseTitle').textContent = `${c.case_ref} — ${s.business_name || 'Identity needs local verification'}`;
+      $('caseScope').textContent = `${c.business_category} · ${c.market} · Service under review: ${c.service_under_review}`;
+      $('progress').textContent = `Case ${active + 1} of ${packet.cases.length}`;
+      const sources = $('sources'); sources.replaceChildren();
+      appendText('h3', 'Permitted source evidence', sources);
+      appendText('p', 'These prior observations are partial. Missing entries are unknown, never proof of absence.', sources, 'muted');
+      for (const url of s.permitted_source_urls) {
+        const row = document.createElement('div'); row.className = 'source';
+        const link = document.createElement('a'); link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = url;
+        row.appendChild(link); sources.appendChild(row);
+      }
+      for (const finding of s.evidence_findings) {
+        const row = document.createElement('div'); row.className = 'source';
+        appendText('strong', finding.title, row);
+        appendText('p', `Reference ${finding.evidence_ref} · ${finding.finding_code}`, row, 'muted');
+        sources.appendChild(row);
+      }
+      for (const [id, key] of [['identityCheck','business_identity'],['operationCheck','operating_status'],['websiteCheck','website_association'],['fitCheck','service_fit'],['decision','decision'],['judgmentSource','judgment_source']]) $(id).value = review[key] || '';
+      $('rationale').value = review.rationale || '';
+      const evidenceRefs = $('evidenceRefs'); evidenceRefs.replaceChildren();
+      const allRefs = [...s.permitted_source_urls, ...s.evidence_findings.map(x => x.evidence_ref)];
+      for (const ref of allRefs) {
+        const label = document.createElement('label'); label.className = 'check';
+        const input = document.createElement('input'); input.type = 'checkbox'; input.value = ref; input.checked = (review.evidence_refs || []).includes(ref);
+        label.append(input, document.createTextNode(ref)); evidenceRefs.appendChild(label);
+      }
+      const requests = $('lookupRequests'); requests.replaceChildren();
+      for (const field of lookupFields) {
+        const label = document.createElement('label'); label.className = 'check';
+        const input = document.createElement('input'); input.type = 'checkbox'; input.value = field; input.checked = (review.owner_lookup_requests || []).includes(field);
+        label.append(input, document.createTextNode(`Request lookup: ${field.replaceAll('_',' ')}`)); requests.appendChild(label);
+      }
+      $('saveStatus').textContent = '';
+    }
+    function collectReview() {
+      const previous = savedReviews.get(currentCase().case_ref) || currentCase().review;
+      return {
+        business_identity: $('identityCheck').value,
+        operating_status: $('operationCheck').value,
+        website_association: $('websiteCheck').value,
+        service_fit: $('fitCheck').value,
+        decision: $('decision').value,
+        rationale: $('rationale').value.trim(),
+        evidence_refs: [...$('evidenceRefs').querySelectorAll('input:checked')].map(x => x.value),
+        judgment_source: $('judgmentSource').value,
+        owner_lookup_requests: [...$('lookupRequests').querySelectorAll('input:checked')].map(x => x.value),
+        review_timestamp: new Date().toISOString(),
+        review_event_count: Number(previous.review_event_count || 0) + 1
+      };
+    }
+    $('saveCase').addEventListener('click', () => {
+      const review = collectReview(); savedReviews.set(currentCase().case_ref, review);
+      $('saveStatus').textContent = 'Saved in this page’s memory. Export a private draft before closing the tab.';
+    });
+    function saveCurrentInMemory() {
+      const review = collectReview();
+      const touched = review.business_identity || review.operating_status || review.website_association || review.service_fit ||
+        review.decision || review.rationale || review.judgment_source || review.evidence_refs.length || review.owner_lookup_requests.length;
+      if (touched) savedReviews.set(currentCase().case_ref, review);
+    }
+    $('previous').addEventListener('click', () => { if (active > 0) { saveCurrentInMemory(); active--; renderCase(); } });
+    $('next').addEventListener('click', () => { if (active + 1 < packet.cases.length) { saveCurrentInMemory(); active++; renderCase(); } });
+    $('export').addEventListener('click', async () => {
+      const current = currentCase();
+      if (current) saveCurrentInMemory();
+      const submission = {
+        schema_version: 1,
+        packet_id: packet.packet_id,
+        reviewer: profile,
+        owner_appointment: ownerAppointment,
+        cases: packet.cases.map(c => ({case_ref:c.case_ref, review:savedReviews.get(c.case_ref) || c.review}))
+      };
+      const blob = new Blob([JSON.stringify(submission, null, 2) + '\n'], {type:'application/json'});
+      try {
+        if (window.showSaveFilePicker) {
+          const handle = await window.showSaveFilePicker({suggestedName:'phase3i-private-review.json', types:[{description:'JSON review file',accept:{'application/json':['.json']}}]});
+          const writable = await handle.createWritable(); await writable.write(blob); await writable.close();
+          $('exportStatus').textContent = 'Exported. Keep the file in a restricted, non-synced local folder.';
+        } else {
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'phase3i-private-review.json'; a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          $('exportStatus').textContent = 'Downloaded. Move the file to a restricted, non-synced local folder and remove temporary copies.';
+        }
+      } catch (error) { $('exportStatus').textContent = error.name === 'AbortError' ? 'Export cancelled.' : 'Export failed; keep the page open and try again.'; }
+    });
+  </script>
+</body>
+</html>

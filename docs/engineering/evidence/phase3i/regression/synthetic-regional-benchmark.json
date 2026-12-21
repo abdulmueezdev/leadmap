@@ -1,9 +1,9 @@
 {
   "cache_cleared_per_run": false,
-  "cold_index_max_seconds": 0.12312,
-  "cold_index_median_seconds": 0.1119,
-  "cold_process_max_seconds": 0.79134,
-  "cold_process_median_seconds": 0.78634,
+  "cold_index_max_seconds": 0.1125,
+  "cold_index_median_seconds": 0.11071,
+  "cold_process_max_seconds": 0.80914,
+  "cold_process_median_seconds": 0.76189,
   "cold_process_runs": 5,
   "duplicate_identities_per_run": 0,
   "fixture_only": true,
@@ -14,8 +14,8 @@
   "returned_per_run": 20,
   "suppressed_per_run": 2,
   "synthetic_records_in_active_index": 25,
-  "warm_process_index_max_seconds": 0.11373,
-  "warm_process_index_median_seconds": 0.00725,
+  "warm_process_index_max_seconds": 0.11165,
+  "warm_process_index_median_seconds": 0.00682,
   "warm_process_runs": 5,
-  "warm_process_total_seconds": 0.83265
+  "warm_process_total_seconds": 0.79131
 }

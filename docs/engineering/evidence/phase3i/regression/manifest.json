@@ -37,6 +37,7 @@
     "schema-catalog.txt",
     "secret-audit-summary.txt",
     "synthetic-regional-benchmark.json",
+    "test-inventory.json",
     "test-summary.txt",
     "upgrade-inspection.txt",
     "verification-summary.txt",

@@ -2,7 +2,7 @@ npm_ci=PASS
 fresh_migrations=PASS
 upgrade_migrations=PASS
 duplicate_guard=PASS
-backend_unit_tests=147 PASS
+backend_unit_tests=152 PASS
 frontend_tests=18 PASS across 7 files
 frontend_lint=PASS
 frontend_build=PASS javascript_kb=679.28 gzip_kb=192.31

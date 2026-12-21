@@ -40,20 +40,35 @@ The freezer requires explicit source-rights and study-authorization references, 
 
 ### Phase 3I review packet and separate enrollment binding
 
-Phase 3I stores the pre-score enrollment and post-enrollment prediction manifest as two distinct, immutable owner-only files. The review packet is generated from successfully completed, robots-allowed website observations only. It contains no cohort assignment, automated prediction, model version, score, or prediction digest. Keep it inside the Time Machine-excluded pilot folder; do not attach it to an issue, commit it, or send it to a reviewer until an independent reviewer has been appointed and the current rights/suppression checks have been repeated.
+Phase 3I stores the pre-score enrollment and post-enrollment prediction manifest as two distinct, immutable owner-only files. The corrected packet uses random one-use aliases and an order independent of both manifests. It removes cohort/prediction, model, sampling, stratum, audit-status, DNS-status and page-count metadata. Its separate support file contains the alias map, local business names and only citations to successful robots-allowed pages. Underlying evidence availability varies, so perfect cohort blindness is not claimed.
 
-For a Phase 3I review, supply both files. The evaluator verifies the prediction manifest against the enrollment checksum and exact case set before it accepts any row:
+The owner prepares or refreshes the pinned packet locally:
 
 ```sh
-python3 scripts/evaluate_commercial_labels.py \
-  private_review/phase3i/reviews.csv \
-  --enrollment private_review/phase3i/enrollment-<run>.json \
-  --manifest private_review/phase3i/predictions-<run>.json
+python3 scripts/prepare_phase3i_review_packet.py \
+  --private-dir "/path/to/Time-Machine-excluded/private_review/phase3i"
 ```
 
-Every eligible case must appear exactly once and match the frozen case, cohort, service, prediction, freeze time, manifest ID/checksum, and prediction digest. Any changed enrollment or prediction requires a new study run; never edit either frozen file. Record labels only from an owner or genuinely independent reviewer with an evidence-based rationale and source/suppression recheck. Leave labels blank until then. The Phase 3I challenge draw is a separate stratified exploratory cohort; its current selection does not establish coverage of each named challenge dimension.
+This command refuses manifests that do not match the frozen Phase 3I enrollment and prediction checksums. Keep the packet and support file in the excluded, owner-only pilot folder. Never attach them to an issue, commit them, put them in cloud-synced storage, or share them before the owner has appointed a real willing independent reviewer and repeated the current rights/suppression checks.
 
-Each CSV review submission must include the manifest ID and SHA-256, case ID, cohort, service, eligibility, frozen automated classification/time and prediction digest copied from that manifest. The evaluator checks those fields, the manifest checksum, every enrolled case exactly once, and review timestamps after the manifest freeze:
+The reviewer completes [the appointment form](PHASE_3I_REVIEWER_APPOINTMENT.md). After the owner records the decision in the private appointment receipt, the reviewer opens [the local review page](review/phase3i-reviewer.html) with the appointment receipt, randomized packet and support file. The page shows one case at a time, accepts separate evidence checks for identity, operating status, website association and service fit, and records requests for owner-supervised local lookups. It does not make background network requests or contact businesses. Export only to a restricted local location covered by the existing deletion deadline.
+
+After a complete review is genuinely submitted, the owner uses the binder below. It checks the packet/support/submission binding, owner appointment and reviewer attestations, exact 50-case alias set, both immutable manifest checksums, case membership, freeze timestamps, and reviewer evidence fields before it invokes the cohort evaluator. It writes a private CSV and per-cohort metrics file; do not alter predictions or thresholds:
+
+```sh
+python3 scripts/bind_phase3i_reviews.py \
+  --packet "/path/to/private_review/phase3i/review-packet-<id>.json" \
+  --support "/path/to/private_review/phase3i/review-support-<id>.json" \
+  --appointment "/path/to/private_review/phase3i/owner-appointment.json" \
+  --submission "/path/to/restricted-local/phase3i-review.json" \
+  --enrollment "/path/to/private_review/phase3i/enrollment-<run>.json" \
+  --predictions "/path/to/private_review/phase3i/predictions-<run>.json" \
+  --output-dir "/path/to/private_review/phase3i"
+```
+
+Every case must appear once. The binder reveals cohort and prediction fields only after the full review is submitted, then sends the bound rows to the evaluator. A changed enrollment or prediction is rejected; never edit either frozen file. Keep representative and exploratory challenge metrics separate. The challenge draw does not establish coverage of each named challenge dimension.
+
+The reviewer never copies manifest IDs, cohorts, predictions, or digests into the blinded form. The owner-side binder adds these values from the validated frozen manifests, so the evaluator can enforce exact matching without showing them during review. Direct CSV evaluation remains available for existing non-Phase-3I reviews:
 
 ```sh
 python3 scripts/evaluate_commercial_labels.py \

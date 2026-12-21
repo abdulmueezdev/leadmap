@@ -46,6 +46,7 @@ from scripts.evaluate_commercial_labels import evaluate_rows
 from scripts.phase3i_enrollment import (
     load_immutable_enrollment, validate_predictions_against_enrollment, write_private_json,
 )
+from scripts.prepare_phase3i_review_packet import build_review_materials
 
 
 DNS_TIMEOUT_SECONDS = 4.0
@@ -168,46 +169,6 @@ def _safe_audit(case_id: str, result: dict | None, *, error_code: str | None,
             "temporary_storage_bytes": metrics.get("temporary_storage_bytes", 0),
         },
         "completed_at": completed_at,
-    }
-
-
-def _blind_case(case: dict, safe_audit: dict) -> dict:
-    successful_permitted_urls = {
-        row["final_url"] for row in safe_audit.get("pages", [])
-        if row.get("robots_allowed") is True and row.get("outcome") == "success" and row.get("final_url")
-    }
-    sources = sorted(({
-        row["source_url"] for row in safe_audit.get("findings", []) if row.get("source_url")
-    } | {
-        row["page_url"] for row in safe_audit.get("pages", []) if row.get("page_url")
-    }) & successful_permitted_urls)
-    reviewable_findings = [
-        row for row in safe_audit.get("findings", [])
-        if not row.get("source_url") or row.get("source_url") in successful_permitted_urls
-    ]
-    return {
-        "case_id": case["case_id"],
-        "service_under_review": case["service"],
-        "category": case["category"],
-        "location_id": case["location_id"],
-        "source_release": case["source_release"],
-        "applicable_licenses": case["applicable_licenses"],
-        "source_reference": case["source_record_ref"],
-        "audit_scope": {
-            "status": safe_audit.get("status"),
-            "error_code": safe_audit.get("error_code"),
-            "pages_inspected": safe_audit.get("metrics", {}).get("pages_inspected", 0),
-            "findings": reviewable_findings,
-        },
-        "permitted_source_urls": sorted(successful_permitted_urls),
-        "source_citations": sources,
-        "review": {"classification": "", "rationale": "", "evidence_refs": [], "judgment_source": ""},
-        "review_instructions": [
-            "Independently judge whether inspected, permitted evidence supports a material, plausible opportunity for the stated service.",
-            "A positive judgment is not evidence of budget, buying intent, or consent to marketing.",
-            "A missing provider URL, DNS failure, inaccessible page, robots restriction, search miss, or incomplete audit is unknown; it does not prove website absence or a negative opportunity.",
-            "Use ambiguous when evidence cannot support a determinate judgment. Do not infer facts outside the cited scope.",
-        ],
     }
 
 
@@ -587,7 +548,8 @@ async def _run(args: argparse.Namespace) -> dict:
     ).hexdigest()[:12]
     manifest_path = args.output_dir / f"predictions-{run_id}.json"
     audit_path = args.output_dir / f"website-evidence-{run_id}.json"
-    blind_path = args.output_dir / f"blind-review-packet-{run_id}.json"
+    review_packet_path = args.output_dir / f"review-packet-{run_id}.json"
+    review_support_path = args.output_dir / f"review-support-{run_id}.json"
     manifest_document = {
         "manifest_id": f"phase3i-predictions-{run_id}",
         "manifest_frozen_at": _iso_now(), "cases": prediction_cases,
@@ -598,23 +560,11 @@ async def _run(args: argparse.Namespace) -> dict:
     validate_predictions_against_enrollment(enrollment, manifest)
     manifest = load_immutable_manifest(manifest_path)
 
-    blind_packet = {
-        "schema_version": 1,
-        "packet_title": "Phase 3I blinded independent opportunity review",
-        "packet_created_at": _iso_now(),
-        "selection_cohort": "withheld_to_reduce_review_bias",
-        "automated_predictions_included": False,
-        "model_version_included": False,
-        "prediction_digests_included": False,
-        "case_count": MAX_CASES,
-        "cases": [_blind_case(case, safe_audits[case["case_id"]]) for case in enrollment["cases"]],
-    }
-    for case in blind_packet["cases"]:
-        if any(key in case for key in (
-            "cohort", "automated_classification", "prediction_frozen_at", "model_version",
-            "prediction_digest", "input_sha256", "evidence_sha256", "priority", "confidence",
-        )):
-            raise ValueError("blind_packet_contains_prediction_or_cohort_data")
+    blind_packet, review_support = build_review_materials(
+        enrollment, manifest, case_map, {"cases": safe_audits},
+        expected_enrollment_sha256=None,
+        expected_prediction_sha256=None,
+    )
     write_private_json({
         "schema_version": 1,
         "enrollment_sha256": enrollment["enrollment_sha256"],
@@ -624,7 +574,8 @@ async def _run(args: argparse.Namespace) -> dict:
         "cases": safe_audits,
         "qualification_inputs_sha256": {key: value["input_sha256"] for key, value in input_data_by_case.items()},
     }, audit_path)
-    write_private_json(blind_packet, blind_path)
+    write_private_json(blind_packet, review_packet_path)
+    write_private_json(review_support, review_support_path)
 
     # This is an all-unlabeled submission state, not fabricated reference labels.
     review_rows = []

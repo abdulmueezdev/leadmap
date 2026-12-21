@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "sample_cases": 50,
+  "business_names_available_in_owner_only_context": 50,
+  "provider_website_candidate_fields": 14,
+  "provider_website_candidate_fields_unknown": 36,
+  "candidate_urls_passing_public_dns_gate": 8,
+  "candidate_urls_failing_dns_resolution": 6,
+  "website_audits_completed": 3,
+  "website_audits_failed": 5,
+  "successful_robots_allowed_pages": 14,
+  "robots_denied_pages": 1,
+  "identity_evidence_items": 3,
+  "identity_evidence_status": "candidate_uncertain",
+  "operating_status": {
+    "confirmed_open_or_operating": 0,
+    "unknown": 50
+  },
+  "field_sufficiency": {
+    "business_identity": "partial: local business names are available, but no independent identity confirmation is established; the three existing identity observations are uncertain",
+    "operating_status": "insufficient: all 50 retained operating-status values remain unknown",
+    "website_association": "insufficient: candidate URLs and successful requests do not establish official business association; existing identity observations remain uncertain",
+    "service_fit": "insufficient: static technical observations do not establish actual business need, service fit, budget, or buying intent"
+  },
+  "additional_lookup": {
+    "performed": false,
+    "reason": "A reviewer has not been appointed. The local workflow can request an owner-supervised lookup after authorization.",
+    "business_contact_attempts": 0,
+    "external_search_or_upload_of_business_records": false
+  },
+  "reviewer_appointed": false,
+  "review_packet_shared": false,
+  "interpretation": "Reviewers must be allowed to record unknown or ambiguous. Missing fields, failed DNS, inaccessible pages, and absent evidence are not negative labels."
+}
