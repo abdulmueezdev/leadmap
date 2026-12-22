@@ -26,6 +26,9 @@ from app.models.all_models import (
     AuditLog,
     ExportJob,
     Place,
+    ProjectPlan,
+    Proposal,
+    ProposalRevision,
     Prospect,
     ProspectActivity,
     QualificationProfile,
@@ -108,7 +111,7 @@ async def writer_preflight(engine, *, require_storage: bool = True) -> dict[str,
                   AND ((tablename IN ('regional_index_revisions','regional_index_controls','regional_index_entries')
                         AND policyname = 'regional_index_ingestor_write')
                     OR (tablename IN ('search_sessions','places','export_jobs','audit_logs','qualification_profiles',
-                                     'prospects','prospect_activity')
+                                     'prospects','prospect_activity','project_plans','proposals','proposal_revisions')
                         AND policyname IN ('regional_pilot_cleanup_read','regional_pilot_cleanup_delete')))
             """))).scalar_one()
             forced_rls_tables = (await connection.execute(text("""
@@ -117,7 +120,7 @@ async def writer_preflight(engine, *, require_storage: bool = True) -> dict[str,
                 WHERE n.nspname = current_schema()
                   AND c.relname IN ('regional_index_revisions','regional_index_controls','regional_index_entries',
                                     'search_sessions','places','export_jobs','audit_logs','qualification_profiles',
-                                    'prospects','prospect_activity')
+                                    'prospects','prospect_activity','project_plans','proposals','proposal_revisions')
                   AND c.relrowsecurity AND c.relforcerowsecurity
             """))).scalar_one()
             prospect_rls_tables = (await connection.execute(text("""
@@ -125,6 +128,19 @@ async def writer_preflight(engine, *, require_storage: bool = True) -> dict[str,
                 FROM information_schema.tables
                 WHERE table_schema = current_schema()
                   AND table_name IN ('prospects','prospect_activity')
+            """))).scalar_one()
+            commercial_rls_tables = (await connection.execute(text("""
+                SELECT count(*)
+                FROM information_schema.tables
+                WHERE table_schema = current_schema()
+                  AND table_name IN ('project_plans','proposals','proposal_revisions')
+            """))).scalar_one()
+            commercial_owner_policies = (await connection.execute(text("""
+                SELECT count(*)
+                FROM pg_policies
+                WHERE schemaname = current_schema()
+                  AND ((tablename IN ('project_plans','proposals') AND policyname = 'tenant_isolation')
+                    OR (tablename = 'proposal_revisions' AND policyname IN ('tenant_read','tenant_append')))
             """))).scalar_one()
     except Exception as exc:
         raise RegionalIndexError("regional_index_writer_preflight_failed", {
@@ -144,11 +160,15 @@ async def writer_preflight(engine, *, require_storage: bool = True) -> dict[str,
     # The pre-migration schema remains a valid pilot baseline. Once either
     # prospect table exists, both tables and all four retention policies must
     # be present; partial migration states always fail closed.
-    if prospect_rls_tables not in {0, 2}:
+    if prospect_rls_tables not in {0, 2} or commercial_rls_tables not in {0, 3}:
         raise RegionalIndexError("regional_index_writer_rls_unverified")
-    expected_policies = 17 if prospect_rls_tables == 2 else 13
-    expected_rls_tables = 10 if prospect_rls_tables == 2 else 8
-    if policies != expected_policies or forced_rls_tables != expected_rls_tables:
+    if commercial_rls_tables and prospect_rls_tables != 2:
+        raise RegionalIndexError("regional_index_writer_rls_unverified")
+    expected_policies = (23 if commercial_rls_tables else 17) if prospect_rls_tables == 2 else 13
+    expected_rls_tables = 13 if commercial_rls_tables else 10 if prospect_rls_tables == 2 else 8
+    expected_commercial_owner_policies = 4 if commercial_rls_tables else 0
+    if (policies != expected_policies or forced_rls_tables != expected_rls_tables
+            or commercial_owner_policies != expected_commercial_owner_policies):
         raise RegionalIndexError("regional_index_writer_rls_unverified")
     return {
         "database_connectivity": "verified",
@@ -788,10 +808,17 @@ async def shutdown_pilot(sessions: async_sessionmaker[AsyncSession], now: dateti
             (ExportJob, "export_jobs"),
             (AuditLog, "audit_logs"),
             (QualificationProfile, "qualification_profiles"),
+            (ProposalRevision, "proposal_revisions"),
+            (Proposal, "proposals"),
+            (ProjectPlan, "project_plans"),
             (ProspectActivity, "prospect_activity"),
             (Prospect, "prospects"),
             (Place, "places"),
         ):
+            if not await db.scalar(text("SELECT to_regclass(:table_name) IS NOT NULL"),
+                                   {"table_name": f"public.{table}"}):
+                deleted[table] = 0
+                continue
             result = await db.execute(delete(model).where(model.regional_pilot_id == pilot_id))
             deleted[table] = int(result.rowcount or 0)
         control.current_revision_id = None
@@ -807,9 +834,15 @@ async def shutdown_pilot(sessions: async_sessionmaker[AsyncSession], now: dateti
         for model, table in (
             (SearchSession, "search_sessions"), (ExportJob, "export_jobs"),
             (AuditLog, "audit_logs"), (QualificationProfile, "qualification_profiles"),
+            (ProposalRevision, "proposal_revisions"), (Proposal, "proposals"),
+            (ProjectPlan, "project_plans"),
             (ProspectActivity, "prospect_activity"), (Prospect, "prospects"),
             (Place, "places"),
         ):
+            if not await db.scalar(text("SELECT to_regclass(:table_name) IS NOT NULL"),
+                                   {"table_name": f"public.{table}"}):
+                remaining[table] = 0
+                continue
             remaining[table] = int(await db.scalar(select(func.count()).select_from(model).where(
                 model.regional_pilot_id == pilot_id,
             )) or 0)

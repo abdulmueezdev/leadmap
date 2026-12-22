@@ -32,9 +32,20 @@ SCREENSHOTS = (
     "05h-audit-history.png", "05i-human-assessment.png", "05j-uncertain-association.png",
     "05k-qualified-lead.png", "05l-qualification-queue.png", "05m-user-attested-preserved.png",
 )
+PHASE4E_SCREENSHOTS = (
+    "10-commercial-research-plan-and-proposal.png",
+    "11-commercial-proposal-after-frontend-restart.png",
+    "12-commercial-workspace-mobile.png",
+)
+PHASE_CHOICES = (
+    "phase1c", "phase2", "phase2b", "phase2c", "phase3", "phase3e", "phase3f",
+    "phase3g", "phase3h", "phase3i", "phase4a", "phase4b", "phase4c", "phase4d", "phase4e",
+)
 SAFE_PATH = re.compile(
     r"^/(?:auth/v1/(?:token|user|logout)|v1/(?:dashboard/stats|leads(?:/:id)?|"
     r"leads/:id/(?:website|website-audits)|website-audits/:id(?:/cancel|/recommendations/:id/assessment)?|"
+    r"prospects(?:/:id(?:/(?:commercial-research|project-plans|proposals))?)?|"
+    r"(?:project-plans|proposals)/:id(?:/(?:revisions|duplicate))?|commercial/pricing-preview|"
     r"qualification/(?:profiles(?:/:id(?:/(?:leads/:id|queue|batches))?)?|results/:id/services/[a-z_]+/reviews|batches/:id(?:/cancel)?)|"
     r"scans(?:/:id(?:/(?:leads|cancel))?)?|settings|discovery/options|"
     r"imports(?:/preview|/template\.csv|/:id(?:/(?:confirm|cancel))?)?))$"
@@ -707,7 +718,7 @@ def test_summary(source: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, type=Path, help="private runner evidence directory")
-    parser.add_argument("--phase", choices=("phase1c", "phase2", "phase2b", "phase2c", "phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4a", "phase4b", "phase4c", "phase4d"), default="phase1c", help="sanitized output phase")
+    parser.add_argument("--phase", choices=PHASE_CHOICES, default="phase1c", help="sanitized output phase")
     parser.add_argument("--output", type=Path, default=None, help="sanitized bundle directory")
     args = parser.parse_args()
     source = args.source.resolve()
@@ -771,7 +782,8 @@ def main() -> int:
     screenshots_output = output / "browser-screenshots"
     screenshots_output.mkdir(exist_ok=True)
     copied = []
-    for name in SCREENSHOTS:
+    screenshot_names = SCREENSHOTS + PHASE4E_SCREENSHOTS if args.phase == "phase4e" else SCREENSHOTS
+    for name in screenshot_names:
         file = screenshots_source / name
         if file.is_file():
             shutil.copyfile(file, screenshots_output / name)
@@ -844,17 +856,17 @@ def main() -> int:
         ),
     })
     print(f"Sanitized evidence written: {output}")
-    if args.phase in {"phase2c", "phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d"}:
+    if args.phase in {"phase2c", "phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e"}:
         prior = read_json(DEFAULT_OUTPUT / "phase2b/integration-results.json")
         expected = {row["scenario"] for row in prior["scenarios"]}
         if len(expected) != 13:
             raise ValueError("Historical regression inventory changed")
         expected.add("Phase 2C persisted recommendations manual assessment and policy isolation")
-        if args.phase == "phase4d":
+        if args.phase in {"phase4d", "phase4e"}:
             expected.add("Phase 4D canonical prospect save manual pipeline notes filters dashboard and concurrency")
-        if args.phase in {"phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d"}:
+        if args.phase in {"phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e"}:
             expected.add("Phase 3G synthetic regional search suppression integrity cancellation restart and retention cleanup")
-        if args.phase in {"phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d"}:
+        if args.phase in {"phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e"}:
             expected.update({"Phase 3 simultaneous audit intake serial claims and stale queue recovery",
                              "Phase 3 qualification history profile isolation and durable batches",
                              "Phase 3B service-specific discovery and tenant-scoped website research"})
@@ -883,14 +895,14 @@ def main() -> int:
             "provider_pilot":bool(pilot), "commercial_review":False,
         }
         write_json(output/"test-inventory.json", inventory)
-        required_screens = len(SCREENSHOTS) if args.phase in {"phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d"} else len(SCREENSHOTS)-2
+        required_screens = len(screenshot_names) if args.phase in {"phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e"} else len(screenshot_names)-2
         if (len(expected) != len(executed) or set(executed) != expected or len(copied) != required_screens
                 or "UNVERIFIED" in test_summary(source) or not backend_count or len(tests) != int(backend_count[1])
                 or len(tests) < 65 or inventory["backend_skipped"] or not frontend_count
                 or int(frontend_count[1]) < 18 or frontend_count[1] != frontend_count[2]
                 or inventory["frontend_skipped_or_todo"] or not network.get("responses")
                 or not schema or not upgrade or not catalog or not schema_catalog or worker_failures or storage_gate
-                or (args.phase in {"phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d"} and not synthetic_regional_benchmark)
+                or (args.phase in {"phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e"} and not synthetic_regional_benchmark)
                 or (output.name == "extended") != bool(pilot)):
             print("Mandatory verification inventory incomplete. See test-inventory.json and test-summary.txt")
             return 1

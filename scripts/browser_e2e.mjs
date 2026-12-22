@@ -257,6 +257,110 @@ try {
   await screenshot(page, '06b-detail-after-frontend-restart');
   console.log('PASS | browser scan filter lead detail and refresh persistence');
 
+  stage = 'phase4e_save_prospect';
+  await page.evaluate(() => {
+    const section = document.querySelector('section[aria-label="Prospect management"]');
+    [...(section?.querySelectorAll('button') || [])].find((item) => item.textContent.includes('SAVE AS PROSPECT'))?.click();
+  });
+  await waitForStatusText(page, 'Business saved to your prospect pipeline', 12000);
+  stage = 'phase4e_open_commercial_workspace';
+  await page.evaluate(() => [...document.querySelectorAll('button')]
+    .find((item) => item.textContent.includes('COMMERCIAL RESEARCH & PROPOSALS'))?.click());
+  await waitForText(page, 'Commercial research and proposals', 12000);
+  await waitForText(page, 'Insufficient evidence', 12000);
+  stage = 'phase4e_select_research_service';
+  await page.evaluate(() => {
+    const fieldset = [...document.querySelectorAll('fieldset')]
+      .find((item) => item.textContent.includes('Services you are choosing to research'));
+    const label = [...(fieldset?.querySelectorAll('label') || [])]
+      .find((item) => item.textContent.includes('New website development'));
+    const checkbox = label?.querySelector('input[type="checkbox"]');
+    if (checkbox && !checkbox.checked) checkbox.click();
+  });
+  await page.evaluate(() => [...document.querySelectorAll('button')]
+    .find((item) => item.textContent.trim() === 'SAVE RESEARCH CHOICES')?.click());
+  await waitForStatusText(page, 'Your research choices and project considerations were saved', 12000);
+  stage = 'phase4e_create_project_plan';
+  await page.evaluate(() => [...document.querySelectorAll('button')]
+    .find((item) => item.textContent.includes('Project plans'))?.click());
+  await page.waitForFunction(() => [...document.querySelectorAll('button')]
+    .some((item) => item.textContent.includes('CREATE FROM SELECTED SERVICES') && !item.disabled), { timeout: 10000 });
+  await page.evaluate(() => [...document.querySelectorAll('button')]
+    .find((item) => item.textContent.includes('CREATE FROM SELECTED SERVICES'))?.click());
+  await page.waitForSelector('input[aria-label="Project title"]', { visible: true, timeout: 12000 });
+  await page.locator('input[aria-label="Project title"]').fill('Browser synthetic project plan');
+  await page.evaluate(() => [...document.querySelectorAll('button')]
+    .find((item) => item.textContent.trim() === 'SAVE PROJECT PLAN')?.click());
+  await waitForStatusText(page, 'Project plan saved', 12000);
+
+  stage = 'phase4e_create_proposal';
+  const planValue = await page.$eval('select[aria-label="Saved project plan"]', (element) => element.value);
+  check(Boolean(planValue), 'commercial_saved_plan_not_available');
+  await page.evaluate(() => [...document.querySelectorAll('button')]
+    .find((item) => item.textContent.trim() === 'Proposals')?.click());
+  await page.locator('input[aria-label="Proposal title"]').fill('Browser synthetic proposal draft');
+  await page.select('select[aria-label="Proposal project plan"]', planValue);
+  check(await page.$eval('select[aria-label="Proposal project plan"]', (element) => element.value) === planValue,
+    'commercial_proposal_plan_selection_failed');
+  await page.locator('textarea[aria-label="Client overview · user supplied, unverified text"]')
+    .fill('Synthetic owner supplied overview; not independently verified.');
+  await page.evaluate(() => [...document.querySelectorAll('button')]
+    .find((item) => item.textContent.trim() === 'ADD PRICING LINE')?.click());
+  await page.locator('input[aria-label="Pricing line label 1"]').fill('Synthetic fixed estimate');
+  await page.locator('input[aria-label="Pricing line amount 1"]').fill('1500');
+  await page.locator('input[aria-label="Pricing line quantity 1"]').fill('2');
+  await waitForText(page, 'One-time total:', 10000);
+  const proposalCreateResponse = page.waitForResponse((response) => response.request().method() === 'POST'
+    && /^\/v1\/prospects\/[^/]+\/proposals$/.test(new URL(response.url()).pathname), { timeout: 12000 });
+  await page.evaluate(() => [...document.querySelectorAll('button')]
+    .find((item) => item.textContent.trim() === 'SAVE PROPOSAL DRAFT')?.click());
+  const proposalResponse = await proposalCreateResponse;
+  check(proposalResponse.status() === 201, `commercial_proposal_create_status_${proposalResponse.status()}`);
+  const proposalIdFromUi = (await proposalResponse.json()).data.id;
+  await waitForStatusText(page, 'Proposal draft saved locally', 12000);
+  await page.evaluate(() => [...document.querySelectorAll('button')]
+    .find((item) => item.textContent.trim() === 'PREVIEW DRAFT')?.click());
+  await waitForText(page, 'Working draft · not sent or published', 8000);
+  await waitForText(page, 'Synthetic owner supplied overview; not independently verified.', 8000);
+  await screenshot(page, '10-commercial-research-plan-and-proposal');
+
+  stage = 'phase4e_restart_persistence';
+  await stopPreview();
+  await startPreview();
+  await page.reload({ waitUntil: 'networkidle2' });
+  await waitForText(page, 'Fixture Dental Office', 15000);
+  await page.evaluate(() => [...document.querySelectorAll('button')]
+    .find((item) => item.textContent.includes('COMMERCIAL RESEARCH & PROPOSALS'))?.click());
+  await waitForText(page, 'Commercial research and proposals', 10000);
+  await page.evaluate(() => [...document.querySelectorAll('button')]
+    .find((item) => item.textContent.trim() === 'Proposals')?.click());
+  await page.waitForFunction((id) => {
+    const select = document.querySelector('select[aria-label="Saved proposal draft"]');
+    return Boolean(select?.querySelector(`option[value="${id}"]`));
+  }, { timeout: 12000 }, proposalIdFromUi);
+  await page.select('select[aria-label="Saved proposal draft"]', proposalIdFromUi);
+  await page.waitForFunction(() => document.querySelector('input[aria-label="Proposal title"]')?.value
+    === 'Browser synthetic proposal draft', { timeout: 12000 });
+  await page.evaluate(() => [...document.querySelectorAll('button')]
+    .find((item) => item.textContent.trim() === 'PREVIEW DRAFT')?.focus());
+  check(await page.evaluate(() => document.activeElement?.textContent.trim()) === 'PREVIEW DRAFT',
+    'commercial_preview_keyboard_focus_failed');
+  await page.keyboard.press('Enter');
+  check(await page.evaluate(() => [...document.querySelectorAll('button')]
+    .find((item) => item.textContent.trim() === 'PREVIEW DRAFT')?.getAttribute('aria-expanded')) === 'true',
+    'commercial_preview_keyboard_activation_failed');
+  await waitForText(page, 'Browser synthetic proposal draft', 10000);
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+  const mobileWorkspace = await page.$eval('section[aria-label="Commercial workspace"]', (element) => ({
+    clientWidth: element.clientWidth, scrollWidth: element.scrollWidth,
+  }));
+  check(mobileWorkspace.scrollWidth <= mobileWorkspace.clientWidth + 1,
+    'commercial_mobile_horizontal_overflow');
+  await screenshot(page, '12-commercial-workspace-mobile');
+  await page.setViewport({ width: 1440, height: 1000, deviceScaleFactor: 1 });
+  await screenshot(page, '11-commercial-proposal-after-frontend-restart');
+  console.log('PASS | browser commercial research project plan quotation proposal preview restart keyboard and mobile layout');
+
   stage = 'website_candidate_association';
   await page.locator('input[aria-label="Website URL"]').fill('');
   await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
@@ -502,6 +606,10 @@ try {
   check(network.some((item) => item.method === 'POST' && item.path.startsWith('/v1/imports/') && item.path.endsWith('/confirm') && item.status < 400), 'browser_import_confirm_request_missing');
   check(network.some((item) => item.path === '/v1/leads' && item.status === 200), 'browser_leads_request_missing');
   check(network.some((item) => item.path === '/v1/leads' && item.query_keys.includes('scan_id')), 'browser_scan_filter_request_missing');
+  check(network.some((item) => item.path.endsWith('/commercial-research') && item.status === 200), 'browser_commercial_research_request_missing');
+  check(network.some((item) => item.method === 'POST' && item.path.endsWith('/project-plans') && item.status === 201), 'browser_project_plan_request_missing');
+  check(network.some((item) => item.method === 'POST' && item.path.endsWith('/commercial/pricing-preview') && item.status === 200), 'browser_pricing_preview_missing');
+  check(network.some((item) => item.method === 'POST' && item.path.endsWith('/proposals') && item.status === 201), 'browser_proposal_create_request_missing');
   check(network.some((item) => item.method === 'PATCH' && item.path.startsWith('/v1/leads/') && item.path.endsWith('/website') && item.status === 200), 'browser_website_candidate_request_missing');
   check(network.some((item) => item.method === 'POST' && item.path.startsWith('/v1/leads/') && item.path.endsWith('/website-audits') && item.status === 202), 'browser_website_audit_request_missing');
   check(network.some((item) => item.path.startsWith('/v1/website-audits/') && item.status === 200), 'browser_website_audit_poll_missing');
@@ -514,6 +622,7 @@ try {
     '03-fixture-scan-complete.png', '04-scan-filtered-leads.png', '05-lead-detail.png',
     '05b-website-audit-complete.png', '05c-robots-restriction.png', '05d-transient-error-retry.png',
     '06-detail-after-refresh.png', '06b-detail-after-frontend-restart.png',
+    '10-commercial-research-plan-and-proposal.png', '11-commercial-proposal-after-frontend-restart.png',
     '08-csv-import-preview.png', '09-csv-import-complete.png', '07-account-switch-to-user-b.png',
   ]) {
     console.log(`SCREENSHOT | ${path.join(screenshotDir, name)}`);

@@ -5,7 +5,7 @@
 | Area | Status | Evidence |
 |---|---|---|
 | Prospect management and pipeline | **Complete** | Tenant-scoped API, canonical business identity, UI, dashboard, additive migration, regression coverage |
-| Full local verifier | **Passed** | 177 backend tests, 33 frontend tests, 19 integration scenarios, migration upgrade checks, browser flow, lint and build |
+| Full local verifier | **Passed** | 179 backend tests, 33 frontend tests, 19 integration scenarios, migration upgrade checks, browser flow, lint and build |
 | Real Lahore discovery | **Passed** | Existing authorized 1,995-record index; 5 fresh-process and 5 warm-process UI runs; all returned and displayed 20 attributed businesses |
 | Pilot readiness | **Passed** | Refreshed storage attestation and complete no-query authorization preflight; index count/release/schema verified |
 | Commercial validation | **Deferred** | Phase 3I still has no appointed independent human reviewer or genuine reference labels |

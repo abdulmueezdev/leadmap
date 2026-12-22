@@ -765,6 +765,8 @@ class Prospect(Base):
     stage = Column(String(32), nullable=False, default="saved_for_research", server_default="saved_for_research")
     priority = Column(String(16), nullable=False, default="normal", server_default="normal")
     service_interests = Column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
+    dismissed_suggestions = Column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
+    project_considerations = Column(Text, nullable=False, default="", server_default="")
     next_action = Column(String(500), nullable=True)
     follow_up_at = Column(DateTime(timezone=True), nullable=True)
     archived_from_stage = Column(String(32), nullable=True)
@@ -783,7 +785,8 @@ class ProspectActivity(Base):
                              ondelete="CASCADE", name="fk_prospect_activity_tenant_prospect"),
         CheckConstraint("event_type IN ('created', 'stage_changed', 'priority_changed', "
                         "'service_interests_changed', 'next_action_changed', 'follow_up_changed', "
-                        "'note_added', 'archived', 'restored')", name="ck_prospect_activity_type"),
+                        "'note_added', 'archived', 'restored', 'commercial_preferences_changed')",
+                        name="ck_prospect_activity_type"),
         CheckConstraint("actor_kind = 'user'", name="ck_prospect_activity_user_entered"),
         Index("ix_prospect_activity_tenant_recent", "user_id", "created_at"),
         Index("ix_prospect_activity_prospect_recent", "prospect_id", "created_at"),
@@ -799,4 +802,111 @@ class ProspectActivity(Base):
     event_type = Column(String(32), nullable=False)
     payload = Column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
     actor_kind = Column(String(16), nullable=False, default="user", server_default="user")
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+class ProjectPlan(Base):
+    """User-authored scope proposal linked to a canonical, tenant-owned prospect."""
+    __tablename__ = "project_plans"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["prospect_id", "user_id", "place_id"],
+            ["prospects.id", "prospects.user_id", "prospects.place_id"],
+            ondelete="CASCADE", name="fk_project_plans_tenant_prospect",
+        ),
+        UniqueConstraint("id", "user_id", "prospect_id", "place_id",
+                         name="uq_project_plans_tenant_parent"),
+        CheckConstraint("version >= 1", name="ck_project_plans_version"),
+        CheckConstraint("jsonb_typeof(content) = 'object'", name="ck_project_plans_content_object"),
+        Index("ix_project_plans_tenant_updated", "user_id", "prospect_id", "updated_at"),
+        Index("ix_project_plans_regional_pilot", "regional_pilot_id",
+              postgresql_where=text("regional_pilot_id IS NOT NULL")),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    prospect_id = Column(UUID(as_uuid=True), nullable=False)
+    place_id = Column(UUID(as_uuid=True), nullable=False)
+    regional_pilot_id = Column(UUID(as_uuid=True), nullable=True)
+    title = Column(String(160), nullable=False)
+    content = Column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    version = Column(Integer, nullable=False, default=1, server_default="1")
+    archived_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), nullable=False,
+                         default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class Proposal(Base):
+    """Editable, unsent proposal draft with a sealed evidence-reference snapshot."""
+    __tablename__ = "proposals"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["prospect_id", "user_id", "place_id"],
+            ["prospects.id", "prospects.user_id", "prospects.place_id"],
+            ondelete="CASCADE", name="fk_proposals_tenant_prospect",
+        ),
+        ForeignKeyConstraint(
+            ["project_plan_id", "user_id", "prospect_id", "place_id"],
+            ["project_plans.id", "project_plans.user_id", "project_plans.prospect_id",
+             "project_plans.place_id"],
+            ondelete="RESTRICT", name="fk_proposals_same_tenant_plan",
+        ),
+        UniqueConstraint("id", "user_id", "prospect_id", "place_id",
+                         name="uq_proposals_tenant_parent"),
+        CheckConstraint("status IN ('draft', 'prepared')", name="ck_proposals_status"),
+        CheckConstraint("version >= 1", name="ck_proposals_version"),
+        CheckConstraint("jsonb_typeof(content) = 'object'", name="ck_proposals_content_object"),
+        CheckConstraint("jsonb_typeof(pricing) = 'object'", name="ck_proposals_pricing_object"),
+        CheckConstraint("jsonb_typeof(evidence_refs) = 'object'", name="ck_proposals_evidence_refs_object"),
+        Index("ix_proposals_tenant_updated", "user_id", "prospect_id", "updated_at"),
+        Index("ix_proposals_regional_pilot", "regional_pilot_id",
+              postgresql_where=text("regional_pilot_id IS NOT NULL")),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    prospect_id = Column(UUID(as_uuid=True), nullable=False)
+    place_id = Column(UUID(as_uuid=True), nullable=False)
+    project_plan_id = Column(UUID(as_uuid=True), nullable=True)
+    regional_pilot_id = Column(UUID(as_uuid=True), nullable=True)
+    title = Column(String(180), nullable=False)
+    status = Column(String(16), nullable=False, default="draft", server_default="draft")
+    content = Column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    pricing = Column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    evidence_digest = Column(String(64), nullable=False)
+    evidence_refs = Column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    version = Column(Integer, nullable=False, default=1, server_default="1")
+    archived_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), nullable=False,
+                         default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class ProposalRevision(Base):
+    """Append-only proposal version; evidence is referenced, not copied as a business record."""
+    __tablename__ = "proposal_revisions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["proposal_id", "user_id", "prospect_id", "place_id"],
+            ["proposals.id", "proposals.user_id", "proposals.prospect_id",
+             "proposals.place_id"],
+            ondelete="CASCADE", name="fk_proposal_revisions_tenant_proposal",
+        ),
+        UniqueConstraint("proposal_id", "version", name="uq_proposal_revisions_version"),
+        CheckConstraint("version >= 1", name="ck_proposal_revisions_version"),
+        CheckConstraint("jsonb_typeof(snapshot) = 'object'", name="ck_proposal_revisions_snapshot_object"),
+        Index("ix_proposal_revisions_tenant_parent", "user_id", "proposal_id", "version"),
+        Index("ix_proposal_revisions_regional_pilot", "regional_pilot_id",
+              postgresql_where=text("regional_pilot_id IS NOT NULL")),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    proposal_id = Column(UUID(as_uuid=True), nullable=False)
+    prospect_id = Column(UUID(as_uuid=True), nullable=False)
+    place_id = Column(UUID(as_uuid=True), nullable=False)
+    regional_pilot_id = Column(UUID(as_uuid=True), nullable=True)
+    version = Column(Integer, nullable=False)
+    snapshot = Column(JSONB, nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))

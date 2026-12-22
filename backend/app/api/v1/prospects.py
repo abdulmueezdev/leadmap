@@ -51,6 +51,8 @@ class ProspectPatch(BaseModel):
     version: int = Field(ge=1)
     priority: Literal["low", "normal", "high"] | None = None
     service_interests: list[str] | None = Field(default=None, max_length=9)
+    dismissed_suggestions: list[str] | None = Field(default=None, max_length=9)
+    project_considerations: str | None = Field(default=None, max_length=2000)
     next_action: str | None = Field(default=None, max_length=500)
     follow_up_at: datetime | None = None
 
@@ -59,6 +61,20 @@ class ProspectPatch(BaseModel):
     def services_are_known_and_unique(cls, value):
         if value is not None and (len(value) != len(set(value)) or any(item not in SERVICES for item in value)):
             raise ValueError("Service interests must be unique services from the LeadMap catalog")
+        return value
+
+    @field_validator("dismissed_suggestions")
+    @classmethod
+    def dismissed_services_are_known_and_unique(cls, value):
+        if value is not None and (len(value) != len(set(value)) or any(item not in SERVICES for item in value)):
+            raise ValueError("Dismissed suggestions must be unique services from the LeadMap catalog")
+        return value
+
+    @field_validator("project_considerations")
+    @classmethod
+    def clean_project_considerations(cls, value):
+        if value is not None:
+            value = value.strip()
         return value
 
     @field_validator("next_action")
@@ -121,6 +137,8 @@ def _prospect_payload(prospect: Prospect, place: Place) -> dict[str, Any]:
         "attribution": place.attribution, "collected_at": place.collected_at.isoformat() if place.collected_at else None,
         "stage": prospect.stage, "stage_label": STAGE_LABELS[prospect.stage],
         "priority": prospect.priority, "service_interests": prospect.service_interests or [],
+        "dismissed_suggestions": prospect.dismissed_suggestions or [],
+        "project_considerations": prospect.project_considerations or "",
         "next_action": prospect.next_action,
         "follow_up_at": prospect.follow_up_at.astimezone(timezone.utc).isoformat() if prospect.follow_up_at else None,
         "archived_from_stage": prospect.archived_from_stage, "version": prospect.version,
@@ -366,12 +384,14 @@ async def update_prospect(
     supplied = request.model_fields_set
     for field, event_type in (("priority", "priority_changed"),
                               ("service_interests", "service_interests_changed"),
+                              ("dismissed_suggestions", "commercial_preferences_changed"),
+                              ("project_considerations", "commercial_preferences_changed"),
                               ("next_action", "next_action_changed"),
                               ("follow_up_at", "follow_up_changed")):
         if field not in supplied:
             continue
         value = getattr(request, field)
-        if field == "service_interests":
+        if field in {"service_interests", "dismissed_suggestions"}:
             value = list(dict.fromkeys(value or []))
         elif field == "priority" and value is None:
             continue

@@ -1,0 +1,20 @@
+{
+  "scenario": "Synthetic audit and discovery overlap integration check",
+  "configured_start_window_seconds": 10,
+  "runs_after_phase4e_fixes": [
+    {
+      "result": "failed_once",
+      "sanitized_observation": "Discovery scan remained pending at the end of the 10-second persisted-start window.",
+      "failure_code": "scan_start_not_persisted_within_bound",
+      "root_cause": "not established"
+    },
+    {
+      "result": "passed_on_subsequent_complete_run",
+      "relevant_code_changed_between_runs": false,
+      "controlled_fixture_repetitions": 3,
+      "maximum_submission_to_persisted_start_ms": 73.4,
+      "minimum_measured_overlap_ms": 306.3
+    }
+  ],
+  "interpretation": "The repeat confirms the deterministic fixture path can pass; it does not prove the intermittent scheduling failure or historical production timing issue is fixed. No timeout or retry was increased to obtain the pass."
+}

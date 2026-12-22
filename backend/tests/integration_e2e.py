@@ -34,6 +34,9 @@ from app.models.all_models import (
     AuditLog,
     ExportJob,
     Place,
+    ProjectPlan,
+    Proposal,
+    ProposalRevision,
     Prospect,
     ProspectActivity,
     QualificationProfile,
@@ -85,6 +88,7 @@ REGIONAL_OPERATOR_DB_URL = os.environ["LEADMAP_REGIONAL_OPERATOR_DATABASE_URL"]
 
 RESULTS: list[dict[str, str]] = []
 PROSPECTS_BY_USER: dict[str, str] = {}
+COMMERCIAL_BY_USER: dict[str, dict[str, str]] = {}
 PROCESSES: dict[str, subprocess.Popen] = {}
 LOGS: dict[str, object] = {}
 WORKER_LOG_OFFSET = 0
@@ -467,8 +471,15 @@ async def _database_catalog_check() -> None:
             policies = await connection.scalar(text(
                 "SELECT count(*) FROM pg_policies WHERE schemaname='public'"
             ))
-            _assert(len(rows) == 31 and all(row[1] and row[2] for row in rows), "rls_catalog_mismatch")
-            _assert(int(policies or 0) == 48, "rls_policy_count_mismatch")
+            _assert(len(rows) == 34 and all(row[1] and row[2] for row in rows), "rls_catalog_mismatch")
+            _assert(int(policies or 0) == 58, "rls_policy_count_mismatch")
+            revision_privileges = (await connection.execute(text(
+                "SELECT has_table_privilege(current_user, 'proposal_revisions', 'SELECT'), "
+                "has_table_privilege(current_user, 'proposal_revisions', 'INSERT'), "
+                "has_table_privilege(current_user, 'proposal_revisions', 'UPDATE'), "
+                "has_table_privilege(current_user, 'proposal_revisions', 'DELETE')"
+            ))).one()
+            _assert(revision_privileges == (True, True, False, False), "proposal_revision_not_append_only")
             memberships = (await connection.execute(text(
                 "SELECT pg_has_role('leadmap_app', 'leadmap_regional_index_ingestor', 'MEMBER'), "
                 "pg_has_role('leadmap_regional_operator', 'leadmap_regional_index_ingestor', 'MEMBER')"
@@ -492,7 +503,7 @@ async def _database_catalog_check() -> None:
     try:
         async with migration_engine.connect() as connection:
             revision = await connection.scalar(text("SELECT version_num FROM alembic_version"))
-        _assert(revision == "aa21b847c30d", "database_revision_mismatch")
+        _assert(revision == "b7c4f0e2a931", "database_revision_mismatch")
         (EVIDENCE / "database-catalog.txt").write_text(
             f"revision={revision}\napp_role_superuser={str(roles[0]).lower()}\n"
             f"app_role_bypassrls={str(roles[1]).lower()}\nrls_forced_tables={len(rows)}\n"
@@ -707,6 +718,165 @@ async def _run_cases() -> None:
                     and dashboard.json()["data"]["upcoming_follow_ups"] == 1,
                     "prospect_dashboard_counts_wrong")
 
+            research = await client.get(f"{API_URL}/v1/prospects/{prospect_id}/commercial-research",
+                                        headers=_headers(USER_A))
+            _assert(research.status_code == 200, "commercial_research_read_failed")
+            research_data = research.json()["data"]
+            _assert(len(research_data["recommendations"]) == 9
+                    and research_data["qualification_thresholds_unchanged"] is True,
+                    "commercial_catalog_or_threshold_contract_wrong")
+            _assert(not research_data["verified_observations"], "fixture_record_claimed_verified_website_findings")
+            _assert(all(row["state"] in {"insufficient_evidence", "not_applicable"}
+                        for row in research_data["recommendations"]), "weak_fixture_evidence_became_recommendation")
+
+            preference_update = await client.patch(f"{API_URL}/v1/prospects/{prospect_id}", json={
+                "version": detail.json()["data"]["version"],
+                "service_interests": ["online_ordering"],
+                "dismissed_suggestions": ["website_redesign"],
+                "project_considerations": "Synthetic planning note; confirm order workflow before scope.",
+            }, headers=_headers(USER_A))
+            _assert(preference_update.status_code == 200
+                    and preference_update.json()["data"]["service_interests"] == ["online_ordering"]
+                    and preference_update.json()["data"]["dismissed_suggestions"] == ["website_redesign"],
+                    "commercial_preferences_not_persisted")
+
+            plan_response = await client.post(f"{API_URL}/v1/prospects/{prospect_id}/project-plans", json={
+                "title": "Synthetic restaurant project plan",
+                "selected_services": ["online_ordering", "contact_inquiry_improvements"],
+            }, headers=_headers(USER_A))
+            _assert(plan_response.status_code == 201, "commercial_project_plan_create_failed")
+            plan = plan_response.json()["data"]
+            plan_id = plan["id"]
+            _assert(plan["content"]["selected_services"] == ["online_ordering", "contact_inquiry_improvements"]
+                    and all("Possible" in item for item in plan["content"]["deliverables"]),
+                    "project_template_misrepresented_need")
+            changed_plan = await client.patch(f"{API_URL}/v1/project-plans/{plan_id}", json={
+                "version": 1, "title": "Synthetic scoped ordering plan",
+                "content": {**plan["content"], "objectives": ["Document current order channels before proposing changes."]},
+            }, headers=_headers(USER_A))
+            _assert(changed_plan.status_code == 200 and changed_plan.json()["data"]["version"] == 2,
+                    "project_plan_version_update_failed")
+            stale_plan = await client.patch(f"{API_URL}/v1/project-plans/{plan_id}", json={
+                "version": 1, "title": "Stale overwrite",
+            }, headers=_headers(USER_A))
+            _assert(stale_plan.status_code == 409, "stale_project_plan_update_not_rejected")
+            archived_plan = await client.patch(f"{API_URL}/v1/project-plans/{plan_id}", json={
+                "version": 2, "archived": True,
+            }, headers=_headers(USER_A))
+            _assert(archived_plan.status_code == 200 and archived_plan.json()["data"]["archived"],
+                    "project_plan_archive_failed")
+            restored_plan = await client.patch(f"{API_URL}/v1/project-plans/{plan_id}", json={
+                "version": 3, "archived": False,
+            }, headers=_headers(USER_A))
+            _assert(restored_plan.status_code == 200 and not restored_plan.json()["data"]["archived"],
+                    "project_plan_restore_failed")
+
+            proposal_response = await client.post(f"{API_URL}/v1/prospects/{prospect_id}/proposals", json={
+                "title": "Synthetic draft proposal", "project_plan_id": plan_id,
+                "status": "draft",
+                "content": {
+                    "client_overview": "Synthetic owner supplied overview, not verified.",
+                    "objectives": ["Confirm the current ordering workflow."],
+                    "assumptions": ["No new order channel is assumed."],
+                    "questions_for_confirmation": ["Which order channels are currently used?"],
+                    "scope": ["Document confirmed requirements."],
+                    "deliverables": ["A confirmed requirements note."],
+                    "timeline": [{"title": "Discovery", "description": "Confirm scope.", "duration": "To be agreed"}],
+                    "exclusions": ["No live orders or payment setup."],
+                    "next_steps": ["Review assumptions before preparing."],
+                },
+                "pricing": {
+                    "currency": "PKR",
+                    "items": [{"label": "Synthetic estimate", "service": "online_ordering",
+                               "billing_type": "hourly", "amount": "1000.25", "quantity": "1.5"}],
+                    "discount": {"mode": "percent", "value": "10"},
+                    "tax": {"mode": "amount", "value": "100.01"},
+                    "payment_milestones": [{"label": "Start", "percent": "50"}],
+                },
+            }, headers=_headers(USER_A))
+            _assert(proposal_response.status_code == 201, "commercial_proposal_create_failed")
+            proposal = proposal_response.json()["data"]
+            proposal_id = proposal["id"]
+            COMMERCIAL_BY_USER["a"] = {"plan": plan_id, "proposal": proposal_id}
+            _assert(proposal["version"] == 1 and proposal["status"] == "draft"
+                    and proposal["totals"]["total_minor"] == 145035
+                    and proposal["totals"]["recurring_minor_by_period"] == {},
+                    "proposal_price_or_default_status_wrong")
+            _assert(not proposal["verified_observations"] and proposal["requires_review"] is False,
+                    "proposal_claimed_unavailable_evidence")
+            _assert("business" not in proposal["evidence"] and "name" not in proposal["evidence"],
+                    "proposal_saved_business_record_copy")
+            editable_verified = await client.patch(f"{API_URL}/v1/proposals/{proposal_id}", json={
+                "version": 1, "verified_observations": ["Editable unsupported claim"],
+            }, headers=_headers(USER_A))
+            _assert(editable_verified.status_code == 422, "verified_observations_were_editable")
+            invalid_discount = await client.post(f"{API_URL}/v1/commercial/pricing-preview", json={
+                "currency": "USD", "items": [{"label": "Small", "amount": "1"}],
+                "discount": {"mode": "amount", "value": "2"},
+            }, headers=_headers(USER_A))
+            _assert(invalid_discount.status_code == 422, "overdiscount_accepted")
+            negative_pricing = await client.post(f"{API_URL}/v1/commercial/pricing-preview", json={
+                "items": [{"label": "Negative", "amount": "-1"}],
+            }, headers=_headers(USER_A))
+            _assert(negative_pricing.status_code == 422, "negative_price_accepted")
+
+            revised = await client.patch(f"{API_URL}/v1/proposals/{proposal_id}", json={
+                "version": 1, "status": "prepared",
+                "content": {**proposal["content"], "next_steps": ["Confirm the open questions before agreement."]},
+            }, headers=_headers(USER_A))
+            _assert(revised.status_code == 200 and revised.json()["data"]["version"] == 2
+                    and revised.json()["data"]["status"] == "prepared",
+                    "proposal_revision_save_failed")
+            stale_proposal = await client.patch(f"{API_URL}/v1/proposals/{proposal_id}", json={
+                "version": 1, "title": "Stale overwrite",
+            }, headers=_headers(USER_A))
+            _assert(stale_proposal.status_code == 409, "stale_proposal_update_not_rejected")
+            archived_proposal = await client.patch(f"{API_URL}/v1/proposals/{proposal_id}", json={
+                "version": 2, "archived": True,
+            }, headers=_headers(USER_A))
+            _assert(archived_proposal.status_code == 200 and archived_proposal.json()["data"]["archived"],
+                    "proposal_archive_failed")
+            restored_proposal = await client.patch(f"{API_URL}/v1/proposals/{proposal_id}", json={
+                "version": 3, "archived": False,
+            }, headers=_headers(USER_A))
+            _assert(restored_proposal.status_code == 200 and not restored_proposal.json()["data"]["archived"],
+                    "proposal_restore_failed")
+            history = await client.get(f"{API_URL}/v1/proposals/{proposal_id}/revisions", headers=_headers(USER_A))
+            _assert(history.status_code == 200 and [row["version"] for row in history.json()["data"]] == [4, 3, 2, 1],
+                    "proposal_revision_history_missing")
+            revision_id = history.json()["data"][0]["id"]
+            immutable_update_blocked = False
+            immutable_delete_blocked = False
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_A)
+                try:
+                    await db.execute(text("UPDATE proposal_revisions SET version=99 WHERE id=:id"),
+                                     {"id": UUID(revision_id)})
+                    await db.commit()
+                except Exception:
+                    await db.rollback()
+                    immutable_update_blocked = True
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_A)
+                try:
+                    await db.execute(text("DELETE FROM proposal_revisions WHERE id=:id"),
+                                     {"id": UUID(revision_id)})
+                    await db.commit()
+                except Exception:
+                    await db.rollback()
+                    immutable_delete_blocked = True
+            _assert(immutable_update_blocked and immutable_delete_blocked,
+                    "proposal_revision_history_mutable")
+            copied = await client.post(f"{API_URL}/v1/proposals/{proposal_id}/duplicate", headers=_headers(USER_A))
+            _assert(copied.status_code == 201 and copied.json()["data"]["status"] == "draft"
+                    and copied.json()["data"]["version"] == 1,
+                    "proposal_duplicate_not_a_new_draft")
+            copied_id = copied.json()["data"]["id"]
+            COMMERCIAL_BY_USER["a"]["copy"] = copied_id
+
+            await client.delete(f"{API_URL}/v1/proposals/{copied_id}", headers=_headers(USER_A))
+            COMMERCIAL_BY_USER["a"].pop("copy", None)
+
         await _case("Phase 4D canonical prospect save manual pipeline notes filters dashboard and concurrency", prospect_workflow_case)
 
         async def two_user_isolation_case() -> None:
@@ -723,6 +893,24 @@ async def _run_cases() -> None:
             PROSPECTS_BY_USER["b"] = b_prospect_id
             _assert((await client.get(f"{API_URL}/v1/prospects/{b_prospect_id}", headers=_headers(USER_A))).status_code == 404,
                     "cross_tenant_prospect_read_succeeded")
+            b_plan_response = await client.post(f"{API_URL}/v1/prospects/{b_prospect_id}/project-plans", json={
+                "title": "Synthetic tenant B plan", "selected_services": ["website_maintenance"],
+            }, headers=_headers(USER_B))
+            _assert(b_plan_response.status_code == 201, "tenant_b_project_plan_setup_failed")
+            b_plan_id = b_plan_response.json()["data"]["id"]
+            b_proposal_response = await client.post(f"{API_URL}/v1/prospects/{b_prospect_id}/proposals", json={
+                "title": "Synthetic tenant B proposal", "project_plan_id": b_plan_id,
+                "content": {"assumptions": ["Synthetic test only."]},
+            }, headers=_headers(USER_B))
+            _assert(b_proposal_response.status_code == 201, "tenant_b_proposal_setup_failed")
+            b_proposal_id = b_proposal_response.json()["data"]["id"]
+            COMMERCIAL_BY_USER["b"] = {"plan": b_plan_id, "proposal": b_proposal_id}
+            _assert((await client.get(f"{API_URL}/v1/project-plans/{b_plan_id}", headers=_headers(USER_A))).status_code == 404,
+                    "cross_tenant_project_plan_read_succeeded")
+            _assert((await client.get(f"{API_URL}/v1/proposals/{b_proposal_id}", headers=_headers(USER_A))).status_code == 404,
+                    "cross_tenant_proposal_read_succeeded")
+            _assert((await client.get(f"{API_URL}/v1/proposals/{b_proposal_id}/revisions", headers=_headers(USER_A))).status_code == 404,
+                    "cross_tenant_proposal_history_read_succeeded")
             _assert((await client.post(f"{API_URL}/v1/prospects/{b_prospect_id}/stage",
                                        json={"stage": "research_in_progress", "version": 1},
                                        headers=_headers(USER_A))).status_code == 404,
@@ -769,6 +957,8 @@ async def _run_cases() -> None:
                     and all(row["place_id"] != b_place for row in suppressed_prospects.json()["data"])
                     and (await client.get(f"{API_URL}/v1/prospects/{b_prospect_id}", headers=_headers(USER_B))).status_code == 404,
                     "suppressed_prospect_visible")
+            _assert((await client.get(f"{API_URL}/v1/proposals/{b_proposal_id}", headers=_headers(USER_B))).status_code == 404,
+                    "suppressed_proposal_visible")
             _assert((await client.delete(f"{API_URL}/v1/suppression/{suppression_id}", headers=_headers(USER_A))).status_code == 404, "cross_user_suppression_delete_succeeded")
 
             export = await client.post(f"{API_URL}/v1/exports", json={"place_ids": [b_place]}, headers=_headers(USER_B))
@@ -1309,6 +1499,28 @@ async def _run_cases() -> None:
                     regional_pilot_id=pilot_id, event_type="note_added",
                     payload={"note": "Synthetic pilot retention fixture"}, actor_kind="user",
                 ))
+                pilot_plan = ProjectPlan(
+                    user_id=USER_A, prospect_id=pilot_prospect.id, place_id=pilot_place.id,
+                    regional_pilot_id=pilot_id, title="Synthetic pilot plan",
+                    content={"selected_services": ["website_maintenance"], "deliverables": ["Synthetic only"]},
+                    version=1,
+                )
+                db.add(pilot_plan)
+                await db.flush()
+                pilot_proposal = Proposal(
+                    user_id=USER_A, prospect_id=pilot_prospect.id, place_id=pilot_place.id,
+                    project_plan_id=pilot_plan.id, regional_pilot_id=pilot_id,
+                    title="Synthetic pilot draft", status="draft", content={"assumptions": ["Synthetic fixture"]},
+                    pricing={"currency": "PKR", "items": []}, evidence_digest="a" * 64,
+                    evidence_refs={"state": "unavailable", "finding_ids": []}, version=1,
+                )
+                db.add(pilot_proposal)
+                await db.flush()
+                db.add(ProposalRevision(
+                    user_id=USER_A, proposal_id=pilot_proposal.id, prospect_id=pilot_prospect.id,
+                    place_id=pilot_place.id, regional_pilot_id=pilot_id, version=1,
+                    snapshot={"title": "Synthetic pilot draft", "evidence_digest": "a" * 64},
+                ))
                 db.add_all([
                     SearchSession(
                         user_id=USER_A, status="completed", query="Synthetic test", city="Lahore",
@@ -1346,6 +1558,9 @@ async def _run_cases() -> None:
             _assert(result["status"] == "shutdown" and result.get("expired") is True
                     and result["deletion_verified"],
                     "regional_pilot_shutdown_not_verified")
+            _assert(all(result["remaining_pilot_copies"].get(table) == 0 for table in
+                        ("project_plans", "proposals", "proposal_revisions")),
+                    "commercial_pilot_records_survived_retention_cleanup")
             _assert(result["suppression_entries_preserved"], "regional_suppression_not_preserved")
             async with AsyncSessionLocal() as db:
                 db.info["rls_user_id"] = str(USER_A)
@@ -1362,13 +1577,19 @@ async def _run_cases() -> None:
                 activity_remaining = await db.scalar(select(ProspectActivity.id).where(
                     ProspectActivity.user_id == USER_A, ProspectActivity.regional_pilot_id == pilot_id,
                 ).limit(1))
+                commercial_remaining = [
+                    await db.scalar(select(model.id).where(model.user_id == USER_A,
+                                                           model.regional_pilot_id == pilot_id).limit(1))
+                    for model in (ProjectPlan, Proposal, ProposalRevision)
+                ]
                 retention_audit_remaining = await db.scalar(select(AuditLog.id).where(
                     AuditLog.user_id == USER_A, AuditLog.action == "suppression_created",
                     AuditLog.regional_pilot_id == pilot_id,
                     AuditLog.details["external_provider_id"].astext == "synthetic-phase4d-suppression-audit-retention",
                 ).limit(1))
                 _assert(preserved is not None and pilot_remaining is None and prospect_remaining is None
-                        and activity_remaining is None and retention_audit_remaining is None,
+                        and activity_remaining is None and retention_audit_remaining is None
+                        and all(value is None for value in commercial_remaining),
                         "shutdown_deleted_suppression_or_retained_pilot_copy")
                 await db.execute(delete(SuppressionEntry).where(
                     SuppressionEntry.user_id == USER_A,
@@ -2206,6 +2427,30 @@ async def _run_cases() -> None:
                     and prospect_after_restart.json()["data"]["stage"] == "contacted"
                     and prospect_after_restart.json()["data"]["activity"],
                     "prospect_state_or_notes_lost_after_restart")
+            commercial = COMMERCIAL_BY_USER.get("a") or {}
+            plan_id = commercial.get("plan")
+            proposal_id = commercial.get("proposal")
+            _assert(bool(plan_id and proposal_id), "commercial_persistence_fixture_missing")
+            plan_after_restart = await client.get(f"{API_URL}/v1/project-plans/{plan_id}", headers=_headers(USER_A))
+            proposal_after_restart = await client.get(f"{API_URL}/v1/proposals/{proposal_id}", headers=_headers(USER_A))
+            revisions_after_restart = await client.get(f"{API_URL}/v1/proposals/{proposal_id}/revisions", headers=_headers(USER_A))
+            _assert(plan_after_restart.status_code == 200 and plan_after_restart.json()["data"]["version"] == 4,
+                    "commercial_plan_lost_after_restart")
+            _assert(proposal_after_restart.status_code == 200 and proposal_after_restart.json()["data"]["version"] == 4
+                    and proposal_after_restart.json()["data"]["totals"]["total_minor"] == 145035,
+                    "commercial_proposal_lost_after_restart")
+            _assert(revisions_after_restart.status_code == 200
+                    and [item["version"] for item in revisions_after_restart.json()["data"]] == [4, 3, 2, 1],
+                    "commercial_revisions_lost_after_restart")
+            detached_plan = await client.delete(f"{API_URL}/v1/project-plans/{plan_id}", headers=_headers(USER_A))
+            detached_proposal = await client.get(f"{API_URL}/v1/proposals/{proposal_id}", headers=_headers(USER_A))
+            _assert(detached_plan.status_code == 200 and detached_proposal.status_code == 200
+                    and detached_proposal.json()["data"]["project_plan_id"] is None,
+                    "deleted_project_plan_did_not_detach_proposal")
+            deleted_proposal = await client.delete(f"{API_URL}/v1/proposals/{proposal_id}", headers=_headers(USER_A))
+            _assert(deleted_proposal.status_code == 200
+                    and (await client.get(f"{API_URL}/v1/proposals/{proposal_id}/revisions", headers=_headers(USER_A))).status_code == 404,
+                    "proposal_delete_did_not_remove_revision_history")
             archived = await client.post(f"{API_URL}/v1/prospects/{prospect_id}/archive", headers=_headers(USER_A))
             _assert(archived.status_code == 200 and archived.json()["data"]["stage"] == "archived",
                     "prospect_archive_failed")

@@ -1,0 +1,41 @@
+{
+  "initial_readiness": {
+    "status": "blocked",
+    "code": "database_migrations_not_current",
+    "query_started": false,
+    "records_persisted": 0
+  },
+  "guarded_additive_migration": {
+    "command": "scripts/local_pilot.sh migrate",
+    "status": "passed",
+    "authorization_and_storage_preflight_before_migration": "passed",
+    "provider_query_started": false,
+    "business_records_persisted": 0,
+    "migration_head": "b7c4f0e2a931"
+  },
+  "post_migration_readiness": {
+    "status": "ready",
+    "authorization_preflight": "passed",
+    "database_migrations": "current",
+    "active_lahore_index_records": 1995,
+    "source_release": "2026-11-18.0",
+    "source_schema": "v2.0.0",
+    "storage_encryption": "verified",
+    "retention_copy": "verified",
+    "storage_attestation": "refreshed",
+    "query_started": false,
+    "records_persisted": 0
+  },
+  "post_discovery_readiness": {
+    "status": "ready",
+    "authorization_preflight": "passed",
+    "database_migrations": "current",
+    "active_lahore_index_records": 1995,
+    "storage_encryption": "verified",
+    "retention_copy": "verified",
+    "storage_attestation": "refreshed",
+    "query_started": false,
+    "records_persisted": 0
+  },
+  "scope": "Existing local index reused; no remote Overture query or re-ingestion. No real project plan, proposal, or quotation created."
+}

@@ -1,0 +1,171 @@
+{
+  "cancellation_and_cleanup": {
+    "active_worker_observed": true,
+    "cancellation_completed": true,
+    "persisted_partial_count": 0,
+    "worker_queue_cleanup": 0,
+    "worker_status_at_cancel": "gathering"
+  },
+  "category": "restaurants",
+  "fresh_process_trials": {
+    "all_live_and_provenanced": true,
+    "api_submit_ms": [
+      139,
+      109,
+      113,
+      109,
+      109
+    ],
+    "browser_render_after_navigation_ms": [
+      163,
+      164,
+      155,
+      159,
+      191
+    ],
+    "completed_trials": 5,
+    "end_to_end_display_ms": [
+      1885,
+      1870,
+      1851,
+      1859,
+      1888
+    ],
+    "median_end_to_end_ms": 1870,
+    "post_completion_authenticated_readback_ms": [
+      83,
+      100,
+      79,
+      76,
+      81
+    ],
+    "queue_delay_ms": [
+      129,
+      129,
+      126,
+      126,
+      125
+    ],
+    "results_per_trial": [
+      20,
+      20,
+      20,
+      20,
+      20
+    ],
+    "under_10_seconds": 5,
+    "worker_execution_ms": [
+      542,
+      541,
+      535,
+      543,
+      529
+    ]
+  },
+  "index_records": 1995,
+  "lead_detail_and_qualification": {
+    "attribution_section_visible": true,
+    "buying_interest_not_assessed": true,
+    "detail_visible": true,
+    "human_reviews_created": 0,
+    "provider_website_uncertainty_visible": true,
+    "qualification_buying_interest": null,
+    "qualification_http_status": 200,
+    "qualification_status": "research_needed",
+    "qualification_visible": true,
+    "source_attribution_present": true,
+    "source_license_present": true,
+    "source_provider": "overture_places",
+    "source_release_present": true,
+    "website_audit_identity_status": null,
+    "website_audit_status": "not_run_discovery_timing_excluded"
+  },
+  "location": "lahore_pk",
+  "measurement_notes": [
+    "End-to-end timing runs from Discover submission through 20 visible lead links.",
+    "Website auditing was skipped and is excluded from discovery timings.",
+    "Authenticated API readback measures persistence after completion; database write time is not separately instrumented.",
+    "Only allowlisted aggregate timing, counts, and statuses are written; no business-level fields or identifiers are retained here."
+  ],
+  "pilot_preflight": "passed",
+  "provider": "existing_authorized_lahore_index",
+  "requested_results_per_run": 20,
+  "restart_recovery": {
+    "api_scan_status": "completed",
+    "passed": true,
+    "persisted_api_count": 20,
+    "persisted_ui_count_after_reload": 20
+  },
+  "service": "new_website_development",
+  "source_index_reingested": false,
+  "source_release": "2026-11-18.0",
+  "status": "passed",
+  "tenant_isolation_and_suppression": {
+    "cross_tenant_lead_denied": true,
+    "cross_tenant_scan_denied": true,
+    "other_tenant_scan_completed": true,
+    "other_tenant_suppression_count": 0,
+    "owner_read_status": 200,
+    "replenished_scan_completed": true,
+    "result_replenishment_count": 20,
+    "suppressed_record_available_to_other_tenant": true,
+    "suppressed_result_absent_for_owner": true,
+    "suppression_cleanup": true,
+    "suppression_created": true
+  },
+  "warm_process_trials": {
+    "all_live_and_provenanced": true,
+    "api_submit_ms": [
+      120,
+      81,
+      144,
+      86,
+      79
+    ],
+    "browser_render_after_navigation_ms": [
+      159,
+      588,
+      198,
+      143,
+      133
+    ],
+    "completed_trials": 5,
+    "end_to_end_display_ms": [
+      1865,
+      2824,
+      1988,
+      1814,
+      1785
+    ],
+    "median_end_to_end_ms": 1865,
+    "post_completion_authenticated_readback_ms": [
+      80,
+      278,
+      85,
+      77,
+      76
+    ],
+    "queue_delay_ms": [
+      137,
+      54,
+      98,
+      62,
+      53
+    ],
+    "results_per_trial": [
+      20,
+      20,
+      20,
+      20,
+      20
+    ],
+    "under_10_seconds": 5,
+    "worker_execution_ms": [
+      617,
+      552,
+      714,
+      661,
+      503
+    ]
+  }
+}

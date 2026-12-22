@@ -13,6 +13,8 @@ import WebsiteInvestigationPanel from '../components/WebsiteInvestigationPanel';
 import ProspectManagementPanel from '../components/ProspectManagementPanel';
 import { humanizeIdentifier, providerLabel, qualificationStatusLabel } from '../lib/presentation';
 
+const CommercialWorkspacePanel = React.lazy(() => import('../components/CommercialWorkspacePanel'));
+
 const SectionLabel = ({ children }) => (
   <h3 style={{
     fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: '500',
@@ -122,6 +124,7 @@ const LeadDetailPage = () => {
   const suppressLead = useSuppressLead();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [commercialOpen, setCommercialOpen] = useState(false);
 
   const confirmSuppress = async () => {
     try {
@@ -192,9 +195,15 @@ const LeadDetailPage = () => {
         <div title="Historical discovery signal; it is not a commercial qualification or buying-interest assessment">
           <small>Legacy discovery score · not an opportunity rating</small> <ScoreBadge score={data.score} size="lg" />
         </div>
-        {!data.suppressed && <Button type="button" variant="destructive" aria-label="Suppress business" onClick={() => setIsModalOpen(true)} disabled={suppressLead.isPending}>
-          SUPPRESS BUSINESS
-        </Button>}
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          {!data.suppressed && <Button type="button" variant="outline" aria-expanded={commercialOpen}
+            aria-controls="commercial-workspace-panel" onClick={() => setCommercialOpen(!commercialOpen)}>
+            {commercialOpen ? 'CLOSE COMMERCIAL WORKSPACE' : 'COMMERCIAL RESEARCH & PROPOSALS'}
+          </Button>}
+          {!data.suppressed && <Button type="button" variant="destructive" aria-label="Suppress business" onClick={() => setIsModalOpen(true)} disabled={suppressLead.isPending}>
+            SUPPRESS BUSINESS
+          </Button>}
+        </div>
       </div>
 
       {data.suppressed ? <Card role="status" aria-label="Suppressed business" style={{ borderColor: 'var(--red)' }}>
@@ -307,6 +316,9 @@ const LeadDetailPage = () => {
         </section>
       </Card>}
       <LeadQualification lead={data} profileId={profileId} />
+      {commercialOpen && <React.Suspense fallback={<Card role="status">Loading commercial workspace…</Card>}>
+        <div id="commercial-workspace-panel"><CommercialWorkspacePanel lead={data} /></div>
+      </React.Suspense>}
       <ProspectManagementPanel lead={data} />
       <WebsiteInvestigationPanel leadId={data.id} />
       <WebsiteAuditPanel lead={data} />
