@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, MapPin, Search } from 'lucide-react';
 import Button from '../components/ui/Button';
 import CSVImportPanel from '../components/CSVImportPanel';
 import { useDiscoveryOptions, useStartScan, useScanProgress, useCancelScan, useScanHistory, useOpportunityResults } from '../hooks/useScan';
+import { humanizeIdentifier, opportunityMetricLabel, qualificationStatusLabel, regionalIndexStatusLabel, scanStatusLabel, providerLabel } from '../lib/presentation';
 
 const ERROR_MESSAGES = {
   provider_storage_not_approved: 'Google Places is disabled because its storage and export terms are not approved.',
@@ -142,7 +143,7 @@ export default function DiscoverPage() {
       <section style={{ display: 'grid', gap: '20px', background: 'var(--white)', border: 'var(--border)', padding: '24px' }}>
         {optionsQuery.isError && <p role="alert" style={{ color: 'var(--red)' }}>Discovery options could not be loaded. Retry the page.</p>}
         {regionalIndex && regionalIndex.status !== 'ready' && <aside role="status" style={{ border: 'var(--border)', padding: '12px', background: 'var(--gray-light)' }}>
-          <strong>Local Overture index unavailable: {regionalIndex.status.replaceAll('_', ' ')}.</strong>
+          <strong>Local Overture index unavailable: {regionalIndexStatusLabel(regionalIndex.status)}.</strong>
           <p style={{ margin: '6px 0 0' }}>Lahore discovery stays disabled until the local host storage, owner authorization, and pinned index checks pass. No remote search fallback is used.</p>
         </aside>}
         <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}><input type="checkbox" checked={opportunityMode} onChange={(event) => setOpportunityMode(event.target.checked)} /> Find research candidates for a service I offer</label>
@@ -192,8 +193,8 @@ export default function DiscoverPage() {
         {scansQuery.isError && <p role="alert">Scan history is unavailable.</p>}
         {!scansQuery.isError && (scansQuery.data || []).length === 0 && <p style={{ color: 'var(--gray-mid)' }}>No scans yet.</p>}
         {(scansQuery.data || []).map((item) => <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', borderTop: '1px solid var(--gray-light)', padding: '10px 0', fontFamily: 'var(--font-body)', fontSize: '13px' }}>
-          <span>{item.category || item.query} · {item.city} · {item.provider}</span>
-          <button type="button" onClick={() => { setScanId(item.id); setSearchParams({ scan_id: item.id }, { replace: true }); }} style={{ border: 0, background: 'none', textDecoration: 'underline', cursor: 'pointer' }}>View {item.status}</button>
+          <span>{item.category || item.query} · {item.city} · {providerLabel(item.provider)}</span>
+          <button type="button" onClick={() => { setScanId(item.id); setSearchParams({ scan_id: item.id }, { replace: true }); }} style={{ border: 0, background: 'none', textDecoration: 'underline', cursor: 'pointer' }}>View {scanStatusLabel(item.status).toLocaleLowerCase()}</button>
         </div>)}
       </section>
     </>}
@@ -209,7 +210,7 @@ export default function DiscoverPage() {
           : <ProgressBar label="2 · WEBSITES INSPECTED" value={enrichProgress} />}
         <ProgressBar label="3 · SCORING" value={scoreProgress} />
         <p style={{ textAlign: 'center', margin: 0 }}>{total} discovered · {regionalIndexRun ? 'website checks not run' : `${scan?.enriched_count || 0} inspected`} · {scan?.scored_count || 0} scored</p>
-        {scan?.error_code && <p role="status" style={{ textAlign: 'center' }}>{ERROR_MESSAGES[scan.error_code] || scan.error_code}. Partial results remain available.</p>}
+        {scan?.error_code && <p role="status" style={{ textAlign: 'center' }}>{ERROR_MESSAGES[scan.error_code] || 'The scan stopped before all steps were complete.'} Partial results remain available.</p>}
         {scan?.provider_metadata && <small style={{ color: 'var(--gray-mid)', textAlign: 'center' }}>Release {scan.provider_metadata.release} · {scan.provider_metadata.query_seconds}s · {scan.provider_metadata.duplicates_removed} duplicates removed</small>}
         {scan?.status === 'completed' && <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <CheckCircle2 color="var(--green)" /><strong>SCAN COMPLETE · {total} businesses</strong>
@@ -217,8 +218,8 @@ export default function DiscoverPage() {
         </div>}
         {scan?.opportunity_intent && scan?.status === 'completed' && <section aria-label="Opportunity candidate results" style={{ borderTop: '1px solid var(--gray-light)', paddingTop: 18 }}>
           <h2>Service research results</h2>{opportunityQuery.isLoading && <p>Loading qualification evidence…</p>}{opportunityQuery.isError && <p role="alert">Results could not be loaded. Previously saved leads remain available.</p>}
-          {opportunityQuery.data && <><p>{Object.entries(opportunityQuery.data.summary).filter(([key]) => ['discovered_records','qualified_prospects','promising_candidates','research_needed','low_opportunity','failed_or_restricted_audits'].includes(key)).map(([key,value]) => `${key.replaceAll('_',' ')}: ${value}`).join(' · ')}</p>
-            {opportunityQuery.data.candidates.map((candidate) => <article key={candidate.place_id} style={{ borderTop: '1px solid var(--gray-light)', padding: '12px 0' }}><strong>{candidate.name}</strong> · {candidate.city} · {candidate.status.replaceAll('_',' ')}<p>{candidate.selected_why}</p><small>Evidence: {(candidate.known_evidence || []).join(', ') || 'none yet'} · Next: {candidate.missing_evidence || 'Review supporting evidence'} · Website: {candidate.website.status} · Audit: {candidate.audit.status}</small><div><Button variant="ghost" onClick={() => navigate(`/leads/${candidate.place_id}?profile_id=${opportunityQuery.data.profile_id}&scan_id=${scanId}`)}>REVIEW CANDIDATE</Button></div></article>)}</>}
+          {opportunityQuery.data && <><p>{Object.entries(opportunityQuery.data.summary).filter(([key]) => ['discovered_records','qualified_prospects','promising_candidates','research_needed','low_opportunity','failed_or_restricted_audits'].includes(key)).map(([key,value]) => `${opportunityMetricLabel(key)}: ${value}`).join(' · ')}</p>
+            {opportunityQuery.data.candidates.map((candidate) => <article key={candidate.place_id} style={{ borderTop: '1px solid var(--gray-light)', padding: '12px 0' }}><strong>{candidate.name}</strong> · {candidate.city} · {qualificationStatusLabel(candidate.status)}<p>{candidate.selected_why}</p><small>Evidence observed: {(candidate.known_evidence || []).map((item) => humanizeIdentifier(item)).join(', ') || 'None recorded yet'} · Next step: {candidate.missing_evidence || 'Review the available evidence'} · Website information: {humanizeIdentifier(candidate.website.status)} · Website check: {humanizeIdentifier(candidate.audit.status)}</small><div><Button variant="ghost" onClick={() => navigate(`/leads/${candidate.place_id}?profile_id=${opportunityQuery.data.profile_id}&scan_id=${scanId}`)}>REVIEW CANDIDATE</Button></div></article>)}</>}
         </section>}
         {active && <Button variant="ghost" onClick={() => cancelScan.mutate(scanId)} disabled={cancelScan.isPending || scan?.cancel_requested}>{scan?.cancel_requested ? 'CANCELLATION REQUESTED…' : 'CANCEL SCAN'}</Button>}
       </>}

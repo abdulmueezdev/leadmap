@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import Button from './ui/Button';
+import { humanizeIdentifier } from '../lib/presentation';
 
 const states = ['user_supplied', 'awaiting_verification', 'user_attested_corroboration', 'not_found_within_scope', 'unknown', 'user_attested_absence', 'social_profile_only', 'contradicted'];
 const style = { width: '100%', minHeight: 40, padding: 8, border: 'var(--border)' };
@@ -31,11 +32,11 @@ export default function WebsiteInvestigationPanel({ leadId }) {
     <h2 style={{ margin: 0 }}>Website research and verification</h2>
     <p>Manual records are user attested. A self-reported search or business conversation does not independently verify a website or its absence. Limited not-found records cannot erase a stronger existing association.</p>
     <form style={{ display: 'grid', gap: 10 }} onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
-      <label>Website status<select aria-label="Website status" value={status} onChange={(event) => setStatus(event.target.value)} style={style}>{states.map((item) => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}</select></label>
+      <label>Website status<select aria-label="Website status" value={status} onChange={(event) => setStatus(event.target.value)} style={style}>{states.map((item) => <option key={item} value={item}>{humanizeIdentifier(item)}</option>)}</select></label>
       {field('Candidate website URL', url, setUrl, { type: 'url', placeholder: 'https://…' })}
       {field('Search scope', scope, setScope, { minLength: 10, maxLength: 500, required: true, placeholder: 'e.g. business name, city, official directories checked' })}
       {field('Sources checked (one URL or permitted source marker per line)', sources, setSources, { as: 'textarea' })}
-      <label>Attested method<select value={method} onChange={(event) => setMethod(event.target.value)} style={style}>{['manual_web_search','direct_business_confirmation','official_social_profile','other'].map((item) => <option key={item} value={item}>{item.replaceAll('_',' ')}</option>)}</select></label>
+      <label>Attested method<select value={method} onChange={(event) => setMethod(event.target.value)} style={style}>{['manual_web_search','direct_business_confirmation','official_social_profile','other'].map((item) => <option key={item} value={item}>{humanizeIdentifier(item)}</option>)}</select></label>
       {field('Rationale', rationale, setRationale, { minLength: 12, maxLength: 500, required: true })}
       {field('Remaining uncertainty', uncertainty, setUncertainty, { minLength: 3, maxLength: 500, required: true })}
       {replacingStrongAssociation && <label><input type="checkbox" checked={replaceCurrent} onChange={(event) => setReplaceCurrent(event.target.checked)} /> Deliberately replace the stronger current association with this user-supplied state. Leave unchecked to preserve the current website and record this as research history.</label>}
@@ -44,6 +45,6 @@ export default function WebsiteInvestigationPanel({ leadId }) {
       {save.isError && <p role="alert">Research record was rejected. Check the URL, evidence requirements, and whether an audit is active.</p>}
     </form>
     {query.isError && <p role="alert">Website history is unavailable.</p>}
-    {query.data && <><strong>Current: {query.data.website_status} · {query.data.association_status || 'association unknown'}</strong>{query.data.current_url && <small>Current website: {query.data.current_url}</small>}{query.data.history.map((row) => <article key={row.id} style={{ borderTop: 'var(--border)', paddingTop: 8 }}><strong>{row.status.replaceAll('_',' ')}</strong> · {row.authority} · {row.canonical_effect.replaceAll('_',' ')} · {new Date(row.checked_at).toLocaleString()}<p>{row.rationale}</p><small>Actor: {row.actor_type} · Scope: {row.search_scope} · Sources: {(row.sources_checked || []).join(', ') || 'none recorded'} · Uncertainty: {row.remaining_uncertainty}</small></article>)}</>}
+    {query.data && <><strong>Current: {humanizeIdentifier(query.data.website_status)} · {humanizeIdentifier(query.data.association_status, 'Website association unknown')}</strong>{query.data.current_url && <small>Current website: {query.data.current_url}</small>}{query.data.history.map((row) => <article key={row.id} style={{ borderTop: 'var(--border)', paddingTop: 8 }}><strong>{humanizeIdentifier(row.status)}</strong> · {humanizeIdentifier(row.authority)} · {humanizeIdentifier(row.canonical_effect)} · {new Date(row.checked_at).toLocaleString()}<p>{row.rationale}</p><small>Actor: {humanizeIdentifier(row.actor_type)} · Scope: {row.search_scope} · Sources: {(row.sources_checked || []).join(', ') || 'none recorded'} · Uncertainty: {row.remaining_uncertainty}</small></article>)}</>}
   </section>;
 }

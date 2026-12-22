@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Activity, ExternalLink, Globe2, History, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
 import Button from './ui/Button';
 import Input from './ui/Input';
+import { humanizeIdentifier } from '../lib/presentation';
 import {
   useAssociateWebsite,
   useCancelWebsiteAudit,
@@ -98,8 +99,8 @@ const Finding = ({ item }) => (
   <article style={{ borderTop: '1px solid var(--border)', padding: '14px 0', display: 'grid', gap: '7px' }}>
     <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
       <strong style={{ fontFamily: 'var(--font-ui)', fontSize: '13px' }}>{item.title}</strong>
-      <Badge tone={item.severity === 'high' || item.severity === 'critical' ? 'alert' : 'neutral'}>{item.severity}</Badge>
-      <Badge>{item.observation_status.replaceAll('_', ' ')}</Badge>
+      <Badge tone={item.severity === 'high' || item.severity === 'critical' ? 'alert' : 'neutral'}>{humanizeIdentifier(item.severity)}</Badge>
+      <Badge>{humanizeIdentifier(item.observation_status)}</Badge>
       <Badge>{item.evidence_confidence} confidence</Badge>
     </div>
     <div style={{ fontFamily: 'var(--font-body)', fontSize: '13px', lineHeight: 1.5 }}>{item.observation}</div>
@@ -135,12 +136,12 @@ const Recommendation = ({ auditId, item, allFindings }) => {
   };
 
   return (
-    <article aria-label={item.service_category.replaceAll('_', ' ')} style={{ borderTop: '1px solid var(--border)', padding: '14px 0', display: 'grid', gap: '8px' }}>
-      <strong>{item.service_category.replaceAll('_', ' ')}</strong>
+    <article aria-label={humanizeIdentifier(item.service_category)} style={{ borderTop: '1px solid var(--border)', padding: '14px 0', display: 'grid', gap: '8px' }}>
+      <strong>{humanizeIdentifier(item.service_category)}</strong>
       <div><Badge>{classificationText[item.classification] || 'Historical automated suggestion'}</Badge></div>
       {item.observation && <span style={{ fontSize: '13px' }}>{item.observation}</span>}
       <span style={{ fontSize: '13px' }}>{item.rationale}</span>
-      <small>{item.evidence_confidence} evidence confidence{item.human_verification_required && ' · Human verification required'}</small>
+      <small>{humanizeIdentifier(item.evidence_confidence)} evidence confidence{item.human_verification_required && ' · Human verification required'}</small>
       <small>Buying interest is not assessed by website evidence.</small>
       {item.inspection_limitations.map((limit) => <small key={limit}>{limit}</small>)}
       <details>
@@ -148,7 +149,7 @@ const Recommendation = ({ auditId, item, allFindings }) => {
         {findings.map((finding) => <Finding key={finding.id} item={finding} />)}
       </details>
       {item.assessment && <div role="status" style={{ padding: '8px', background: 'var(--gray-light)' }}>
-        <strong>User assessment · {item.assessment.state} (attested)</strong>
+        <strong>User assessment · {humanizeIdentifier(item.assessment.state)} (attested)</strong>
         <div>{item.assessment.reason}</div>
       </div>}
       <Input aria-label="Assessment reason" label="Assessment reason" value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} />
@@ -179,6 +180,7 @@ const WebsiteAuditPanel = ({ lead }) => {
   const auditQuery = useWebsiteAuditDetail(displayAuditId);
   const audit = auditQuery.data;
   const previousCandidate = audit && websiteKey(audit.website_url) !== websiteKey(lead.website);
+  const savedWebsiteSelected = websiteKey(websiteUrl.trim()) === websiteKey(lead.website);
   const replacingStrongAssociation = ['provider_supplied', 'verified_official'].includes(lead.website_association_status)
     && websiteKey(websiteUrl.trim()) !== websiteKey(lead.website);
   useEffect(() => {
@@ -218,6 +220,7 @@ const WebsiteAuditPanel = ({ lead }) => {
   };
 
   const handleStartAudit = async () => {
+    if (!lead.website || !savedWebsiteSelected || associate.isPending || active) return;
     setNotice('');
     try {
       const result = await startAudit.mutateAsync();
@@ -273,7 +276,7 @@ const WebsiteAuditPanel = ({ lead }) => {
         {!lead.website && <div style={{ fontSize: '12px', color: 'var(--gray-mid)' }}>Add a candidate URL from your own research. LeadMap checks for matching business evidence during the audit.</div>}
         {notice && <div role="status" style={{ fontSize: '13px', padding: '9px', background: 'var(--gray-light)' }}>{notice}</div>}
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <Button onClick={handleStartAudit} disabled={!lead.website || startAudit.isPending || Boolean(active)}>
+          <Button onClick={handleStartAudit} disabled={!lead.website || !savedWebsiteSelected || associate.isPending || startAudit.isPending || Boolean(active)}>
             <Activity size={15} style={{ marginRight: '7px' }} />
             {startAudit.isPending ? 'QUEUING…' : audits.length ? 'RE-AUDIT WEBSITE' : 'START WEBSITE AUDIT'}
           </Button>
@@ -284,7 +287,7 @@ const WebsiteAuditPanel = ({ lead }) => {
 
       {audit?.status === 'pending' || audit?.status === 'running' ? (
         <div role="status" style={{ border: 'var(--border)', padding: '12px', background: 'var(--gray-light)', display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <Activity size={16} /> Audit {audit.status}. Progress is saved between page requests.
+          <Activity size={16} /> Website check: {humanizeIdentifier(audit.status)}. Progress is saved between page requests.
         </div>
       ) : null}
       {previousCandidate && <div role="status">Historical audit for {audit.website_url}. Start an audit to inspect the current candidate.</div>}
@@ -298,7 +301,7 @@ const WebsiteAuditPanel = ({ lead }) => {
         <div style={{ display: 'grid', gap: '12px' }}>
           <section style={{ background: 'var(--white)', border: 'var(--border)', padding: '18px' }}>
             <h3 style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', marginTop: 0 }}>RELIABILITY AND AUDIT RECORD</h3>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}><Badge>{audit.status}</Badge><Badge>{audit.identity_status?.replaceAll('_', ' ')}</Badge><Badge>{audit.identity_confidence} identity confidence</Badge></div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}><Badge>{humanizeIdentifier(audit.status)}</Badge><Badge>{humanizeIdentifier(audit.identity_status)}</Badge><Badge>{humanizeIdentifier(audit.identity_confidence)} identity confidence</Badge></div>
             <div style={{ display: 'grid', gap: '7px', fontSize: '12px' }}>
               <div>Created: {audit.created_at ? new Date(audit.created_at).toLocaleString() : 'Not recorded'}</div>
               <div>Completed: {audit.completed_at ? new Date(audit.completed_at).toLocaleString() : 'In progress'}</div>
@@ -321,7 +324,7 @@ const WebsiteAuditPanel = ({ lead }) => {
             <div style={{ fontSize: '13px', marginBottom: '8px' }}>Provider phone: {lead.phone || 'Not provided'}</div>
             {(audit.contacts || []).length ? (audit.contacts || []).map((contact) => (
               <div key={contact.id} style={{ borderTop: '1px solid var(--border)', padding: '10px 0', display: 'grid', gap: '4px', fontSize: '13px' }}>
-                <strong>{contact.contact_type.replaceAll('_', ' ')}: {contact.value}</strong>
+                <strong>{humanizeIdentifier(contact.contact_type)}: {contact.value}</strong>
                 <small>Published on <a href={contact.source_url} target="_blank" rel="noreferrer">{contact.source_url}</a> · not independently deliverability checked</small>
               </div>
             )) : <div style={{ color: 'var(--gray-mid)', fontSize: '13px' }}>No supported public contact links were observed in the inspected pages.</div>}
@@ -339,14 +342,14 @@ const WebsiteAuditPanel = ({ lead }) => {
             {(audit.pages || []).map((page) => (
               <div key={`${page.ordinal}:${page.page_url}`} style={{ borderTop: '1px solid var(--border)', padding: '9px 0', fontSize: '12px', overflowWrap: 'anywhere' }}>
                 <a href={page.final_url || page.page_url} target="_blank" rel="noreferrer">{page.page_role}: {page.page_url}</a>
-                <div>{page.outcome} · HTTP {page.http_status ?? 'unknown'} · {page.response_time_ms ?? '—'} ms · {page.response_bytes ?? '—'} bytes · TLS {page.tls_verified == null ? 'unknown' : page.tls_verified ? 'verified' : 'not used'} · robots {page.robots_allowed == null ? 'unknown' : page.robots_allowed ? 'allowed' : 'disallowed'}</div>
+                <div>{humanizeIdentifier(page.outcome)} · HTTP {page.http_status ?? 'unknown'} · {page.response_time_ms ?? '—'} ms · {page.response_bytes ?? '—'} bytes · TLS {page.tls_verified == null ? 'unknown' : page.tls_verified ? 'verified' : 'not used'} · robots {page.robots_allowed == null ? 'unknown' : page.robots_allowed ? 'allowed' : 'disallowed'}</div>
               </div>
             ))}
             <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}><RefreshCw size={14} /> Browser measurements unavailable. Rendered layout and real-user performance are outside this audit.</div>
             <div style={{ marginTop: '14px', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}><History size={14} /> Prior audits</div>
             {(audits || []).length ? audits.map((history) => (
               <button key={history.id} type="button" aria-pressed={history.id === audit.id} onClick={() => setSelectedAuditId(history.id)} style={{ display: 'inline-flex', gap: '7px', margin: '8px 8px 0 0', padding: '7px', border: '1px solid var(--border)', background: history.id === audit.id ? 'var(--gray-light)' : 'white', cursor: 'pointer' }}>
-                {history.status} · {history.created_at ? new Date(history.created_at).toLocaleDateString() : history.id.slice(0, 8)}
+                {humanizeIdentifier(history.status)} · {history.created_at ? new Date(history.created_at).toLocaleDateString() : 'Date unknown'}
               </button>
             )) : <small>No previous audits.</small>}
           </section>

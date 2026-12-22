@@ -20,6 +20,15 @@ const previewLog = path.join(evidence, 'frontend-preview.log');
 const consoleErrors = [];
 const pageErrors = [];
 const network = [];
+const auditStatusReads = [];
+const startedAuditIds = new Set();
+const auditDetailObservations = [];
+
+function latestStartedAuditStatus() {
+  const observation = [...auditDetailObservations].reverse()
+    .find((item) => item.requestedId && startedAuditIds.has(item.requestedId));
+  return observation?.status || 'unobserved';
+}
 let preview;
 let previewLogFd;
 let browser;
@@ -82,23 +91,44 @@ async function screenshot(page, name) {
 }
 
 async function waitForText(page, text, timeout = 25000) {
-  await page.waitForFunction(
-    (value) => document.body.innerText.toLocaleLowerCase().includes(value.toLocaleLowerCase()),
-    { timeout },
-    text,
-  );
+  try {
+    await page.waitForFunction(
+      (value) => document.body.innerText.toLocaleLowerCase().includes(value.toLocaleLowerCase()),
+      { timeout },
+      text,
+    );
+  } catch (error) {
+    if (error?.name === 'TimeoutError') {
+      await Promise.all(auditStatusReads);
+      const visibleAtDeadline = await page.evaluate((value) =>
+        document.body.innerText.toLocaleLowerCase().includes(value.toLocaleLowerCase()), text,
+      ).catch(() => false);
+      error.leadmapReason = `wait_for_text_${visibleAtDeadline ? 'present' : 'absent'}_at_deadline_started_audit_status_${latestStartedAuditStatus()}`;
+    }
+    throw error;
+  }
+}
+
+async function waitForStatusText(page, text, timeout = 30000) {
+  await page.waitForFunction((value) => [...document.querySelectorAll('[role="status"]')]
+    .some((element) => element.textContent.toLocaleLowerCase().includes(value.toLocaleLowerCase())),
+  { timeout }, text);
 }
 
 async function startWebsiteAudit(page, expectedUrl) {
+  const parentStage = stage;
+  stage = `${parentStage}_wait_for_audit_button`;
   await page.waitForFunction((url) => {
     const input = document.querySelector('input[aria-label="Website URL"]');
     const button = [...document.querySelectorAll('button')].find((item) => item.textContent.includes('RE-AUDIT WEBSITE'));
     return input?.value === url && button && !button.disabled;
   }, { timeout: 10000 }, expectedUrl);
+  stage = `${parentStage}_wait_for_audit_response`;
   const responsePromise = page.waitForResponse((response) => {
     const request = response.request();
     return request.method() === 'POST' && new URL(response.url()).pathname.endsWith('/website-audits');
   }, { timeout: 10000 });
+  stage = `${parentStage}_click_audit_button`;
   await page.evaluate(() => {
     const button = [...document.querySelectorAll('button')].find((item) => item.textContent.includes('RE-AUDIT WEBSITE'));
     if (!button || button.disabled) throw new Error('website_audit_button_not_enabled');
@@ -138,6 +168,24 @@ try {
         query_keys: [...parsed.searchParams.keys()],
         status: response.status(),
       });
+      if (response.request().method() === 'GET' && /^\/v1\/website-audits\/[^/]+$/.test(parsed.pathname)) {
+        const requestedId = parsed.pathname.split('/').pop();
+        auditStatusReads.push(response.json().then((payload) => {
+          const data = payload?.data?.data || payload?.data || payload;
+          const status = data?.status;
+          auditDetailObservations.push({
+            requestedId,
+            status: ['pending', 'running', 'completed', 'partial', 'failed', 'cancelled'].includes(status)
+              ? status : 'unrecognized',
+          });
+        }).catch(() => auditDetailObservations.push({ requestedId, status: 'unreadable' })));
+      }
+      if (response.request().method() === 'POST' && parsed.pathname.endsWith('/website-audits')) {
+        auditStatusReads.push(response.json().then((payload) => {
+          const data = payload?.data?.data || payload?.data || payload;
+          if (typeof data?.id === 'string') startedAuditIds.add(data.id);
+        }).catch(() => {}));
+      }
     }
   });
 
@@ -231,32 +279,48 @@ try {
   await screenshot(page, '05j-uncertain-association');
 
   const runCandidate = async (url) => {
+    const parentStage = stage;
+    stage = `${parentStage}_fill_candidate`;
     await page.locator('input[aria-label="Website URL"]').fill(url);
+    stage = `${parentStage}_save_candidate`;
     await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent.includes('SAVE CANDIDATE'))?.click());
+    stage = `${parentStage}_start_audit`;
     const response = await startWebsiteAudit(page, url);
     check(response.status() === 202, 'candidate_audit_failed');
+    stage = `${parentStage}_audit_started`;
   };
 
   stage = 'partial_static_audit';
   await runCandidate('https://partial.example.test/');
-  await waitForText(page, 'Partial static audit', 30000);
+  stage = 'partial_static_audit_wait_for_result';
+  await waitForStatusText(page, 'Partial static audit', 30000);
+  stage = 'partial_static_audit_capture_result';
   await screenshot(page, '05f-partial-static');
-  await page.evaluate(() => [...document.querySelectorAll('button[aria-pressed]')].find((item) => item.textContent.includes('completed'))?.click());
+  stage = 'partial_static_audit_select_history';
+  await page.evaluate(() => [...document.querySelectorAll('button[aria-pressed]')]
+    .find((item) => item.textContent.toLocaleLowerCase().includes('completed'))?.click());
+  stage = 'partial_static_audit_history_wait';
   await waitForText(page, 'Historical audit for https://opportunity.example.test/');
   await screenshot(page, '05h-audit-history');
 
   stage = 'review_supported_recommendation';
   await runCandidate('https://review.example.test/');
+  stage = 'review_supported_audit_wait_for_result';
   await waitForText(page, 'Evidence-supported website issue', 30000);
+  stage = 'review_supported_opportunity_wait';
   await waitForText(page, 'Potential opportunity requiring verification');
-  const seo = 'article[aria-label="technical seo"]';
+  stage = 'review_supported_expand_findings';
+  const seo = 'article[aria-label="Technical seo"]';
   await page.locator(seo + ' summary').click();
+  stage = 'review_supported_findings_render';
   await page.waitForSelector(seo + ' details[open] article', { visible: true });
+  stage = 'review_supported_capture_findings';
   const seoCard = await page.$(seo);
   await seoCard.screenshot({path: path.join(screenshotDir, '05g-recommendation-evidence.png')});
+  stage = 'review_supported_confirm_assessment';
   await page.locator(seo + ' input[aria-label="Assessment reason"]').fill('Confirmed the missing document title in the fixture.');
   await page.locator(seo + ' button').filter((node) => node.textContent.trim() === 'CONFIRM').click();
-  await waitForText(page, 'User assessment · confirmed (attested)');
+  await waitForText(page, 'User assessment · Confirmed (attested)');
   await page.reload({ waitUntil: 'networkidle2' });
   await waitForText(page, 'Confirmed the missing document title in the fixture.');
   await waitForText(page, 'Evidence-supported website issue');
@@ -272,11 +336,11 @@ try {
   await page.waitForSelector(research + ' input[type="checkbox"]');
   check(!(await page.$eval(research + ' input[type="checkbox"]', (input) => input.checked)), 'replacement_opt_in_checked_by_default');
   await page.locator(research + ' button').filter((node) => node.textContent.trim() === 'SAVE RESEARCH RECORD').click();
-  await waitForText(page, 'user attested corroboration', 10000);
+  await waitForText(page, 'User attested corroboration', 10000);
   await page.waitForFunction(() => {
     const section = document.querySelector('section[aria-label="Website investigation"]');
     return section?.textContent.includes('https://review.example.test/')
-      && section?.textContent.includes('no canonical change');
+      && section?.textContent.includes('No canonical change');
   }, { timeout: 10000 });
   await screenshot(page, '05m-user-attested-preserved');
   console.log('PASS | browser records user-attested research without replacing website association');
@@ -295,7 +359,7 @@ try {
   await page.$eval('form[aria-label="Qualification profile editor"]', (form) => form.requestSubmit());
   check((await profilePost).status() === 201, 'profile_create_failed');
   stage = 'phase3_qualification_snapshot';
-  await waitForText(page, 'qualified · Priority', 15000);
+  await waitForText(page, 'Qualified by available evidence · Priority', 15000);
   await page.locator(qualification + ' button[aria-label="Save current qualification"]').click();
   await waitForText(page, 'Qualification history (1)', 15000);
   await page.locator(qualification + ' summary[data-testid="qualification-findings"]').click();
@@ -307,11 +371,11 @@ try {
   await page.waitForSelector('section[aria-label="Qualification queue"] table', { visible: true });
   await (await page.$('section[aria-label="Qualification queue"]')).screenshot({path: path.join(screenshotDir, '05l-qualification-queue.png')});
   await page.goBack({waitUntil:'networkidle2'});
-  await waitForText(page, 'qualified · Priority', 15000);
+  await waitForText(page, 'Qualified by available evidence · Priority', 15000);
   stage = 'phase3_owner_review';
   await page.locator(qualification + ' input[aria-label="Qualification review reason"]').fill('Check the customer-facing page title with the business.');
   await page.locator(qualification + ' button[aria-label="Save qualification assessment"]').click();
-  await waitForText(page, 'User assessment (attested) · research', 15000);
+  await waitForText(page, 'User assessment (attested) · Research', 15000);
   console.log('PASS | browser profile, qualification evidence, saved history, owner review and priority queue');
   console.log('PASS | browser candidate association completed static audit evidence contacts and findings');
 
@@ -460,6 +524,7 @@ try {
   await fs.writeFile(path.join(evidence, 'browser-error.json'), JSON.stringify({
     error_name: error?.name || 'Error', reason: safe, stage,
     current_path: page ? new URL(page.url()).pathname : null,
+    latest_started_audit_status: latestStartedAuditStatus(),
     body_excerpt: bodyExcerpt,
     page_error_count: pageErrors.length, console_errors: consoleErrors,
     network,

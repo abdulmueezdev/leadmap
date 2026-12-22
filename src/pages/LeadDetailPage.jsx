@@ -9,6 +9,7 @@ import Button from '../components/ui/Button';
 import WebsiteAuditPanel from '../components/WebsiteAuditPanel';
 import { LeadQualification } from '../components/QualificationPanel';
 import WebsiteInvestigationPanel from '../components/WebsiteInvestigationPanel';
+import { humanizeIdentifier, providerLabel } from '../lib/presentation';
 
 const SectionLabel = ({ children }) => (
   <h3 style={{
@@ -205,11 +206,11 @@ const LeadDetailPage = () => {
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Phone</span><span style={{ fontFamily: 'var(--font-mono, monospace)' }}>{data.phone || 'Not provided'}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Email</span><span style={{ color: !data.email ? 'var(--gray-mid)' : 'inherit' }}>{data.email || 'Not observed in inspected website links'}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Website</span><span style={{ color: !data.website ? 'var(--gray-mid)' : 'inherit' }}>{data.website || (data.website_status === 'absent' ? 'Provider reports no website; absence not independently confirmed' : 'Not provided; status unknown')}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '16px' }}><span style={{ color: 'var(--gray-dark)' }}>Website association</span><span>{(data.website_association_status || 'unknown').replaceAll('_', ' ')}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '16px' }}><span style={{ color: 'var(--gray-dark)' }}>Website association</span><span>{humanizeIdentifier(data.website_association_status)}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Address</span><span style={{ textAlign: 'right' }}>{data.address || 'Not provided'}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Rating / reviews</span><span>{data.rating == null ? 'Not provided' : `${data.rating} / ${data.reviewCount == null ? 'review count not provided' : `${data.reviewCount} reviews`}`}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Provider</span><span>{data.source_provider || 'Unknown'}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Category</span><span>{data.primary_category || 'Not provided'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Provider</span><span>{providerLabel(data.source_provider)}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Category</span><span>{humanizeIdentifier(data.primary_category, 'Not provided')}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '16px' }}><span style={{ color: 'var(--gray-dark)' }}>Operating status</span><span>{data.operating_status === 'open' ? 'Provider reports open' : data.operating_status === 'temporarily_closed' ? 'Provider reports temporarily closed' : 'Unknown in provider data'}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Verification</span><span>{data.website_inspected_at ? `Website inspected ${new Date(data.website_inspected_at).toLocaleDateString()}` : 'Provider data not independently verified'}</span></div>
             </div>

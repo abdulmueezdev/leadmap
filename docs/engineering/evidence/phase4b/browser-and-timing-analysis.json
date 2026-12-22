@@ -1,0 +1,44 @@
+{
+  "full_verifier_runs": [
+    {
+      "result": "failed",
+      "scenario": "synthetic user-attested research browser check",
+      "sanitized_reason": "The screen label changed to sentence capitalization while the assertion retained the old lowercase wording.",
+      "correction": "Updated the expected readable label."
+    },
+    {
+      "result": "failed",
+      "scenario": "synthetic browser login",
+      "sanitized_reason": "A browser protocol error occurred on the login page before an API or authentication request was observed.",
+      "root_cause": "Not established."
+    },
+    {
+      "result": "failed",
+      "scenario": "synthetic partial-audit history selection",
+      "observation": "The partial audit result was visibly rendered; the subsequent history selection expected lowercase 'completed' after the UI label became 'Completed'. The stage name did not advance after the result wait, so the failure was initially attributed to the preceding stage.",
+      "correction": "Made the history selection case-insensitive and recorded separate wait, screenshot, selection, and history-wait stages."
+    },
+    {
+      "result": "failed",
+      "scenario": "synthetic recommendation evidence expansion",
+      "observation": "The completed audit and recommendations were visibly rendered; the selector expected the previous lowercase accessible label after it became 'Technical seo'.",
+      "correction": "Updated the selector and separated the audit-result, recommendation, and evidence-expansion stages."
+    },
+    {
+      "result": "passed",
+      "integration_scenarios": "18 of 18",
+      "backend_tests": 157,
+      "frontend_tests": 23,
+      "synthetic_browser_screenshots": 22,
+      "browser_console_errors": 0,
+      "browser_page_errors": 0,
+      "offline_review_flow": "passed"
+    }
+  ],
+  "historical_audit_discovery_timing_issue": {
+    "deterministic_barrier_repetitions": 3,
+    "fixture_only": true,
+    "prior_issue_root_cause": "Not established by this evidence.",
+    "claim_of_flakiness_fixed": false
+  }
+}

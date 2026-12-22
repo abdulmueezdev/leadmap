@@ -4,11 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import Button from './ui/Button';
 import Input from './ui/Input';
+import { humanizeIdentifier, qualificationStatusLabel } from '../lib/presentation';
 
 const qualification = '/v1/qualification';
 const get = async (path) => (await api.get(qualification + path)).data;
 const write = async (path, data, method = 'post') => (await api[method](qualification + path, data)).data.data;
-const label = (name) => name?.replaceAll('_', ' ') || 'Unknown';
+const label = (name) => humanizeIdentifier(name);
 const score = (value) => value ?? 'Unavailable';
 const choices = ['qualified', 'promising', 'research_needed', 'low_opportunity', 'outside_target', 'excluded'];
 const services = ['new_website_development', 'website_redesign', 'mobile_optimization',
@@ -135,11 +136,11 @@ export function LeadQualification({ lead, profileId }) {
     {(query.isError || context.profiles.isError) && <p role="alert">Qualification is temporarily unavailable.</p>}
     {current && <>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-        <strong>{label(current.status)} · Priority {score(current.priority.value)}</strong>
+        <strong>{qualificationStatusLabel(current.status)} · Priority {score(current.priority.value)}</strong>
         <Button aria-label="Save current qualification" onClick={() => save.mutate()} disabled={save.isPending}>SAVE CURRENT QUALIFICATION</Button>
       </div>
       {save.isError && <p role="alert">Qualification could not be saved.</p>}
-      <small>Audit evidence {current.audit_freshness} · {current.model_version} · profile revision {current.profile_revision}</small>
+      <small>Audit evidence: {humanizeIdentifier(current.audit_freshness)}</small>
       <small>Buying interest: not assessed. A user assessment is attested evidence, not an independent review.</small>
       <div style={grid}>
         {[['Opportunity', current.opportunity], ['Evidence confidence', current.confidence],
@@ -221,11 +222,11 @@ export function QualificationQueue() {
       <div><Button disabled={!selectedId || !selected.length || process.isPending || ['pending', 'running'].includes(batchRow?.status)}
         onClick={() => process.mutate()}>SAVE SELECTED QUALIFICATIONS</Button></div>
       <small>Select up to 20. The worker uses existing evidence and processes one lead at a time.</small>
-      {batchRow && <div role="status">Batch {batchRow.status} · {batchRow.processed} of {batchRow.total}
-        {batchRow.error_code && ' · ' + label(batchRow.error_code)}
+      {batchRow && <div role="status">Qualification batch: {humanizeIdentifier(batchRow.status)} · {batchRow.processed} of {batchRow.total}
+        {batchRow.error_code && ' · The request stopped before completion.'}
         {['pending', 'running'].includes(batchRow.status) && <Button variant="outline" onClick={() => cancel.mutate()}>CANCEL BATCH</Button>}
         {batchRow.items.some((item) => item.status === 'failed') && <ul>{batchRow.items.filter((item) => item.status === 'failed').map((item) =>
-          <li key={item.place_id}><Link to={'/leads/' + item.place_id}>Lead</Link> · {label(item.error_code)}</li>)}</ul>}
+          <li key={item.place_id}><Link to={'/leads/' + item.place_id}>Lead</Link> · Qualification could not complete; refresh to review the available evidence.</li>)}</ul>}
       </div>}
       {(queue.isError || process.isError) && <p role="alert">The qualification request could not complete.</p>}
       {queue.data?.meta?.truncated && <small>Showing the latest 100 permitted leads before filtering.</small>}
@@ -236,9 +237,9 @@ export function QualificationQueue() {
             <td><input type="checkbox" aria-label={'Select ' + row.name} checked={selected.includes(row.place_id)} disabled={!selected.includes(row.place_id) && selected.length >= 20}
               onChange={(event) => setSelected(event.target.checked ? [...selected, row.place_id] : selected.filter((id) => id !== row.place_id))} /></td>
             <td><Link to={'/leads/' + row.place_id}>{row.name}</Link><br /><small>{row.city}</small></td>
-            <td>{label(row.classification)}</td><td>{score(row.eligible_priority)}</td><td>{label(service || row.primary_service)}</td>
+          <td>{qualificationStatusLabel(row.classification)}</td><td>{score(row.eligible_priority)}</td><td>{label(service || row.primary_service)}</td>
             <td>{score((service ? row.services.find((item) => item.service === service)?.confidence : row.confidence)?.value)}</td>
-            <td>{score(row.contactability.value)}</td><td>{score(row.fit.value)}</td><td>{row.audit_freshness}</td>
+            <td>{score(row.contactability.value)}</td><td>{score(row.fit.value)}</td><td>{humanizeIdentifier(row.audit_freshness)}</td>
           </tr>)}</tbody>
         </table>
       </div> : <p>{selectedId ? (queue.isLoading ? 'Loading qualification…' : 'No leads match these filters.') : 'Choose or create a profile to show current qualifications.'}</p>}
