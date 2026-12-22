@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://127.0.0.1/readiness_test")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+import phase4d_live_pilot_smoke
 import local_pilot
 
 
@@ -54,6 +55,24 @@ class LocalPilotReadinessTests(unittest.TestCase):
         self.assertEqual(output[0]["code"], "authorized_mac_unavailable")
         self.assertFalse(output[0]["query_started"])
         run.assert_not_called()
+
+
+class LiveWebsiteAuditModeTests(unittest.TestCase):
+    def test_live_website_audit_is_disabled_by_default(self):
+        env = phase4d_live_pilot_smoke._website_audit_env(False)
+        self.assertEqual(env["WEBSITE_AUDIT_ENABLED"], "false")
+        self.assertEqual(env["WEBSITE_AUDIT_FIXTURE_MODE"], "false")
+        self.assertEqual(env["LEADMAP_SKIP_LIVE_WEBSITE_AUDIT"], "true")
+
+    def test_explicit_live_website_audit_uses_safe_live_mode(self):
+        env = phase4d_live_pilot_smoke._website_audit_env(True)
+        self.assertEqual(env["WEBSITE_AUDIT_ENABLED"], "true")
+        self.assertEqual(env["WEBSITE_AUDIT_FIXTURE_MODE"], "false")
+        self.assertNotIn("LEADMAP_SKIP_LIVE_WEBSITE_AUDIT", env)
+        notes = phase4d_live_pilot_smoke._sanitize_result(
+            {}, {}, include_live_website_audit=True
+        )["measurement_notes"]
+        self.assertIn("One permitted live website audit ran outside discovery timing.", notes)
 
     def test_start_action_never_reinitializes_or_stops_existing_database(self):
         with patch.object(local_pilot, "_database_running", side_effect=[False, True]), \

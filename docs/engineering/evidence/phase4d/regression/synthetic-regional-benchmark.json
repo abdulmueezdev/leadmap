@@ -1,10 +1,10 @@
 {
   "cache_cleared_per_run": false,
   "candidates_examined_per_run": 2002,
-  "cold_index_max_seconds": 0.27428,
-  "cold_index_median_seconds": 0.27317,
-  "cold_process_max_seconds": 0.90866,
-  "cold_process_median_seconds": 0.89906,
+  "cold_index_max_seconds": 0.29543,
+  "cold_index_median_seconds": 0.29097,
+  "cold_process_max_seconds": 0.96709,
+  "cold_process_median_seconds": 0.96311,
   "cold_process_runs": 5,
   "duplicate_identities_per_run": 0,
   "eligible_candidates_ranked_per_run": 2000,
@@ -17,8 +17,8 @@
   "returned_per_run": 20,
   "suppressed_per_run": 2,
   "synthetic_records_in_active_index": 2002,
-  "warm_process_index_max_seconds": 0.27146,
-  "warm_process_index_median_seconds": 0.20039,
+  "warm_process_index_max_seconds": 0.29005,
+  "warm_process_index_median_seconds": 0.20985,
   "warm_process_runs": 5,
-  "warm_process_total_seconds": 1.69586
+  "warm_process_total_seconds": 1.81289
 }

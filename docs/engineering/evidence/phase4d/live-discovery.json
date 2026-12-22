@@ -10,41 +10,41 @@
   "fresh_process_trials": {
     "all_live_and_provenanced": true,
     "api_submit_ms": [
-      134,
-      108,
-      114,
+      144,
+      147,
+      123,
       112,
-      113
+      115
     ],
     "browser_render_after_navigation_ms": [
-      161,
-      162,
-      156,
-      157,
-      155
+      171,
+      182,
+      190,
+      183,
+      184
     ],
     "completed_trials": 5,
     "end_to_end_display_ms": [
-      1887,
-      1861,
-      1853,
-      1857,
-      1853
+      1910,
+      1925,
+      1897,
+      1890,
+      1884
     ],
-    "median_end_to_end_ms": 1857,
+    "median_end_to_end_ms": 1897,
     "post_completion_authenticated_readback_ms": [
-      80,
-      78,
-      78,
-      76,
-      78
+      88,
+      91,
+      179,
+      81,
+      89
     ],
     "queue_delay_ms": [
-      121,
-      121,
-      125,
-      125,
-      124
+      128,
+      153,
+      140,
+      126,
+      134
     ],
     "results_per_trial": [
       20,
@@ -55,11 +55,11 @@
     ],
     "under_10_seconds": 5,
     "worker_execution_ms": [
-      515,
-      526,
-      525,
-      528,
-      525
+      534,
+      548,
+      549,
+      553,
+      570
     ]
   },
   "index_records": 1995,
@@ -77,13 +77,13 @@
     "source_license_present": true,
     "source_provider": "overture_places",
     "source_release_present": true,
-    "website_audit_identity_status": null,
-    "website_audit_status": "not_run_discovery_timing_excluded"
+    "website_audit_identity_status": "candidate_uncertain",
+    "website_audit_status": "completed"
   },
   "location": "lahore_pk",
   "measurement_notes": [
     "End-to-end timing runs from Discover submission through 20 visible lead links.",
-    "Website auditing was skipped and is excluded from discovery timings.",
+    "One permitted live website audit ran outside discovery timing.",
     "Authenticated API readback measures persistence after completion; database write time is not separately instrumented.",
     "Only allowlisted aggregate timing, counts, and statuses are written; no business-level fields or identifiers are retained here."
   ],
@@ -116,41 +116,41 @@
   "warm_process_trials": {
     "all_live_and_provenanced": true,
     "api_submit_ms": [
-      108,
-      77,
+      117,
+      78,
+      84,
       76,
-      77,
-      77
+      103
     ],
     "browser_render_after_navigation_ms": [
-      162,
-      118,
-      134,
-      143,
-      133
+      160,
+      123,
+      141,
+      163,
+      135
     ],
     "completed_trials": 5,
     "end_to_end_display_ms": [
       1860,
-      1785,
-      1792,
-      1812,
-      1786
+      1788,
+      1793,
+      1829,
+      1831
     ],
-    "median_end_to_end_ms": 1792,
+    "median_end_to_end_ms": 1829,
     "post_completion_authenticated_readback_ms": [
+      79,
       77,
-      74,
-      76,
-      75,
-      74
+      78,
+      100,
+      77
     ],
     "queue_delay_ms": [
-      122,
-      52,
-      51,
+      132,
       53,
-      51
+      56,
+      55,
+      68
     ],
     "results_per_trial": [
       20,
@@ -161,11 +161,11 @@
     ],
     "under_10_seconds": 5,
     "worker_execution_ms": [
-      526,
-      546,
-      495,
-      538,
-      504
+      569,
+      644,
+      509,
+      547,
+      609
     ]
   }
 }

@@ -25,23 +25,23 @@
 
 The authorized Mac was available. The protected database was already running, migration `aa21b847c30d` was applied additively, and the no-query preflight passed before live testing. The active Lahore index remained at 1,995 records on pinned release `2026-11-18.0`, schema `v2.0.0`. No Overture re-ingestion occurred.
 
-The actual frontend, API, PostgreSQL, Redis, worker and disposable local authentication were exercised with service `new_website_development`, category `restaurants`, Lahore, and a 20-result cap. Every one of ten UI submissions completed with 20 real results, source license and attribution present, and all 20 lead links visible. Website audits were not run and are excluded from timing.
+The actual frontend, API, PostgreSQL, Redis, worker and disposable local authentication were exercised with service `new_website_development`, category `restaurants`, Lahore, and a 20-result cap. Every one of ten UI submissions completed with 20 real results, source license and attribution present, and all 20 lead links visible. Discovery timings exclude website auditing. One explicitly enabled, bounded live website audit then completed through the lead-detail workflow; it preserved `candidate_uncertain` identity because the available evidence did not independently verify the website association.
 
 | Measurement | Fresh process (5 runs) | Warm process (5 runs) |
 |---|---:|---:|
-| End-to-end, submit to 20 visible links | 1,853–1,887 ms; median **1,857 ms** | 1,785–1,860 ms; median **1,792 ms** |
-| API submission | 108–134 ms; median 113 ms | 76–108 ms; median 77 ms |
-| Queue delay | 121–125 ms; median 124 ms | 51–122 ms; median 52 ms |
-| Worker execution | 515–528 ms; median 525 ms | 495–546 ms; median 526 ms |
-| Browser render after opening results | 155–162 ms; median 157 ms | 118–162 ms; median 134 ms |
-| Authenticated API readback after completion | 76–80 ms; median 78 ms | 74–77 ms; median 75 ms |
+| End-to-end, submit to 20 visible links | 1,884–1,925 ms; median **1,897 ms** | 1,788–1,860 ms; median **1,829 ms** |
+| API submission | 112–147 ms; median 123 ms | 76–117 ms; median 84 ms |
+| Queue delay | 126–153 ms; median 134 ms | 53–132 ms; median 56 ms |
+| Worker execution | 534–570 ms; median 549 ms | 509–644 ms; median 569 ms |
+| Browser render after opening results | 171–190 ms; median 183 ms | 123–163 ms; median 141 ms |
+| Authenticated API readback after completion | 81–179 ms; median 89 ms | 77–100 ms; median 78 ms |
 | 10-second target | **5/5 passed** | **5/5 passed** |
 
-The results are comparable with the Phase 4B medians of 1,866 ms fresh and 1,806 ms warm. Measurements exclude website audits. Persistence timing is an authenticated API readback after completion; database write time was not instrumented separately.
+The results are within 31 ms fresh and 23 ms warm of the Phase 4B medians (1,866 ms fresh; 1,806 ms warm). The one website audit was run outside these timings. Persistence timing is an authenticated API readback after completion; database write time was not instrumented separately.
 
 Restart recovery passed: after API/worker restart, the completed scan and all 20 lead links remained readable through authenticated API and a reloaded browser page. Cross-tenant lead/scan access returned 404. Suppression excluded a result for its owner, replenished that owner’s list to 20, and left the same business visible to the other tenant; the test suppression was then removed. Active worker cancellation passed while gathering, produced no partial records, and left zero active/reserved queue entries.
 
-The product detail view rendered source attribution and the provider website association as uncertain. Qualification returned `research_needed`; buying interest remained unassessed; no human review label was created. This is product behavior evidence, not commercial validation.
+The product detail view rendered source attribution and the provider website association as uncertain. The live website audit completed but left identity `candidate_uncertain`; qualification returned `research_needed`, buying interest remained unassessed, and no human review label was created. This is product behavior evidence, not commercial validation.
 
 Sanitized measurements are in [live-discovery.json](evidence/phase4d/live-discovery.json); the final no-query readiness result is in [pilot-readiness.json](evidence/phase4d/pilot-readiness.json).
 
@@ -49,8 +49,8 @@ Sanitized measurements are in [live-discovery.json](evidence/phase4d/live-discov
 
 - A synthetic 2,002-row regional index (2 suppressed, 2,000 eligible) was fully scanned and ranked before the 20-result limit. Five fresh processes and five warm runs returned 20 records each with no duplicate identities and no remote Overture request.
 - Synthetic benchmark: cold-process median 0.89906 s; cold index-query median 0.27317 s; warm index-query median 0.20039 s. This is local synthetic service-layer evidence, not a real-world performance claim.
-- The complete verifier passed fresh and upgrade migrations, 177 backend tests, 33 frontend tests, 19 integration scenarios, the synthetic browser workflow, lint, build, and offline reviewer workflow.
-- Repeated audit-discovery barrier evidence passed three synthetic repetitions (maximum start wait 74.2 ms; minimum overlap 296.1 ms). It does not prove that every historical timing or concurrency issue has been resolved.
+- The complete verifier passed fresh and upgrade migrations, 179 backend tests, 33 frontend tests, 19 integration scenarios, the synthetic browser workflow, lint, build, and offline reviewer workflow.
+- Repeated audit-discovery barrier evidence passed three synthetic repetitions (maximum start wait 76.1 ms; minimum overlap 314.6 ms). It does not prove that every historical timing or concurrency issue has been resolved.
 - The build reports a 715.54 kB minified JavaScript entry chunk (201.02 kB gzip), above the 500 kB advisory threshold. Build succeeded; chunk splitting remains a product optimization.
 
 ## Governance and remaining blockers

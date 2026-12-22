@@ -9,6 +9,7 @@ regional index is read in place; it is never refreshed or re-ingested.
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -141,7 +142,12 @@ def _summary_trials(value: object) -> dict[str, object]:
     return output
 
 
-def _sanitize_result(value: object, readiness: dict[str, object]) -> dict[str, object]:
+def _sanitize_result(
+    value: object,
+    readiness: dict[str, object],
+    *,
+    include_live_website_audit: bool = False,
+) -> dict[str, object]:
     source = value if isinstance(value, dict) else {}
     restart = source.get("restart_recovery") if isinstance(source.get("restart_recovery"), dict) else {}
     detail = source.get("lead_detail_website_and_qualification") if isinstance(source.get("lead_detail_website_and_qualification"), dict) else {}
@@ -189,14 +195,26 @@ def _sanitize_result(value: object, readiness: dict[str, object]) -> dict[str, o
         },
         "measurement_notes": [
             "End-to-end timing runs from Discover submission through 20 visible lead links.",
-            "Website auditing was skipped and is excluded from discovery timings.",
+            ("One permitted live website audit ran outside discovery timing."
+             if include_live_website_audit else
+             "Website auditing was skipped and is excluded from discovery timings."),
             "Authenticated API readback measures persistence after completion; database write time is not separately instrumented.",
             "Only allowlisted aggregate timing, counts, and statuses are written; no business-level fields or identifiers are retained here.",
         ],
     }
 
 
-def main() -> int:
+def _website_audit_env(include_live_website_audit: bool) -> dict[str, str]:
+    env = {
+        "WEBSITE_AUDIT_ENABLED": "true" if include_live_website_audit else "false",
+        "WEBSITE_AUDIT_FIXTURE_MODE": "false",
+    }
+    if not include_live_website_audit:
+        env["LEADMAP_SKIP_LIVE_WEBSITE_AUDIT"] = "true"
+    return env
+
+
+def main(*, include_live_website_audit: bool = False) -> int:
     if not PYTHON.is_file() or not REDIS_SERVER.is_file() or not PUPPETEER.is_file():
         print(json.dumps({"status": "blocked", "code": "local_runtime_component_missing"}))
         return 2
@@ -277,8 +295,7 @@ def main() -> int:
         "REGIONAL_INDEX_ENABLED": "true",
         "MOCK_DATA_MODE": "false",
         "GOOGLE_PLACES_STORAGE_APPROVED": "false",
-        "WEBSITE_AUDIT_ENABLED": "false",
-        "WEBSITE_AUDIT_FIXTURE_MODE": "false",
+        **_website_audit_env(include_live_website_audit),
         "MAX_SCAN_RESULTS": "60",
         "SCAN_TIMEOUT_SECONDS": "300",
         "ENCRYPTION_KEY": secrets.token_hex(32),
@@ -302,7 +319,6 @@ def main() -> int:
         "VITE_API_URL": api_url,
         "VITE_SUPABASE_URL": auth_url,
         "VITE_SUPABASE_ANON_KEY": anon_key,
-        "LEADMAP_SKIP_LIVE_WEBSITE_AUDIT": "true",
         "PHASE3H_LOG_DIR": str(run_dir),
         "PUPPETEER_EXECUTABLE_PATH": str(PUPPETEER),
     }
@@ -345,7 +361,7 @@ def main() -> int:
             raw = json.loads(stdout)
         except (ValueError, TypeError):
             raise RuntimeError("real_ui_validation_result_invalid") from None
-        safe = _sanitize_result(raw, readiness)
+        safe = _sanitize_result(raw, readiness, include_live_website_audit=include_live_website_audit)
         safe["status"] = "passed" if driver_process.returncode == 0 and raw.get("status") == "completed" else "failed"
         safe["pilot_preflight"] = "passed"
         EVIDENCE.parent.mkdir(parents=True, exist_ok=True)
@@ -372,4 +388,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--include-live-website-audit", action="store_true",
+        help="also run the single website audit in the existing real lead-detail flow",
+    )
+    arguments = parser.parse_args()
+    raise SystemExit(main(include_live_website_audit=arguments.include_live_website_audit))
