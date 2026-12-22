@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, MapPin, Search } from 'lucide-react';
 import Button from '../components/ui/Button';
@@ -55,6 +55,103 @@ function ProgressBar({ label, value }) {
     <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-ui)', fontSize: '12px', textTransform: 'uppercase' }}><span>{label}</span><span>{Math.floor(value)}%</span></div>
     <div style={{ height: '8px', background: 'var(--gray-light)', border: 'var(--border)' }}><div style={{ width: `${value}%`, height: '100%', background: 'var(--green)', transition: 'width 0.3s' }} /></div>
   </div>;
+}
+
+const RESEARCH_PRIORITIES = [
+  'Ready for further research',
+  'Additional evidence needed',
+  'Limited research information',
+  'Not relevant to selected service',
+];
+
+const FILTER_SELECT_STYLE = { ...fieldStyle, height: '40px', fontSize: '13px' };
+
+function CandidateList({ candidates, profileId, scanId, navigate }) {
+  const [priorityFilter, setPriorityFilter] = useState('all');
+  const [qualificationFilter, setQualificationFilter] = useState('all');
+  const [websiteFilter, setWebsiteFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('priority');
+  const [page, setPage] = useState(0);
+  const pageSize = 10;
+
+  const visibleCandidates = useMemo(() => {
+    const filtered = candidates.filter((candidate) => {
+      if (priorityFilter !== 'all' && candidate.research_priority?.label !== priorityFilter) return false;
+      if (qualificationFilter !== 'all' && candidate.status !== qualificationFilter) return false;
+      if (websiteFilter === 'candidate' && candidate.website?.status !== 'unverified_candidate') return false;
+      if (websiteFilter === 'verified' && candidate.website?.association_status !== 'verified_official') return false;
+      if (websiteFilter === 'unavailable' && candidate.website?.candidate_url) return false;
+      return true;
+    });
+    if (sortBy === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name) || a.place_id.localeCompare(b.place_id));
+    else if (sortBy === 'category') filtered.sort((a, b) => (a.category || '').localeCompare(b.category || '') || a.name.localeCompare(b.name));
+    else if (sortBy === 'freshness') {
+      const order = { fresh: 0, stale: 1, unavailable: 2 };
+      filtered.sort((a, b) => (order[a.research_priority?.evidence_freshness] ?? 3) - (order[b.research_priority?.evidence_freshness] ?? 3) || a.name.localeCompare(b.name));
+    }
+    return filtered;
+  }, [candidates, priorityFilter, qualificationFilter, websiteFilter, sortBy]);
+  const pageCount = Math.max(1, Math.ceil(visibleCandidates.length / pageSize));
+  const pageCandidates = visibleCandidates.slice(page * pageSize, (page + 1) * pageSize);
+  const firstVisible = visibleCandidates.length ? page * pageSize + 1 : 0;
+  const lastVisible = Math.min((page + 1) * pageSize, visibleCandidates.length);
+
+  return <>
+    <fieldset style={{ margin: '12px 0', padding: '12px', border: 'var(--border)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: '12px' }}>
+      <legend>Filter and sort research candidates</legend>
+      <label style={{ display: 'grid', gap: 5, fontSize: 13 }}>Research priority
+        <select aria-label="Filter by research priority" value={priorityFilter} onChange={(event) => { setPriorityFilter(event.target.value); setPage(0); }} style={FILTER_SELECT_STYLE}>
+          <option value="all">All priorities</option>{RESEARCH_PRIORITIES.map((label) => <option key={label} value={label}>{label}</option>)}
+        </select>
+      </label>
+      <label style={{ display: 'grid', gap: 5, fontSize: 13 }}>Qualification
+        <select aria-label="Filter by qualification" value={qualificationFilter} onChange={(event) => { setQualificationFilter(event.target.value); setPage(0); }} style={FILTER_SELECT_STYLE}>
+          <option value="all">All qualification statuses</option>{['qualified', 'promising', 'research_needed', 'low_opportunity', 'outside_target', 'excluded'].map((value) => <option key={value} value={value}>{qualificationStatusLabel(value)}</option>)}
+        </select>
+      </label>
+      <label style={{ display: 'grid', gap: 5, fontSize: 13 }}>Website evidence
+        <select aria-label="Filter by website evidence" value={websiteFilter} onChange={(event) => { setWebsiteFilter(event.target.value); setPage(0); }} style={FILTER_SELECT_STYLE}>
+          <option value="all">All website evidence</option><option value="candidate">Unverified candidate URL</option><option value="verified">Verified official website</option><option value="unavailable">No URL listed</option>
+        </select>
+      </label>
+      <label style={{ display: 'grid', gap: 5, fontSize: 13 }}>Sort results
+        <select aria-label="Sort research results" value={sortBy} onChange={(event) => { setSortBy(event.target.value); setPage(0); }} style={FILTER_SELECT_STYLE}>
+          <option value="priority">Research priority</option><option value="freshness">Evidence freshness</option><option value="name">Business name</option><option value="category">Business category</option>
+        </select>
+      </label>
+    </fieldset>
+    <p role="status">Showing {firstVisible}–{lastVisible} of {visibleCandidates.length} matching research candidates ({candidates.length} total). Research priority does not indicate qualification, demand, or buying intent.</p>
+    {visibleCandidates.length === 0 && <p role="status">No candidates match these filters. Change one or more filters to view the available results.</p>}
+    {pageCandidates.map((candidate) => <article key={candidate.place_id} style={{ borderTop: '1px solid var(--gray-light)', padding: '16px 0', display: 'grid', gap: 8 }}>
+      <h3 style={{ margin: 0 }}>{candidate.name} <small style={{ fontWeight: 400 }}>· {candidate.city}</small></h3>
+      <p style={{ margin: 0 }}><strong>Research priority: {candidate.research_priority?.label || 'Limited research information'}</strong> · Qualification: {qualificationStatusLabel(candidate.status)}</p>
+      <p style={{ margin: 0 }}>{candidate.research_priority?.reason || candidate.selected_why}</p>
+      <p style={{ margin: 0 }}><strong>Service:</strong> {humanizeIdentifier(candidate.service)} · <strong>Category:</strong> {humanizeIdentifier(candidate.category || 'unknown')} · <strong>Website:</strong> {humanizeIdentifier(candidate.website.status)} · <strong>Website review:</strong> {humanizeIdentifier(candidate.audit.status)}</p>
+      <div>
+        <strong>Available evidence</strong>
+        <ul>{(candidate.research_priority?.available_evidence || []).map((item) => <li key={item}>{item}</li>)}</ul>
+        {!candidate.research_priority?.available_evidence?.length && <p>No current evidence has been recorded.</p>}
+      </div>
+      <div>
+        <strong>Still unknown</strong>
+        {(candidate.research_priority?.missing_information || []).length
+          ? <ul>{candidate.research_priority.missing_information.map((item) => <li key={item}>{item}</li>)}</ul>
+          : <p>No additional research gaps are recorded in this summary.</p>}
+      </div>
+      {(candidate.research_priority?.contradictions || []).length > 0 && <div><strong>Conflicting evidence</strong><ul>{candidate.research_priority.contradictions.map((item) => <li key={item}>{item}</li>)}</ul></div>}
+      <p style={{ margin: 0 }}><strong>Qualification assessment:</strong> {candidate.evidence_reason || 'The existing qualification rules have not established a service opportunity.'}</p>
+      <small>{candidate.research_priority?.qualification_note}</small>
+      <p style={{ margin: 0 }}><strong>Suggested next research action:</strong> {candidate.next_research_action || candidate.research_priority?.next_action}</p>
+      {candidate.research_priority?.audit_failure_explanation && <p role="status" style={{ margin: 0 }}>{candidate.research_priority.audit_failure_explanation}</p>}
+      <small style={{ color: 'var(--gray-mid)' }}>Source: {providerLabel(candidate.provenance.provider)} · release {candidate.provenance.release} · {candidate.provenance.attribution || candidate.provenance.license_id}</small>
+      <div><Button variant="ghost" onClick={() => navigate(`/leads/${candidate.place_id}?profile_id=${profileId}&scan_id=${scanId}`)}>REVIEW CANDIDATE</Button></div>
+    </article>)}
+    {visibleCandidates.length > pageSize && <nav aria-label="Research result pages" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '12px 0' }}>
+      <Button variant="outline" onClick={() => setPage((current) => Math.max(0, current - 1))} disabled={page === 0}>Previous results</Button>
+      <span aria-live="polite">Page {page + 1} of {pageCount}</span>
+      <Button variant="outline" onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))} disabled={page >= pageCount - 1}>Next results</Button>
+    </nav>}
+  </>;
 }
 
 export default function DiscoverPage() {
@@ -217,9 +314,9 @@ export default function DiscoverPage() {
           <Button onClick={() => navigate(`/leads?scan_id=${scanId}`)}>VIEW LEADS →</Button>
         </div>}
         {scan?.opportunity_intent && scan?.status === 'completed' && <section aria-label="Opportunity candidate results" style={{ borderTop: '1px solid var(--gray-light)', paddingTop: 18 }}>
-          <h2>Service research results</h2>{opportunityQuery.isLoading && <p>Loading qualification evidence…</p>}{opportunityQuery.isError && <p role="alert">Results could not be loaded. Previously saved leads remain available.</p>}
+          <h2>Service research results</h2><p>Research candidates are ordered by evidence availability and service relevance. They are not confirmed opportunities.</p>{opportunityQuery.isLoading && <p role="status">Loading qualification and research evidence…</p>}{opportunityQuery.isError && <p role="alert">Results could not be loaded. Previously saved leads remain available.</p>}
           {opportunityQuery.data && <><p>{Object.entries(opportunityQuery.data.summary).filter(([key]) => ['discovered_records','qualified_prospects','promising_candidates','research_needed','low_opportunity','failed_or_restricted_audits'].includes(key)).map(([key,value]) => `${opportunityMetricLabel(key)}: ${value}`).join(' · ')}</p>
-            {opportunityQuery.data.candidates.map((candidate) => <article key={candidate.place_id} style={{ borderTop: '1px solid var(--gray-light)', padding: '12px 0' }}><strong>{candidate.name}</strong> · {candidate.city} · {qualificationStatusLabel(candidate.status)}<p>{candidate.selected_why}</p><small>Evidence observed: {(candidate.known_evidence || []).map((item) => humanizeIdentifier(item)).join(', ') || 'None recorded yet'} · Next step: {candidate.missing_evidence || 'Review the available evidence'} · Website information: {humanizeIdentifier(candidate.website.status)} · Website check: {humanizeIdentifier(candidate.audit.status)}</small><div><Button variant="ghost" onClick={() => navigate(`/leads/${candidate.place_id}?profile_id=${opportunityQuery.data.profile_id}&scan_id=${scanId}`)}>REVIEW CANDIDATE</Button></div></article>)}</>}
+            <CandidateList candidates={opportunityQuery.data.candidates} profileId={opportunityQuery.data.profile_id} scanId={scanId} navigate={navigate} /></>}
         </section>}
         {active && <Button variant="ghost" onClick={() => cancelScan.mutate(scanId)} disabled={cancelScan.isPending || scan?.cancel_requested}>{scan?.cancel_requested ? 'CANCELLATION REQUESTED…' : 'CANCEL SCAN'}</Button>}
       </>}

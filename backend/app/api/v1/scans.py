@@ -23,6 +23,7 @@ from app.services.discovery_locations import get_location
 from app.services.overture_places import CATEGORY_LABELS, CATEGORY_MAP
 from app.services.data_policy import can_analyze
 from app.services.qualification import CHANNELS, SERVICES
+from app.services.opportunity_research import assess_research_candidate, research_sort_key
 from app.services.discovery_locations import public_location_catalog
 from app.services.regional_discovery import regional_index_status
 from app.api.v1.pilot_access import require_regional_pilot_access, require_user_pilot_access
@@ -232,7 +233,8 @@ async def create_scan(
                 "location": "provider_query_and_qualification_filter",
                 "indicators": "research_hints_only",
                 "preferred_channels": "qualification_priority_preference_only_no_consent",
-                "max_candidates": "provider_result_limit",
+                "max_candidates": "bounded_permitted_candidates_ranked_before_result_limit",
+                "research_priority": "advisory_research_readiness_separate_from_qualification",
             },
         }
         request.query = ", ".join(CATEGORY_LABELS[value] for value in request.opportunity.categories)
@@ -405,6 +407,18 @@ async def opportunity_results(
         groups.setdefault(business_key(place), []).append(place.id)
     intent = session.opportunity_intent
     service = intent["service"]
+    # Preserve the service-aware order used before the provider result cap.
+    # Reconstructing the same stable key from persisted provider fields avoids
+    # storing duplicate business identifiers or changing retention behavior.
+    place_rows.sort(key=lambda place: research_sort_key({
+        "external_provider_id": place.external_provider_id,
+        "primary_category": place.primary_category,
+        "secondary_categories": place.secondary_categories,
+        "place_types": place.place_types,
+        "website": place.website,
+        "website_association_status": place.website_association_status,
+        "operating_status": place.operating_status,
+    }, service))
     candidates = []
     statuses = Counter()
     audit_statuses = Counter()
@@ -429,13 +443,36 @@ async def opportunity_results(
                           investigation.status if investigation and investigation.status in {
                               "user_attested_absence", "not_found_within_scope", "unknown", "social_profile_only"
                           } else "unknown")
+        identity_current = bool(
+            audit and result and result.get("audit_freshness") == "fresh"
+            and audit.status in {"completed", "partial"}
+            and audit.identity_status == "verified_official"
+            and place.website_association_status == "verified_official"
+            and not (investigation and investigation.status == "contradicted")
+        )
+        research_priority = assess_research_candidate(
+            service,
+            categories=[place.primary_category, *(place.secondary_categories or []), *(place.place_types or [])],
+            website_url=place.website,
+            website_association_status=place.website_association_status,
+            operating_status=place.operating_status,
+            audit_status=audit_status,
+            audit_error_code=audit.error_code if audit else None,
+            audit_freshness=result.get("audit_freshness") if result else None,
+            identity_status=audit.identity_status if audit else None,
+            identity_current=identity_current,
+            investigation_status=investigation.status if investigation else None,
+        )
         candidates.append({
             "place_id": str(place.id), "name": place.name, "city": place.city, "country": place.country,
             "category": place.primary_category, "service": service, "status": status,
-            "selected_why": f"Matched {', '.join(intent['categories'])} in {place.city or intent.get('location_id')}; service intent is {service.replace('_', ' ')}.",
-            "known_evidence": decision.get("evidence_ids", []) if decision else [],
+            "selected_why": research_priority["reason"],
+            "available_evidence": research_priority["available_evidence"],
             "evidence_reason": decision.get("reason") if decision else "Qualification result is not available yet.",
-            "missing_evidence": decision.get("next_investigation") if decision else "Review the website association and available evidence.",
+            "missing_evidence": research_priority["missing_information"],
+            "contradictions": research_priority["contradictions"],
+            "next_research_action": research_priority["next_action"],
+            "research_priority": research_priority,
             "contact_channels": [item.get("channel") for item in (result.get("contactability", {}).get("evidence", []) if result else [])],
             "website": {"status": website_status, "candidate_url": place.website,
                         "investigation_id": investigation_ref, "association_status": place.website_association_status},
@@ -443,7 +480,8 @@ async def opportunity_results(
                       "identity_status": audit.identity_status if audit else None,
                       "id": str(audit.id) if audit else None},
             "provenance": {"provider": place.source_provider, "release": place.source_data_version,
-                           "license_id": place.license_id, "collected_at": place.collected_at.isoformat()+"Z" if place.collected_at else None},
+                           "license_id": place.license_id, "attribution": place.attribution,
+                           "collected_at": place.collected_at.isoformat()+"Z" if place.collected_at else None},
             "qualification_id": result.get("id") if result else None,
             "possible_duplicate": len(groups[business_key(place)]) > 1,
         })
@@ -469,7 +507,8 @@ async def opportunity_results(
                          "location": "provider_query_and_qualification_filter",
                          "indicators": "research_hints_only",
                          "preferred_channels": "qualification_priority_preference_only_no_consent",
-                         "max_candidates": "provider_result_limit",
+                         "max_candidates": "bounded_permitted_candidates_ranked_before_result_limit",
+                         "research_priority": "advisory_research_readiness_separate_from_qualification",
                      }), "summary": summary, "candidates": candidates},
             "meta": {"total": len(candidates)}, "errors": None}
 

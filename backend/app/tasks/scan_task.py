@@ -253,6 +253,7 @@ async def async_run_scan(session_id: str, expected_user_id: str) -> None:
                               if session.opportunity_intent else [session.category or ""])
                 places_data, provider_metadata = await search_regional_index(
                     db, user_uuid, categories, session.location_id or "", session.max_results,
+                    research_service=(session.opportunity_intent or {}).get("service"),
                     cancelled=lambda: _cancelled(db, scan_uuid),
                 )
                 session.provider_metadata = provider_metadata

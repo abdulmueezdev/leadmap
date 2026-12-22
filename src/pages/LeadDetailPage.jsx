@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Check, X, Star, Phone, ArrowLeft } from 'lucide-react';
 import { useLeadDetail } from '../hooks/useLeads';
+import { useOpportunityResults, useScanProgress } from '../hooks/useScan';
 import { useSuppressLead } from '../hooks/useSuppression';
 import ScoreBadge from '../components/ui/ScoreBadge';
 import SignalChip from '../components/ui/SignalChip';
@@ -9,7 +10,7 @@ import Button from '../components/ui/Button';
 import WebsiteAuditPanel from '../components/WebsiteAuditPanel';
 import { LeadQualification } from '../components/QualificationPanel';
 import WebsiteInvestigationPanel from '../components/WebsiteInvestigationPanel';
-import { humanizeIdentifier, providerLabel } from '../lib/presentation';
+import { humanizeIdentifier, providerLabel, qualificationStatusLabel } from '../lib/presentation';
 
 const SectionLabel = ({ children }) => (
   <h3 style={{
@@ -111,7 +112,12 @@ const LeadDetailPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const scanId = searchParams.get('scan_id');
+  const profileId = searchParams.get('profile_id');
   const { data, isLoading, isError } = useLeadDetail(id, scanId);
+  const { data: scan } = useScanProgress(scanId);
+  const isOpportunityScan = Boolean(scan?.status === 'completed' && scan?.opportunity_intent);
+  const opportunityQuery = useOpportunityResults(scanId, isOpportunityScan);
+  const opportunityCandidate = opportunityQuery.data?.candidates?.find((candidate) => candidate.place_id === id);
   const suppressLead = useSuppressLead();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -277,7 +283,29 @@ const LeadDetailPage = () => {
 
       </div>
 
-      <LeadQualification lead={data} profileId={searchParams.get('profile_id')} />
+      {scanId && isOpportunityScan && <Card>
+        <section aria-labelledby="service-research-heading" style={{ display: 'grid', gap: '12px' }}>
+          <div>
+            <SectionLabel>SERVICE RESEARCH</SectionLabel>
+            <h2 id="service-research-heading" style={{ margin: '4px 0' }}>Research summary</h2>
+          </div>
+          {opportunityQuery.isLoading && <p role="status">Loading this scan's research summary…</p>}
+          {opportunityQuery.isError && <p role="alert">The scan research summary is unavailable. Qualification and evidence history remain below.</p>}
+          {opportunityCandidate && <>
+            <p style={{ margin: 0 }}><strong>Service:</strong> {humanizeIdentifier(opportunityCandidate.service)} · <strong>Research priority:</strong> {opportunityCandidate.research_priority?.label || 'Limited research information'} · <strong>Qualification:</strong> {qualificationStatusLabel(opportunityCandidate.status)}</p>
+            <small>{opportunityCandidate.research_priority?.qualification_note}</small>
+            <p style={{ margin: 0 }}>{opportunityCandidate.research_priority?.reason}</p>
+            <div><strong>Available evidence</strong><ul>{(opportunityCandidate.research_priority?.available_evidence || []).map((item) => <li key={item}>{item}</li>)}</ul></div>
+            <div><strong>Still unknown</strong><ul>{(opportunityCandidate.research_priority?.missing_information || []).map((item) => <li key={item}>{item}</li>)}</ul></div>
+            {(opportunityCandidate.research_priority?.contradictions || []).length > 0 && <div><strong>Conflicting evidence</strong><ul>{opportunityCandidate.research_priority.contradictions.map((item) => <li key={item}>{item}</li>)}</ul></div>}
+            <p style={{ margin: 0 }}><strong>Suggested next research action:</strong> {opportunityCandidate.next_research_action || opportunityCandidate.research_priority?.next_action}</p>
+            {opportunityCandidate.research_priority?.audit_failure_explanation && <p role="status" style={{ margin: 0 }}>{opportunityCandidate.research_priority.audit_failure_explanation}</p>}
+            <small>Research priority is advisory and is not evidence of need, qualification, or buying intent. Use the evidence history below to add a permitted, sourced observation. No business contact is made here.</small>
+          </>}
+          {!opportunityQuery.isLoading && !opportunityQuery.isError && !opportunityCandidate && <p role="status">This scan has no research summary for this lead. The current lead evidence remains available below.</p>}
+        </section>
+      </Card>}
+      <LeadQualification lead={data} profileId={profileId} />
       <WebsiteInvestigationPanel leadId={data.id} />
       <WebsiteAuditPanel lead={data} />
       </>}

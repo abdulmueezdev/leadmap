@@ -1384,10 +1384,22 @@ async def _run_cases() -> None:
             result = await client.get(f"{API_URL}/v1/scans/{scan['id']}/opportunity-results", headers=_headers(USER_A))
             _assert(result.status_code == 200 and result.json()["data"]["summary"]["discovered_records"] > 0,
                     "opportunity_results_missing")
-            behavior = result.json()["data"]["behavior"]
+            opportunity_data = result.json()["data"]
+            _assert(all(candidate.get("research_priority", {}).get("label") in {
+                "Ready for further research", "Additional evidence needed",
+                "Limited research information", "Not relevant to selected service",
+            } for candidate in opportunity_data["candidates"]), "research_priority_label_missing")
+            _assert(all(isinstance(candidate.get("research_priority", {}).get("available_evidence"), list)
+                        and isinstance(candidate.get("research_priority", {}).get("missing_information"), list)
+                        and candidate.get("status") in {"qualified", "promising", "research_needed",
+                                                         "low_opportunity", "outside_target", "excluded"}
+                        for candidate in opportunity_data["candidates"]),
+                    "research_priority_not_separate_from_qualification")
+            behavior = opportunity_data["behavior"]
             _assert(behavior["indicators"] == "research_hints_only" and
                     behavior["preferred_channels"] == "qualification_priority_preference_only_no_consent" and
-                    behavior["categories"] == "provider_taxonomy_query_and_qualification_filter",
+                    behavior["categories"] == "provider_taxonomy_query_and_qualification_filter" and
+                    behavior["research_priority"] == "advisory_research_readiness_separate_from_qualification",
                     "opportunity_setting_behavior_not_disclosed")
             cross_tenant = await client.get(f"{API_URL}/v1/scans/{scan['id']}/opportunity-results", headers=_headers(USER_B))
             _assert(cross_tenant.status_code == 404, "opportunity_results_cross_tenant")

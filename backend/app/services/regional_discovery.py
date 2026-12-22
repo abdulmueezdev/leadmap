@@ -28,6 +28,8 @@ from app.services.data_policy import can_analyze, can_retain
 from app.services.discovery_locations import get_location
 from app.services.overture_places import CATEGORY_MAP
 from app.services.regional_index_integrity import entry_sha256
+from app.services.opportunity_research import RESEARCH_PRIORITY_VERSION, prioritize_before_limit
+from app.services.website_intelligence.recommendations import SERVICES
 
 
 PILOT_LOCATION = "lahore_pk"
@@ -274,6 +276,7 @@ async def search_many(
     location_id: str,
     max_results: int,
     *,
+    research_service: str | None = None,
     cancelled: Callable[[], Awaitable[bool]] | None = None,
     storage_checker: Callable[[], tuple[bool, str]] | None = None,
     authorization_checker: Callable[[], tuple[bool, str]] = pilot_authorization_status,
@@ -288,6 +291,8 @@ async def search_many(
     selected = list(dict.fromkeys(categories))
     if not selected or any(category not in CATEGORY_MAP for category in selected):
         raise RegionalIndexError("provider_unsupported_category")
+    if research_service is not None and research_service not in SERVICES:
+        raise RegionalIndexError("opportunity_service_unsupported")
     limit = max(1, min(int(max_results), settings.MAX_SCAN_RESULTS))
     status = await regional_index_status(db, location_id, storage_checker=storage_checker,
                                          authorization_checker=authorization_checker)
@@ -333,13 +338,16 @@ async def search_many(
         "genuine_exhaustion": False,
         "processing_failure": None,
     }
+    if research_service is not None:
+        metadata["research_priority_version"] = RESEARCH_PRIORITY_VERSION
+        metadata["ranking_before_result_limit"] = True
     rows: list[dict[str, Any]] = []
     seen: set[str] = set()
     last_id: str | None = None
     exhausted = False
     query_started = time.perf_counter()
     entry_columns = [column.name for column in RegionalIndexEntry.__table__.columns]
-    while len(rows) < limit:
+    while research_service is not None or len(rows) < limit:
         if cancelled and await cancelled():
             raise RegionalIndexError("scan_cancelled", metadata)
         authorization_ok, authorization_state = authorization_checker()
@@ -431,9 +439,9 @@ async def search_many(
                 "export_allowed": True,
                 "field_states": row.field_states,
             })
-            if len(rows) == limit:
+            if research_service is None and len(rows) == limit:
                 break
-        if len(rows) == limit:
+        if research_service is None and len(rows) == limit:
             break
         if len(page) < PAGE_SIZE:
             exhausted = True
@@ -446,8 +454,13 @@ async def search_many(
     ).execution_options(populate_existing=True))
     if not control or control.status != "active" or not control.pilot_expires_at or control.pilot_expires_at <= datetime.utcnow():
         raise RegionalIndexError("regional_index_expired", {"status": "expired"})
+    eligible_before_limit = len(rows)
+    if research_service is not None:
+        rows = prioritize_before_limit(rows, research_service, limit)
+        metadata["eligible_candidates_ranked"] = eligible_before_limit
+        metadata["eligible_candidates_before_limit"] = eligible_before_limit
     metadata["eligible_records_returned"] = len(rows)
-    metadata["genuine_exhaustion"] = exhausted and len(rows) < limit
+    metadata["genuine_exhaustion"] = exhausted and eligible_before_limit < limit
     metadata["query_completed"] = True
     metadata["query_seconds"] = round(time.perf_counter() - query_started, 4)
     metadata["processing_failure"] = None
