@@ -138,10 +138,22 @@ def upgrade() -> None:
 
     for table in ("project_plans", "proposals"):
         _enable_owner_rls(table)
-        op.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE {table} TO leadmap_app")
+        op.execute(f"""
+            DO $$ BEGIN
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'leadmap_app') THEN
+                    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE {table} TO leadmap_app;
+                END IF;
+            END $$
+        """)
     _enable_revision_rls()
-    op.execute("REVOKE ALL ON TABLE proposal_revisions FROM leadmap_app")
-    op.execute("GRANT SELECT, INSERT ON TABLE proposal_revisions TO leadmap_app")
+    op.execute("""
+        DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'leadmap_app') THEN
+                REVOKE ALL ON TABLE proposal_revisions FROM leadmap_app;
+                GRANT SELECT, INSERT ON TABLE proposal_revisions TO leadmap_app;
+            END IF;
+        END $$
+    """)
     op.execute("""
         CREATE FUNCTION leadmap_validate_commercial_pilot_scope() RETURNS trigger
         LANGUAGE plpgsql AS $$
