@@ -40,6 +40,15 @@ The full verifier's current-worktree scan passed before and after evidence packa
 
 The reachable-history audit continues to report 1,197 redacted inherited findings associated with the historical credential incident. This Phase 4B work does not add exposed credentials, and no history rewrite was performed. Administrator branch protection remains unresolved. Neither issue is treated as cleared by the current-worktree scan.
 
+## GitHub synchronization
+
+- Repository: [abdulmueezdev/leadmap](https://github.com/abdulmueezdev/leadmap)
+- Development branch: [codex/phase4b-real-product-validation](https://github.com/abdulmueezdev/leadmap/tree/codex/phase4b-real-product-validation)
+- The implementation checkpoint `d5b817222d743a4932ff2278f3f72ea08ef6f6fa` was pushed with `git push -u origin codex/phase4b-real-product-validation` (exit code 0). A subsequent exact-ref fetch confirmed the remote SHA matched.
+- GitHub Actions [LeadMap CI run 26](https://github.com/abdulmueezdev/leadmap/actions/runs/50938302494) completed successfully for that commit and the `push` event.
+- The worktree, staged index, and outgoing-commit secret scans passed. The reachable-history scan still reports 1,197 redacted inherited findings from the earlier credential incident; remediation and administrator branch protection remain owner blockers.
+- This report and evidence were then added as a documentation follow-up on the same branch. The final follow-up SHA and its commit-specific CI result are recorded in the final handoff.
+
 ## Acceptance gates
 
 | Gate | Result | Evidence and limitation |
@@ -51,6 +60,7 @@ The reachable-history audit continues to report 1,197 redacted inherited finding
 | Ten-second display target | Passed | 10/10 runs under 10 seconds; see aggregate measurements. |
 | Tenant isolation, suppression, cancellation, restart recovery | Passed | Verified through the actual local application with disposable accounts. |
 | Complete synthetic regression verifier | Passed | 157 backend, 23 frontend, 18 integration scenarios, browser E2E and offline review flow. |
+| Implementation commit push and GitHub CI | Passed | Exact remote SHA confirmed; Actions run 26 succeeded. A report-only follow-up is verified separately. |
 | Historical audit/discovery timing root cause | Unresolved | Three synthetic barrier repetitions passed; they do not establish the historical or production cause. |
 | Live expiry/revocation exercise | Not verified | Private authorization was not mutated; regression coverage remains. |
 | Successful live website observation | Deferred | DNS resolution failed; no page content was fetched. |

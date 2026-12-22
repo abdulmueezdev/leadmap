@@ -8,5 +8,6 @@ This directory contains aggregate-only live pilot evidence and a separate synthe
 - `reliability-isolation.json`: tenant, suppression, cancellation, restart, and cleanup outcomes.
 - `browser-and-timing-analysis.json`: sanitized stale browser assertion fixes, transient browser protocol error, final passing run, and unresolved historical timing issue.
 - `regression/`: sanitized full-verifier evidence and synthetic-fixture browser screenshots only. `manifest.json` marks the screenshots and fixtures as synthetic.
+- `PHASE_4B_REPORT.md` records the implementation checkpoint push and its successful GitHub Actions run; the final documentation follow-up is checked independently in the handoff.
 
 No real business rows, names, URLs, addresses, contact values, private manifests, credentials, environment files, raw logs, or real-business screenshots are included.
