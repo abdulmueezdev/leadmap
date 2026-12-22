@@ -30,12 +30,16 @@ async def run(user_id: UUID, count: int) -> dict[str, object]:
                     ["dentists"],
                     "lahore_pk",
                     20,
+                    research_service="new_website_development",
                     storage_checker=lambda: (True, "synthetic"),
                     authorization_checker=lambda: (True, "synthetic"),
                 )
                 elapsed.append(time.perf_counter() - started)
                 if (len(rows) != 20 or metadata.get("tenant_suppressed_exclusions") != 2
-                        or metadata.get("genuine_exhaustion") is not False):
+                        or metadata.get("genuine_exhaustion") is not False
+                        or metadata.get("eligible_candidates_ranked") != 2000
+                        or metadata.get("candidates_examined") != 2002
+                        or metadata.get("ranking_before_result_limit") is not True):
                     raise RuntimeError("synthetic_benchmark_assertion_failed")
     finally:
         await engine.dispose()
@@ -43,6 +47,9 @@ async def run(user_id: UUID, count: int) -> dict[str, object]:
         "runs": count,
         "returned_per_run": 20,
         "suppressed_per_run": 2,
+        "candidates_examined_per_run": 2002,
+        "eligible_candidates_ranked_per_run": 2000,
+        "ranking_before_result_limit": True,
         "median_index_seconds": round(statistics.median(elapsed), 5),
         "max_index_seconds": round(max(elapsed), 5),
     }

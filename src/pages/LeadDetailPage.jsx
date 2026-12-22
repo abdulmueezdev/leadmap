@@ -10,6 +10,7 @@ import Button from '../components/ui/Button';
 import WebsiteAuditPanel from '../components/WebsiteAuditPanel';
 import { LeadQualification } from '../components/QualificationPanel';
 import WebsiteInvestigationPanel from '../components/WebsiteInvestigationPanel';
+import ProspectManagementPanel from '../components/ProspectManagementPanel';
 import { humanizeIdentifier, providerLabel, qualificationStatusLabel } from '../lib/presentation';
 
 const SectionLabel = ({ children }) => (
@@ -306,6 +307,7 @@ const LeadDetailPage = () => {
         </section>
       </Card>}
       <LeadQualification lead={data} profileId={profileId} />
+      <ProspectManagementPanel lead={data} />
       <WebsiteInvestigationPanel leadId={data.id} />
       <WebsiteAuditPanel lead={data} />
       </>}

@@ -199,13 +199,13 @@ try {
   stage = 'dashboard_after_login';
   await page.waitForFunction(() => location.pathname === '/', { timeout: 15000 });
   stage = 'dashboard_heading';
-  await waitForText(page, 'PIPELINE KINETICS');
+  await waitForText(page, 'YOUR WORKSPACE');
   stage = 'dashboard_kpi';
-  await waitForText(page, 'Total Leads Discovered');
+  await waitForText(page, 'Active prospects');
   stage = 'empty_dashboard';
   await delay(1000);
   const initialTotal = await page.evaluate(() => {
-    const heading = [...document.querySelectorAll('h3')].find((item) => item.textContent.trim() === 'Total Leads Discovered');
+    const heading = [...document.querySelectorAll('h3')].find((item) => item.textContent.trim() === 'Active prospects');
     return heading?.parentElement?.querySelector('div:last-child')?.textContent.trim();
   });
   check(initialTotal === '0', 'fresh_dashboard_not_empty');
@@ -452,13 +452,14 @@ try {
   await page.type('input[type="password"]', password);
   await page.click('button[type="submit"]');
   await page.waitForFunction(() => location.pathname === '/', { timeout: 15000 });
-  await waitForText(page, 'PIPELINE KINETICS');
+  await waitForText(page, 'YOUR WORKSPACE');
+  await waitForText(page, 'Active prospects');
   await delay(1000);
-  const switchedTotal = await page.evaluate(() => {
-    const heading = [...document.querySelectorAll('h3')].find((item) => item.textContent.trim() === 'Total Leads Discovered');
+  const switchedProspectCount = await page.evaluate(() => {
+    const heading = [...document.querySelectorAll('h3')].find((item) => item.textContent.trim() === 'Active prospects');
     return heading?.parentElement?.querySelector('div:last-child')?.textContent.trim();
   });
-  check(switchedTotal === '3', 'account_switch_loaded_wrong_dashboard');
+  check(switchedProspectCount === '0', 'account_switch_loaded_wrong_dashboard');
   await page.click('a[href="/leads"]');
   await waitForText(page, 'Fixture Dental Office', 15000);
   await screenshot(page, '07-account-switch-to-user-b');

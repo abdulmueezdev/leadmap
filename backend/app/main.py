@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.v1 import campaigns, dashboard, discovery, exports, imports, leads, qualification, rule_sets, scans, settings as settings_api, suppression, website_intelligence, website_research
+from app.api.v1 import campaigns, dashboard, discovery, exports, imports, leads, prospects, qualification, rule_sets, scans, settings as settings_api, suppression, website_intelligence, website_research
 from app.core.auth import verify_supabase_token
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
@@ -72,6 +72,7 @@ app.include_router(scans.router, prefix="/v1/scans", tags=["Scans"])
 app.include_router(discovery.router, prefix="/v1/discovery", tags=["Discovery"])
 app.include_router(imports.router, prefix="/v1/imports", tags=["Imports"])
 app.include_router(leads.router, prefix="/v1/leads", tags=["Leads"])
+app.include_router(prospects.router, prefix="/v1/prospects", tags=["Prospects"])
 app.include_router(website_intelligence.router, prefix="/v1", tags=["Website intelligence"])
 app.include_router(website_research.router, prefix="/v1", tags=["Website research"])
 app.include_router(qualification.router, prefix="/v1")

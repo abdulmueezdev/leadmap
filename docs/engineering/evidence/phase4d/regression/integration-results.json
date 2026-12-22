@@ -1,0 +1,80 @@
+{
+  "scenarios": [
+    {
+      "scenario": "G08 application authentication claims and legacy routes",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Scenario A fresh accounts have genuinely empty dashboard and leads",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Scenarios B and D real worker persistence scoring and idempotent memberships",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Phase 4D canonical prospect save manual pipeline notes filters dashboard and concurrency",
+      "status": "PASS"
+    },
+    {
+      "scenario": "G08 two-user API isolation across scans leads rules campaigns suppressions and exports",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Phase 3G synthetic regional search suppression integrity cancellation restart and retention cleanup",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Phase 1C discovery options and tenant-scoped CSV import validation persistence and deduplication",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Phase 3B service-specific discovery and tenant-scoped website research",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Scenario E provider errors empty results enrichment failures and Google policy gate",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Phase 2 bounded website audit evidence history cancellation and tenant checks",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Phase 2C persisted recommendations manual assessment and policy isolation",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Phase 3 simultaneous audit intake serial claims and stale queue recovery",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Phase 3 qualification history profile isolation and durable batches",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Scenario F simultaneous same/different-user jobs and pending/active cancellation",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Scenario G killed worker redelivery and idempotent recovery",
+      "status": "PASS"
+    },
+    {
+      "scenario": "G09 restricted PostgreSQL role forced RLS and transaction-local identity",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Scenario E isolated Redis/database outages and bounded recovery",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Scenario C API and worker process restart preserves database state",
+      "status": "PASS"
+    },
+    {
+      "scenario": "Scenario H real browser login scan filters detail refresh logout and account switch",
+      "status": "PASS"
+    }
+  ]
+}

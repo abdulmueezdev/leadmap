@@ -26,6 +26,8 @@ from app.models.all_models import (
     AuditLog,
     ExportJob,
     Place,
+    Prospect,
+    ProspectActivity,
     QualificationProfile,
     RegionalIndexControl,
     RegionalIndexEntry,
@@ -105,7 +107,8 @@ async def writer_preflight(engine, *, require_storage: bool = True) -> dict[str,
                 WHERE schemaname = current_schema()
                   AND ((tablename IN ('regional_index_revisions','regional_index_controls','regional_index_entries')
                         AND policyname = 'regional_index_ingestor_write')
-                    OR (tablename IN ('search_sessions','places','export_jobs','audit_logs','qualification_profiles')
+                    OR (tablename IN ('search_sessions','places','export_jobs','audit_logs','qualification_profiles',
+                                     'prospects','prospect_activity')
                         AND policyname IN ('regional_pilot_cleanup_read','regional_pilot_cleanup_delete')))
             """))).scalar_one()
             forced_rls_tables = (await connection.execute(text("""
@@ -113,8 +116,15 @@ async def writer_preflight(engine, *, require_storage: bool = True) -> dict[str,
                 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = current_schema()
                   AND c.relname IN ('regional_index_revisions','regional_index_controls','regional_index_entries',
-                                    'search_sessions','places','export_jobs','audit_logs','qualification_profiles')
+                                    'search_sessions','places','export_jobs','audit_logs','qualification_profiles',
+                                    'prospects','prospect_activity')
                   AND c.relrowsecurity AND c.relforcerowsecurity
+            """))).scalar_one()
+            prospect_rls_tables = (await connection.execute(text("""
+                SELECT count(*)
+                FROM information_schema.tables
+                WHERE table_schema = current_schema()
+                  AND table_name IN ('prospects','prospect_activity')
             """))).scalar_one()
     except Exception as exc:
         raise RegionalIndexError("regional_index_writer_preflight_failed", {
@@ -131,7 +141,14 @@ async def writer_preflight(engine, *, require_storage: bool = True) -> dict[str,
         raise RegionalIndexError("regional_index_writer_role_unscoped")
     if require_storage and not storage_verified:
         raise RegionalIndexError("regional_index_writer_storage_unverified")
-    if policies != 13 or forced_rls_tables != 8:
+    # The pre-migration schema remains a valid pilot baseline. Once either
+    # prospect table exists, both tables and all four retention policies must
+    # be present; partial migration states always fail closed.
+    if prospect_rls_tables not in {0, 2}:
+        raise RegionalIndexError("regional_index_writer_rls_unverified")
+    expected_policies = 17 if prospect_rls_tables == 2 else 13
+    expected_rls_tables = 10 if prospect_rls_tables == 2 else 8
+    if policies != expected_policies or forced_rls_tables != expected_rls_tables:
         raise RegionalIndexError("regional_index_writer_rls_unverified")
     return {
         "database_connectivity": "verified",
@@ -771,6 +788,8 @@ async def shutdown_pilot(sessions: async_sessionmaker[AsyncSession], now: dateti
             (ExportJob, "export_jobs"),
             (AuditLog, "audit_logs"),
             (QualificationProfile, "qualification_profiles"),
+            (ProspectActivity, "prospect_activity"),
+            (Prospect, "prospects"),
             (Place, "places"),
         ):
             result = await db.execute(delete(model).where(model.regional_pilot_id == pilot_id))
@@ -788,6 +807,7 @@ async def shutdown_pilot(sessions: async_sessionmaker[AsyncSession], now: dateti
         for model, table in (
             (SearchSession, "search_sessions"), (ExportJob, "export_jobs"),
             (AuditLog, "audit_logs"), (QualificationProfile, "qualification_profiles"),
+            (ProspectActivity, "prospect_activity"), (Prospect, "prospects"),
             (Place, "places"),
         ):
             remaining[table] = int(await db.scalar(select(func.count()).select_from(model).where(

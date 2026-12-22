@@ -251,10 +251,13 @@ async function waitScan(token, scanId, timeoutMs = 90000) {
   throw new Error('scan_status_timeout');
 }
 
-async function apiScan(token, maxResults = 20) {
+async function apiScan(token, maxResults = 20, serviceAware = false) {
+  const opportunity = serviceAware ? {
+    service: 'new_website_development', categories: ['restaurants'], indicators: [], preferred_channels: [],
+  } : null;
   const response = await request('/v1/scans', token, 'POST', {
     query: 'Restaurants', city: 'Lahore', max_results: maxResults, mock_data_mode: false,
-    provider: 'overture_places', category: 'restaurants', location_id: 'lahore_pk', opportunity: null,
+    provider: 'overture_places', category: 'restaurants', location_id: 'lahore_pk', opportunity,
   });
   if (response.status !== 200) throw new Error('api_scan_submission_failed');
   return response.payload.data.id;
@@ -283,20 +286,22 @@ async function testTenancyAndSuppression(tokenA, tokenB, sourceScanId) {
     place_id: lead.id, reason: 'Disposable Phase 3H tenant isolation check',
   });
   if (suppression.status !== 200) throw new Error('tenant_suppression_write_failed');
-  const replenishedScanId = await apiScan(tokenA, 20);
+  const replenishedScanId = await apiScan(tokenA, 20, true);
   const replenishedStatus = await waitScan(tokenA, replenishedScanId);
   const replenishedRows = await request(`/v1/leads?scan_id=${replenishedScanId}&limit=20`, tokenA);
-  const tokenBScanId = await apiScan(tokenB, 20);
+  const tokenBScanId = await apiScan(tokenB, 20, true);
   const tokenBScan = await waitScan(tokenB, tokenBScanId);
   const tokenBRows = await request(`/v1/leads?scan_id=${tokenBScanId}&limit=20`, tokenB);
   const bSuppressions = await request('/v1/suppression', tokenB);
   const bRecords = tokenBRows.payload?.data || [];
   const aRecords = replenishedRows.payload?.data || [];
+  const suppressionCleanup = await request(`/v1/suppression/${suppression.payload?.data?.id}`, tokenA, 'DELETE');
   return {
     owner_read_status: ownerRead.status,
     cross_tenant_lead_denied: foreignRead.status === 404,
     cross_tenant_scan_denied: foreignScanRead.status === 404,
     suppression_created: suppression.status === 200,
+    suppression_cleanup: suppressionCleanup.status === 200,
     suppressed_result_absent_for_owner: !aRecords.some((item) => item.external_provider_id === lead.external_provider_id),
     result_replenishment_count: aRecords.length,
     suppressed_record_available_to_other_tenant: bRecords.some((item) => item.external_provider_id === lead.external_provider_id),
@@ -307,7 +312,7 @@ async function testTenancyAndSuppression(tokenA, tokenB, sourceScanId) {
 }
 
 async function testActiveWorkerCancellation(token) {
-  const scanId = await apiScan(token, 60);
+  const scanId = await apiScan(token, 60, false);
   const deadline = Date.now() + 5000;
   let activeStatus = null;
   while (Date.now() < deadline) {
@@ -370,7 +375,7 @@ async function inspectLeadFlow(page, token, scanId, profileId) {
     : { status: 0, payload: null };
   let auditStatus = 'candidate_website_unavailable';
   let auditIdentityStatus = null;
-  if (target.website) {
+  if (target.website && process.env.LEADMAP_SKIP_LIVE_WEBSITE_AUDIT !== 'true') {
     const auditPromise = page.waitForResponse((item) => {
       const url = new URL(item.url());
       return item.request().method() === 'POST' && url.pathname.endsWith(`/leads/${target.id}/website-audits`);
@@ -395,7 +400,7 @@ async function inspectLeadFlow(page, token, scanId, profileId) {
         }
       } else auditStatus = 'audit_not_accepted';
     } else auditStatus = 'audit_control_unavailable';
-  }
+  } else if (target.website) auditStatus = 'not_run_discovery_timing_excluded';
   const uiFacts = await page.evaluate(() => ({
     detail_visible: document.body.innerText.includes('WEBSITE INTELLIGENCE'),
     attribution_section_visible: document.body.innerText.includes('DATA ATTRIBUTION'),
@@ -516,6 +521,7 @@ async function main() {
       || !tenantEvidence?.cross_tenant_lead_denied
       || !tenantEvidence?.replenished_scan_completed
       || !tenantEvidence?.suppressed_record_available_to_other_tenant
+      || !tenantEvidence?.suppression_cleanup
       || !cancellationEvidence?.active_worker_observed
       || !cancellationEvidence?.cancellation_completed
       || cancellationEvidence?.worker_queue_cleanup !== 0;

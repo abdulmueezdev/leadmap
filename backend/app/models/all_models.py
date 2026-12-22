@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, String, Boolean, DateTime, Index, Integer, BigInteger, Float, ForeignKey, ForeignKeyConstraint, LargeBinary, Text, Table, UniqueConstraint, CheckConstraint, text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID, JSONB
 from sqlalchemy.orm import relationship
@@ -738,3 +738,65 @@ class QualificationBatch(Base):
     started_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
     error_code = Column(String(50), nullable=True)
+
+
+class Prospect(Base):
+    """User-managed pipeline metadata attached to an existing canonical Place."""
+    __tablename__ = "prospects"
+    __table_args__ = (
+        ForeignKeyConstraint(["place_id", "user_id"], ["places.id", "places.user_id"],
+                             ondelete="CASCADE", name="fk_prospects_tenant_place"),
+        UniqueConstraint("user_id", "place_id", name="uq_prospects_tenant_place"),
+        UniqueConstraint("id", "user_id", "place_id", name="uq_prospects_id_tenant_place"),
+        CheckConstraint("stage IN ('saved_for_research', 'research_in_progress', 'research_reviewed', "
+                        "'contact_planned', 'contacted', 'in_discussion', 'proposal_prepared', 'won', 'lost', 'archived')",
+                        name="ck_prospects_stage"),
+        CheckConstraint("priority IN ('low', 'normal', 'high')", name="ck_prospects_user_priority"),
+        CheckConstraint("version >= 1", name="ck_prospects_version"),
+        Index("ix_prospects_tenant_stage_updated", "user_id", "stage", "updated_at"),
+        Index("ix_prospects_regional_pilot", "regional_pilot_id",
+              postgresql_where=text("regional_pilot_id IS NOT NULL")),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    place_id = Column(UUID(as_uuid=True), nullable=False)
+    regional_pilot_id = Column(UUID(as_uuid=True), nullable=True)
+    stage = Column(String(32), nullable=False, default="saved_for_research", server_default="saved_for_research")
+    priority = Column(String(16), nullable=False, default="normal", server_default="normal")
+    service_interests = Column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
+    next_action = Column(String(500), nullable=True)
+    follow_up_at = Column(DateTime(timezone=True), nullable=True)
+    archived_from_stage = Column(String(32), nullable=True)
+    version = Column(Integer, nullable=False, default=1, server_default="1")
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), nullable=False,
+                         default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class ProspectActivity(Base):
+    """Append-only, explicitly user-entered prospect notes and change history."""
+    __tablename__ = "prospect_activity"
+    __table_args__ = (
+        ForeignKeyConstraint(["prospect_id", "user_id", "place_id"],
+                             ["prospects.id", "prospects.user_id", "prospects.place_id"],
+                             ondelete="CASCADE", name="fk_prospect_activity_tenant_prospect"),
+        CheckConstraint("event_type IN ('created', 'stage_changed', 'priority_changed', "
+                        "'service_interests_changed', 'next_action_changed', 'follow_up_changed', "
+                        "'note_added', 'archived', 'restored')", name="ck_prospect_activity_type"),
+        CheckConstraint("actor_kind = 'user'", name="ck_prospect_activity_user_entered"),
+        Index("ix_prospect_activity_tenant_recent", "user_id", "created_at"),
+        Index("ix_prospect_activity_prospect_recent", "prospect_id", "created_at"),
+        Index("ix_prospect_activity_regional_pilot", "regional_pilot_id",
+              postgresql_where=text("regional_pilot_id IS NOT NULL")),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    prospect_id = Column(UUID(as_uuid=True), nullable=False)
+    place_id = Column(UUID(as_uuid=True), nullable=False)
+    regional_pilot_id = Column(UUID(as_uuid=True), nullable=True)
+    event_type = Column(String(32), nullable=False)
+    payload = Column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    actor_kind = Column(String(16), nullable=False, default="user", server_default="user")
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))

@@ -79,7 +79,8 @@ DO $$ DECLARE table_name text; policy_exists boolean; BEGIN
     END LOOP;
 
     FOREACH table_name IN ARRAY ARRAY[
-        'search_sessions', 'places', 'export_jobs', 'audit_logs', 'qualification_profiles'
+        'search_sessions', 'places', 'export_jobs', 'audit_logs', 'qualification_profiles',
+        'prospects', 'prospect_activity'
     ] LOOP
         EXECUTE format('GRANT SELECT, DELETE ON %I TO leadmap_regional_index_ingestor', table_name);
         SELECT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = current_schema()
