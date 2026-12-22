@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
 import { LayoutDashboard, Compass, Users, BriefcaseBusiness, FileText, Settings, ShieldAlert, Download, Menu, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -6,8 +6,23 @@ import { useAuth } from '../../hooks/useAuth';
 
 const AppLayout = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuButtonRef = useRef(null);
+  const mobileMenuRef = useRef(null);
   const navigate = useNavigate();
   const { signOut } = useAuth();
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    mobileMenuRef.current?.querySelector('a')?.focus();
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -52,6 +67,7 @@ const AppLayout = () => {
             padding: 32px;
             overflow-y: auto;
             position: relative;
+            min-width: 0;
           }
           .bottom-nav {
             display: none;
@@ -114,7 +130,6 @@ const AppLayout = () => {
                 width: '100%',
                 padding: '8px 0',
                 transition: 'all 0.2s ease',
-                outline: 'none'
               })}
             >
               <item.icon size={24} strokeWidth={1.5} />
@@ -137,12 +152,13 @@ const AppLayout = () => {
       </main>
 
       {/* Mobile Bottom Nav */}
-      <nav className="bottom-nav">
+      <nav className="bottom-nav" aria-label="Primary navigation">
         {bottomNavItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             end={item.to === '/'}
+            aria-label={item.label}
             style={({ isActive }) => ({
               display: 'flex',
               flexDirection: 'column',
@@ -153,7 +169,6 @@ const AppLayout = () => {
               textDecoration: 'none',
               minWidth: '44px',
               minHeight: '100%',
-              outline: 'none',
               paddingTop: '2px' // offset the border visually
             })}
           >
@@ -161,7 +176,12 @@ const AppLayout = () => {
           </NavLink>
         ))}
         <button
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          ref={menuButtonRef}
+          type="button"
+          aria-label={mobileMenuOpen ? 'Close additional navigation' : 'Open additional navigation'}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-navigation-menu"
+          onClick={() => setMobileMenuOpen((open) => !open)}
           style={{
             background: 'none',
             border: 'none',
@@ -181,18 +201,22 @@ const AppLayout = () => {
       </nav>
 
       {/* Mobile Overlay Menu */}
-      {mobileMenuOpen && (
-        <div style={{
+      <nav
+        id="mobile-navigation-menu"
+        ref={mobileMenuRef}
+        aria-label="Additional navigation"
+        hidden={!mobileMenuOpen}
+        style={{
           position: 'fixed',
           top: 0, left: 0, width: '100%', height: 'calc(100% - 56px)',
           backgroundColor: 'var(--white)',
           zIndex: 999,
           padding: '24px',
-          display: 'flex',
+          display: mobileMenuOpen ? 'flex' : 'none',
           flexDirection: 'column',
           gap: '24px'
         }}>
-          <div style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', fontWeight: 'bold' }}>MENU</div>
+          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', fontWeight: 'bold' }}>MENU</h2>
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -223,8 +247,7 @@ const AppLayout = () => {
             <LogOut size={24} strokeWidth={1.5} />
             SIGN OUT
           </button>
-        </div>
-      )}
+      </nav>
 
     </div>
   );

@@ -44,7 +44,7 @@ PHASE_CHOICES = (
 SAFE_PATH = re.compile(
     r"^/(?:auth/v1/(?:token|user|logout)|v1/(?:dashboard/stats|leads(?:/:id)?|"
     r"leads/:id/(?:website|website-audits)|website-audits/:id(?:/cancel|/recommendations/:id/assessment)?|"
-    r"prospects(?:/:id(?:/(?:commercial-research|project-plans|proposals))?)?|"
+    r"prospects(?:/:id(?:/(?:commercial-research|project-plans|proposals))?|/dashboard)?|"
     r"(?:project-plans|proposals)/:id(?:/(?:revisions|duplicate))?|commercial/pricing-preview|"
     r"qualification/(?:profiles(?:/:id(?:/(?:leads/:id|queue|batches))?)?|results/:id/services/[a-z_]+/reviews|batches/:id(?:/cancel)?)|"
     r"scans(?:/:id(?:/(?:leads|cancel))?)?|settings|discovery/options|"
@@ -101,11 +101,142 @@ def safe_network(value: dict | None) -> dict:
                 "status": status,
             })
     unique = sorted({f"{row['method']} {row['path']} {row['status']}" for row in responses})
+    http_errors = value.get("http_errors", []) if value else []
+    console_errors = value.get("console_errors", []) if value else []
+    console_errors = console_errors if isinstance(console_errors, list) else []
+    reported_console_error_count = (
+        int(value.get("console_error_count", 0))
+        if value and isinstance(value.get("console_error_count", 0), int)
+        else 0
+    )
+    expected_validation_errors = [
+        row for row in http_errors if isinstance(row, dict)
+        and row.get("method") == "POST" and row.get("path") == "/v1/commercial/pricing-preview"
+        and row.get("status") == 422
+    ] if isinstance(http_errors, list) else []
+    expected_validation_console_errors = [
+        row for row in console_errors if isinstance(row, dict)
+        and row.get("message") == "Failed to load resource"
+        and row.get("path") == "/v1/commercial/pricing-preview"
+    ]
+    unexpected_console_error_count = max(
+        len(console_errors) - len(expected_validation_console_errors),
+        reported_console_error_count - len(expected_validation_console_errors),
+        0,
+    )
+    if reported_console_error_count != len(console_errors):
+        unexpected_console_error_count = max(
+            unexpected_console_error_count, abs(reported_console_error_count - len(console_errors)),
+        )
+    failed_requests = value.get("failed_requests", []) if value else []
+    failed_requests = failed_requests if isinstance(failed_requests, list) else []
+    logout_diagnostics = value.get("logout_diagnostics", []) if value else []
+    logout_diagnostics = logout_diagnostics if isinstance(logout_diagnostics, list) else []
+    logout_loading_failure = (
+        logout_diagnostics[0].get("loading_failure", {})
+        if len(logout_diagnostics) == 1 and isinstance(logout_diagnostics[0], dict)
+        else {}
+    )
+    logout_loading_failure = logout_loading_failure if isinstance(logout_loading_failure, dict) else {}
+    completed_logout_response_count = sum(
+        1 for row in value.get("responses", []) if isinstance(row, dict)
+        and row.get("method") == "POST" and row.get("path") == "/auth/v1/logout" and row.get("status") == 204
+    ) if value and isinstance(value.get("responses"), list) else 0
+    post_response_logout_abort = (
+        len(failed_requests) == 1
+        and isinstance(failed_requests[0], dict)
+        and failed_requests[0].get("method") == "POST"
+        and failed_requests[0].get("source") == "auth"
+        and failed_requests[0].get("path") == "/auth/v1/logout"
+        and failed_requests[0].get("reason") == "net::ERR_ABORTED"
+        and failed_requests[0].get("response_status") == 204
+        and completed_logout_response_count == 1
+        and len(logout_diagnostics) == 1
+        and isinstance(logout_diagnostics[0], dict)
+        and logout_diagnostics[0].get("path") == "/auth/v1/logout"
+        and logout_diagnostics[0].get("response_status") == 204
+        and logout_loading_failure.get("canceled") is True
+    )
+    verified_logout_abort_count = 1 if post_response_logout_abort else 0
     return {
         "request_count": len(responses),
         "unique_responses": unique,
-        "console_error_count": int(value.get("console_error_count", 0)) if value else 0,
+        "console_error_count": reported_console_error_count,
+        "expected_pricing_validation_console_error_count": len(expected_validation_console_errors),
+        "unexpected_console_error_count": unexpected_console_error_count,
         "page_error_count": int(value.get("page_error_count", 0)) if value else 0,
+        "failed_request_count": len(failed_requests),
+        "verified_post_response_logout_abort_count": verified_logout_abort_count,
+        "unexpected_failed_request_count": len(failed_requests) - verified_logout_abort_count,
+        "successful_logout_response_count": completed_logout_response_count,
+        "unexpected_http_error_count": len(http_errors) - len(expected_validation_errors) if isinstance(http_errors, list) else 0,
+        "expected_pricing_validation_error_count": len(expected_validation_errors),
+        "responsive_route_checks": value.get("responsive_route_checks") if value and isinstance(value.get("responsive_route_checks"), int) else 0,
+        "auth_viewport_checks": value.get("auth_viewport_checks") if value and isinstance(value.get("auth_viewport_checks"), int) else 0,
+        "mobile_navigation_keyboard_check": value.get("mobile_navigation_keyboard_check") is True if value else False,
+    }
+
+
+def safe_initial_route(value: dict | None) -> dict | None:
+    if not value or not isinstance(value.get("assets"), list):
+        return None
+    assets = []
+    for row in value["assets"]:
+        if not isinstance(row, dict):
+            continue
+        path, asset_type = row.get("path"), row.get("type")
+        if not isinstance(path, str) or not re.fullmatch(r"/assets/[A-Za-z0-9_-]+\.(?:js|css)", path):
+            continue
+        if asset_type not in {"javascript", "stylesheet"}:
+            continue
+        assets.append({
+            "path": path,
+            "type": asset_type,
+            "transfer_bytes": row.get("transfer_bytes") if isinstance(row.get("transfer_bytes"), int) else 0,
+            "encoded_body_bytes": row.get("encoded_body_bytes") if isinstance(row.get("encoded_body_bytes"), int) else 0,
+        })
+    return {
+        "scope": "browser resources loaded through the initial authenticated dashboard",
+        "javascript_requests": sum(1 for row in assets if row["type"] == "javascript"),
+        "stylesheet_requests": sum(1 for row in assets if row["type"] == "stylesheet"),
+        "transfer_bytes": sum(row["transfer_bytes"] for row in assets),
+        "encoded_body_bytes": sum(row["encoded_body_bytes"] for row in assets),
+        "assets": assets,
+        "discovery_route_additional_javascript_chunks": value.get("discovery_route_additional_javascript_chunks")
+        if isinstance(value.get("discovery_route_additional_javascript_chunks"), int) else None,
+    }
+
+
+def safe_worker_timing(value: dict | None) -> dict | None:
+    if not value or value.get("fixture") != "synthetic integration fixture":
+        return None
+    repetitions = value.get("overlap_repetitions")
+    start = value.get("scan_start_wait_ms")
+    overlap = value.get("persisted_overlap_ms")
+    normal_visibility = value.get("normal_worker_visibility_timeout_seconds")
+    redelivery_visibility = value.get("redelivery_test_visibility_timeout_seconds")
+    if not isinstance(repetitions, int) or not isinstance(start, dict) or not isinstance(overlap, dict):
+        return None
+    if not isinstance(normal_visibility, int) or not isinstance(redelivery_visibility, int):
+        return None
+    safe_times = {}
+    for name, record in (("scan_submit_to_persisted_start_ms", start), ("persisted_overlap_ms", overlap)):
+        if all(isinstance(record.get(key), (int, float)) and not isinstance(record.get(key), bool)
+               for key in ("min", "max")):
+            safe_times[name] = {key: round(record[key], 1) for key in ("min", "max")}
+    if len(safe_times) != 2:
+        return None
+    return {
+        "fixture_only": True,
+        "repetitions": repetitions,
+        "measurements": safe_times,
+        "visibility_timeout_seconds": {
+            "normal_integration_worker": normal_visibility,
+            "explicit_redelivery_cases": redelivery_visibility,
+        },
+        "audit_admission": "serial; three competing submissions were backpressured",
+        "start_wait_scope": "Client submission through observation of persisted worker start; this does not isolate broker, scheduling, database, or polling delay.",
+        "historical_root_cause": "The former five-second integration setting was shorter than an observed 11.44-second audit task, allowing Redis to redeliver active audits and occupy both worker slots. Ordinary runs now use a 1,800-second visibility window; the 20-second setting is restricted to explicit recovery tests.",
     }
 
 
@@ -733,6 +864,12 @@ def main() -> int:
     results = {"scenarios": safe_scenarios(summary)}
     write_json(output / "integration-results.json", results)
     write_json(output / "browser-network.json", safe_network(read_json(source / "browser-network.json")))
+    initial_route = safe_initial_route(read_json(source / "browser-initial-route.json"))
+    if initial_route:
+        write_json(output / "browser-initial-route.json", initial_route)
+    worker_timing = safe_worker_timing(read_json(source / "phase4a-overlap-diagnostic.json"))
+    if worker_timing:
+        write_json(output / "worker-scheduling.json", worker_timing)
     pilot = safe_real_pilot(read_json(source / "real-overture-pilot.json"))
     if pilot:
         write_json(output / "real-overture-pilot.json", pilot)
@@ -885,6 +1022,9 @@ def main() -> int:
         frontend_count = re.search(r"Tests\s+(\d+) passed \((\d+)\)", frontend)
         backend_count = re.search(r"Ran (\d+) tests", backend)
         network = read_json(source / "browser-network.json") or {}
+        network_summary = safe_network(network)
+        initial_route = read_json(source / "browser-initial-route.json") or {}
+        worker_timing = read_json(source / "phase4a-overlap-diagnostic.json") or {}
         inventory = {
             "required_scenarios": sorted(expected), "missing": sorted(expected-set(executed)),
             "unexpected": sorted(set(executed)-expected), "passed_backend":sorted(tests),
@@ -901,6 +1041,16 @@ def main() -> int:
                 or len(tests) < 65 or inventory["backend_skipped"] or not frontend_count
                 or int(frontend_count[1]) < 18 or frontend_count[1] != frontend_count[2]
                 or inventory["frontend_skipped_or_todo"] or not network.get("responses")
+                or not initial_route.get("assets") or network_summary["unexpected_failed_request_count"] != 0
+                or network_summary["page_error_count"] != 0
+                or network_summary["unexpected_console_error_count"] != 0
+                or network_summary["unexpected_http_error_count"] != 0
+                or network_summary["expected_pricing_validation_error_count"] != 1
+                or network_summary["expected_pricing_validation_console_error_count"] != 1
+                or network_summary["responsive_route_checks"] < 36
+                or network_summary["auth_viewport_checks"] < 12
+                or not network_summary["mobile_navigation_keyboard_check"]
+                or safe_worker_timing(worker_timing) is None
                 or not schema or not upgrade or not catalog or not schema_catalog or worker_failures or storage_gate
                 or (args.phase in {"phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e", "phase4f"} and not synthetic_regional_benchmark)
                 or (output.name == "extended") != bool(pilot)):

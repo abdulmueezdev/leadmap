@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useProspectDashboard } from '../hooks/useProspects';
-import TopBar from '../components/layout/TopBar';
 import Button from '../components/ui/Button';
 
 const AnimatedNumber = ({ end, duration = 800 }) => {
@@ -98,7 +97,7 @@ const SkeletonCard = ({ height = '140px' }) => (
 );
 
 const DataError = ({ onRetry }) => (
-  <div style={{
+  <div role="alert" style={{
     border: '2px solid var(--red)',
     backgroundColor: 'var(--white)',
     padding: '16px',
@@ -127,8 +126,6 @@ const DashboardPage = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
-      <TopBar />
-      
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '48px', textTransform: 'uppercase', margin: 0, lineHeight: 1 }}>
           YOUR WORKSPACE
@@ -140,9 +137,10 @@ const DashboardPage = () => {
       </header>
 
       {/* KPI Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '16px' }}>
         {prospectQuery.isLoading ? (
           <>
+            <SkeletonCard />
             <SkeletonCard />
             <SkeletonCard />
             <SkeletonCard />
@@ -153,12 +151,17 @@ const DashboardPage = () => {
         ) : (
           <>
             <KPICard title="Active prospects" value={pipeline?.active_prospects ?? 0} variant="default" />
-            <KPICard title="Research in progress" value={pipeline?.research_in_progress ?? 0} variant="red" />
+            <KPICard title="Prospects needing research" value={pipeline?.prospects_requiring_research ?? 0} variant="red" />
             <KPICard title="Due follow-ups" value={pipeline?.due_follow_ups ?? 0} variant="red-accent" />
-            <KPICard title="Evidence-qualified opportunities" value={pipeline?.evidence_qualified_opportunities ?? 0} variant="green" />
+            <KPICard title="Draft proposals" value={pipeline?.draft_proposal_count ?? 0} variant="default" />
+            <KPICard title="Currently rules-qualified prospects" value={pipeline?.evidence_qualified_opportunities ?? 0} variant="green" />
           </>
         )}
       </div>
+
+      {prospectQuery.isLoading && <p role="status" aria-live="polite">Loading workspace details…</p>}
+      {!prospectQuery.isLoading && !prospectQuery.isError && <>
+      <small>Qualification reflects the current evidence and rules. It does not establish buying intent.</small>
 
       <section aria-labelledby="stage-summary-heading" style={{ background: 'var(--white)', border: 'var(--border)', padding: '24px', display: 'grid', gap: '16px' }}>
         <header style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
@@ -174,11 +177,38 @@ const DashboardPage = () => {
       </section>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
+        <section aria-labelledby="research-actions-heading" style={{ background: 'var(--white)', border: 'var(--border)', padding: '24px', display: 'grid', gap: '12px', alignContent: 'start' }}>
+          <div>
+            <h2 id="research-actions-heading" style={{ margin: 0, fontFamily: 'var(--font-heading)' }}>NEXT STEPS YOU RECORDED</h2>
+            <small>These are your notes, not independently verified requirements.</small>
+          </div>
+          {(pipeline?.research_next_actions || []).map((item) => <div key={item.prospect_id} style={{ borderTop: '1px solid var(--gray-light)', paddingTop: '8px' }}>
+            <Link to={`/leads/${item.place_id}`} state={{ returnTo: '/prospects' }}>{item.business_name}</Link><br />
+            <small>{item.next_action}</small>
+          </div>)}
+          {!pipeline?.research_next_actions?.length && <p style={{ margin: 0 }}>No next research steps have been recorded yet.</p>}
+        </section>
+        <section aria-labelledby="draft-proposals-heading" style={{ background: 'var(--white)', border: 'var(--border)', padding: '24px', display: 'grid', gap: '12px', alignContent: 'start' }}>
+          <h2 id="draft-proposals-heading" style={{ margin: 0, fontFamily: 'var(--font-heading)' }}>DRAFT PROPOSALS</h2>
+          {(pipeline?.draft_proposals || []).map((proposal) => <div key={proposal.id} style={{ borderTop: '1px solid var(--gray-light)', paddingTop: '8px' }}>
+            <Link to={`/leads/${proposal.place_id}`} state={{ returnTo: '/' }}>{proposal.title}</Link><br />
+            <small>{proposal.business_name} · draft not sent</small>
+          </div>)}
+          {!pipeline?.draft_proposals?.length && <p style={{ margin: 0 }}>No draft proposals. Drafts remain private and are never sent automatically.</p>}
+        </section>
+        <section aria-labelledby="recent-prospects-heading" style={{ background: 'var(--white)', border: 'var(--border)', padding: '24px', display: 'grid', gap: '12px', alignContent: 'start' }}>
+          <h2 id="recent-prospects-heading" style={{ margin: 0, fontFamily: 'var(--font-heading)' }}>RECENTLY UPDATED PROSPECTS</h2>
+          {(pipeline?.recently_updated_prospects || []).map((item) => <div key={item.prospect_id} style={{ borderTop: '1px solid var(--gray-light)', paddingTop: '8px' }}>
+            <Link to={`/leads/${item.place_id}`} state={{ returnTo: '/prospects' }}>{item.business_name}</Link><br />
+            <small>{item.stage.replaceAll('_', ' ')} · {new Date(item.updated_at).toLocaleString()}</small>
+          </div>)}
+          {!pipeline?.recently_updated_prospects?.length && <p style={{ margin: 0 }}>Saved prospects and your updates will appear here.</p>}
+        </section>
         <section aria-labelledby="follow-up-heading" style={{ background: 'var(--white)', border: 'var(--border)', padding: '24px', display: 'grid', gap: '12px', alignContent: 'start' }}>
           <h2 id="follow-up-heading" style={{ margin: 0, fontFamily: 'var(--font-heading)' }}>DUE & UPCOMING FOLLOW-UPS</h2>
           <Link to="/prospects?follow_up=due">{pipeline?.due_follow_ups ?? 0} due or overdue · {pipeline?.overdue_follow_ups ?? 0} overdue</Link>
           {[...(pipeline?.due_items || []), ...(pipeline?.upcoming_items || [])].map((item) => <div key={item.id} style={{ borderTop: '1px solid var(--gray-light)', paddingTop: '8px' }}>
-            <Link to={`/leads/${item.place_id}`}>{item.business_name}</Link><br />
+          <Link to={`/leads/${item.place_id}`} state={{ returnTo: '/' }}>{item.business_name}</Link><br />
             <small>{item.stage.replaceAll('_', ' ')} · {new Date(item.follow_up_at).toLocaleString()}</small>
           </div>)}
           {!pipeline?.due_items?.length && !pipeline?.upcoming_items?.length && <p style={{ margin: 0 }}>No follow-ups are due or scheduled in the next seven days.</p>}
@@ -186,12 +216,13 @@ const DashboardPage = () => {
         <section aria-labelledby="recent-activity-heading" style={{ background: 'var(--white)', border: 'var(--border)', padding: '24px', display: 'grid', gap: '12px', alignContent: 'start' }}>
           <h2 id="recent-activity-heading" style={{ margin: 0, fontFamily: 'var(--font-heading)' }}>RECENT ACTIVITY</h2>
           {(pipeline?.recent_activity || []).map((event) => <div key={event.id} style={{ borderTop: '1px solid var(--gray-light)', paddingTop: '8px' }}>
-            <Link to={`/leads/${event.place_id}`}>{event.business_name}</Link><br />
+            <Link to={`/leads/${event.place_id}`} state={{ returnTo: '/' }}>{event.business_name}</Link><br />
             <small>{event.event_type.replaceAll('_', ' ')} · {new Date(event.created_at).toLocaleString()} · your entry</small>
           </div>)}
           {!pipeline?.recent_activity?.length && <p style={{ margin: 0 }}>No prospect activity yet. Saved prospects and your updates will appear here.</p>}
         </section>
       </div>
+      </>}
     </div>
   );
 };

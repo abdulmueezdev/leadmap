@@ -90,8 +90,9 @@ const RuleCard = ({ rule, onUpdateWeight, onToggle }) => {
                 position: relative;
                 z-index: 2;
               }
-              .brutalist-slider-${rule.id}:focus {
-                outline: none;
+              .brutalist-slider-${rule.id}:focus-visible {
+                outline: 2px solid var(--red);
+                outline-offset: 3px;
               }
               .brutalist-slider-${rule.id}::-webkit-slider-thumb {
                 -webkit-appearance: none;
@@ -292,32 +293,6 @@ const RulesPage = () => {
           <RulesPreviewTable rules={localRules} />
         </Suspense>
       )}
-
-      {/* Roadmap Section */}
-      <div style={{ marginTop: '48px', paddingBottom: '100px' }}>
-        <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', fontWeight: '800', textTransform: 'uppercase', marginBottom: '16px' }}>ROADMAP / COMING SOON</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
-          
-          <div className="roadmap-card roadmap-card--gold">
-            <h3 style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold', letterSpacing: '0.1em' }}>PHASE 3</h3>
-            <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', fontWeight: '800', margin: '8px 0' }}>STRIPE BILLING</h4>
-            <p style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-dark)', margin: 0 }}>Pay-per-scan credits and monthly subscription tiers.</p>
-          </div>
-
-          <div className="roadmap-card roadmap-card--red">
-            <h3 style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold', letterSpacing: '0.1em' }}>PHASE 4</h3>
-            <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', fontWeight: '800', margin: '8px 0' }}>AI SYNTHESIS</h4>
-            <p style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-dark)', margin: 0 }}>Dynamic score explanations and automated email outreach generation.</p>
-          </div>
-
-          <div className="roadmap-card roadmap-card--green">
-            <h3 style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold', letterSpacing: '0.1em' }}>PHASE 5</h3>
-            <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', fontWeight: '800', margin: '8px 0' }}>LEAD ENRICHMENT</h4>
-            <p style={{ fontFamily: 'var(--font-body)', fontSize: '14px', color: 'var(--gray-dark)', margin: 0 }}>Apollo/Hunter integration for deep contact email discovery.</p>
-          </div>
-
-        </div>
-      </div>
 
       {/* Save Footer */}
       <div style={{

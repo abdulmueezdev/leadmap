@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 const Input = React.forwardRef(({ 
   className = '', 
   label,
   icon: Icon,
   error,
+  id,
   ...props 
 }, ref) => {
+  const generatedId = useId();
+  const inputId = id || generatedId;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }} className={className}>
       {label && (
@@ -16,7 +19,7 @@ const Input = React.forwardRef(({
           fontWeight: '600',
           textTransform: 'uppercase',
           letterSpacing: '0.05em',
-        }}>
+        }} htmlFor={inputId}>
           {label}
         </label>
       )}
@@ -28,6 +31,7 @@ const Input = React.forwardRef(({
         )}
         <input
           ref={ref}
+          id={inputId}
           style={{
             width: '100%',
             fontFamily: 'var(--font-body)',
@@ -37,7 +41,6 @@ const Input = React.forwardRef(({
             borderRadius: 'var(--radius-none)',
             backgroundColor: 'var(--gray-light)',
             color: 'var(--black)',
-            outline: 'none',
           }}
           {...props}
         />

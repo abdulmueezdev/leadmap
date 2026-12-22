@@ -1,0 +1,21 @@
+{
+  "audit_admission": "serial; three competing submissions were backpressured",
+  "fixture_only": true,
+  "historical_root_cause": "The former five-second integration setting was shorter than an observed 11.44-second audit task, allowing Redis to redeliver active audits and occupy both worker slots. Ordinary runs now use a 1,800-second visibility window; the 20-second setting is restricted to explicit recovery tests.",
+  "measurements": {
+    "persisted_overlap_ms": {
+      "max": 346.4,
+      "min": 307.0
+    },
+    "scan_submit_to_persisted_start_ms": {
+      "max": 75.2,
+      "min": 72.4
+    }
+  },
+  "repetitions": 3,
+  "start_wait_scope": "Client submission through observation of persisted worker start; this does not isolate broker, scheduling, database, or polling delay.",
+  "visibility_timeout_seconds": {
+    "explicit_redelivery_cases": 20,
+    "normal_integration_worker": 1800
+  }
+}

@@ -13,7 +13,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.v1.pilot_access import require_regional_pilot_access, require_user_pilot_access
 from app.core.auth import get_current_user
 from app.core.database import get_db
-from app.models.all_models import Place, Prospect, ProspectActivity, QualificationProfile, QualificationResult, SuppressionEntry
+from app.models.all_models import (
+    Place, Prospect, ProspectActivity, Proposal, QualificationProfile,
+    QualificationResult, SuppressionEntry,
+)
 from app.services.data_policy import can_analyze
 from app.services.qualification_store import inputs as current_qualification_inputs
 from app.services.website_intelligence.recommendations import SERVICES
@@ -268,6 +271,8 @@ async def prospect_dashboard(db: AsyncSession = Depends(get_db), user_id: UUID =
     for prospect, _ in visible:
         counts[prospect.stage] = counts.get(prospect.stage, 0) + 1
     active = [(prospect, place) for prospect, place in visible if prospect.stage != "archived"]
+    active_ids = [prospect.id for prospect, _ in active]
+    active_place_ids = [place.id for _, place in active]
     due = [(prospect, place) for prospect, place in active
            if prospect.follow_up_at and prospect.follow_up_at <= now]
     upcoming = [(prospect, place) for prospect, place in active
@@ -302,7 +307,6 @@ async def prospect_dashboard(db: AsyncSession = Depends(get_db), user_id: UUID =
         )
         if current_digest == result.input_digest:
             qualified_ids.add(place.id)
-    active_ids = [prospect.id for prospect, _ in active]
     recent = []
     if active_ids:
         activity_rows = (await db.execute(
@@ -317,16 +321,57 @@ async def prospect_dashboard(db: AsyncSession = Depends(get_db), user_id: UUID =
                    "business_name": name, "event_type": event.event_type,
                    "created_at": event.created_at.isoformat(), "source": "user_entered"}
                   for event, name in activity_rows]
+    research_next_actions = [
+        {"prospect_id": str(prospect.id), "place_id": str(place.id), "business_name": place.name,
+         "stage": prospect.stage, "next_action": prospect.next_action,
+         "updated_at": prospect.updated_at.isoformat(), "source": "user_entered"}
+        for prospect, place in sorted(active, key=lambda pair: pair[0].updated_at, reverse=True)
+        if prospect.next_action
+    ][:8]
+    recently_updated = [
+        {"prospect_id": str(prospect.id), "place_id": str(place.id), "business_name": place.name,
+         "stage": prospect.stage, "updated_at": prospect.updated_at.isoformat()}
+        for prospect, place in sorted(active, key=lambda pair: pair[0].updated_at, reverse=True)[:8]
+    ]
+    proposal_scope = (
+        Proposal.user_id == user_id,
+        Proposal.status == "draft",
+        Proposal.archived_at.is_(None),
+        Proposal.prospect_id.in_(active_ids) if active_ids else False,
+        Proposal.place_id.in_(active_place_ids) if active_place_ids else False,
+    )
+    draft_proposal_count = await db.scalar(
+        select(func.count(Proposal.id)).select_from(Proposal)
+        .join(Place, and_(Place.id == Proposal.place_id, Place.user_id == Proposal.user_id))
+        .where(*proposal_scope, Place.retention_allowed.is_(True), Place.analysis_allowed.is_(True),
+               ~_suppressed(Place, user_id))
+    ) or 0
+    draft_proposal_rows = (await db.execute(
+        select(Proposal.id, Proposal.prospect_id, Proposal.place_id, Proposal.title,
+               Proposal.updated_at, Place.name)
+        .join(Place, and_(Place.id == Proposal.place_id, Place.user_id == Proposal.user_id))
+        .where(*proposal_scope, Place.retention_allowed.is_(True), Place.analysis_allowed.is_(True),
+               ~_suppressed(Place, user_id))
+        .order_by(Proposal.updated_at.desc(), Proposal.id.desc()).limit(8)
+    )).all() if active_ids else []
+    draft_proposals = [
+        {"id": str(proposal_id), "prospect_id": str(prospect_id), "place_id": str(place_id),
+         "title": title, "business_name": name, "updated_at": updated_at.isoformat()}
+        for proposal_id, prospect_id, place_id, title, updated_at, name in draft_proposal_rows
+    ]
     def brief(items):
         return [{"id": str(prospect.id), "place_id": str(prospect.place_id), "business_name": place.name,
                  "stage": prospect.stage, "follow_up_at": prospect.follow_up_at.isoformat()}
                 for prospect, place in sorted(items, key=lambda pair: pair[0].follow_up_at)[:8]]
     return {"data": {
         "active_prospects": len(active), "saved_prospects": len(active),
+        "prospects_requiring_research": counts["saved_for_research"] + counts["research_in_progress"],
         "research_in_progress": counts["research_in_progress"],
         "research_awaiting_review": counts["saved_for_research"] + counts["research_in_progress"],
         "due_follow_ups": len(due), "overdue_follow_ups": sum(1 for prospect, _ in due if prospect.follow_up_at < now),
         "upcoming_follow_ups": len(upcoming), "stage_counts": counts,
+        "draft_proposal_count": draft_proposal_count, "draft_proposals": draft_proposals,
+        "research_next_actions": research_next_actions, "recently_updated_prospects": recently_updated,
         "evidence_qualified_opportunities": len(qualified_ids),
         "due_items": brief(due), "upcoming_items": brief(upcoming), "recent_activity": recent,
     }, "meta": None, "errors": None}

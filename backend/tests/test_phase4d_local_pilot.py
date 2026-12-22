@@ -74,6 +74,30 @@ class LiveWebsiteAuditModeTests(unittest.TestCase):
         )["measurement_notes"]
         self.assertIn("One permitted live website audit ran outside discovery timing.", notes)
 
+    def test_progress_parser_keeps_only_allowlisted_bounded_events(self):
+        output = b"\n".join([
+            b"PROGRESS | fresh | scan_submitted | trial=1",
+            b"PROGRESS | warm | completed | trial=5",
+            b"PROGRESS | fresh | scan_submitted | trial=6",
+            b"PROGRESS | unknown | scan_submitted | trial=1",
+            b"raw private output is ignored",
+        ])
+        self.assertEqual(phase4d_live_pilot_smoke._progress_events(output), [
+            {"phase": "fresh", "event": "scan_submitted", "trial": 1},
+            {"phase": "warm", "event": "completed", "trial": 5},
+        ])
+
+    def test_preflight_failure_evidence_uses_a_distinct_attempt_name(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            evidence = root / "docs" / "engineering" / "evidence" / "phase4f"
+            evidence.mkdir(parents=True)
+            (evidence / "live-discovery-preflight-attempt-02.json").touch()
+            (evidence / "live-discovery-preflight-attempt-01.json").touch()
+            with patch.object(phase4d_live_pilot_smoke, "ROOT", root):
+                self.assertEqual(phase4d_live_pilot_smoke._next_preflight_attempt_name(),
+                                 "live-discovery-preflight-attempt-03.json")
+
     def test_start_action_never_reinitializes_or_stops_existing_database(self):
         with patch.object(local_pilot, "_database_running", side_effect=[False, True]), \
              patch.object(local_pilot, "_port_is_open", return_value=False), \

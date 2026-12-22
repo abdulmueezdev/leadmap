@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, MapPin, Search } from 'lucide-react';
 import Button from '../components/ui/Button';
 import CSVImportPanel from '../components/CSVImportPanel';
@@ -66,7 +66,7 @@ const RESEARCH_PRIORITIES = [
 
 const FILTER_SELECT_STYLE = { ...fieldStyle, height: '40px', fontSize: '13px' };
 
-function CandidateList({ candidates, profileId, scanId, navigate }) {
+function CandidateList({ candidates, profileId, scanId, navigate, returnTo }) {
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [qualificationFilter, setQualificationFilter] = useState('all');
   const [websiteFilter, setWebsiteFilter] = useState('all');
@@ -144,7 +144,7 @@ function CandidateList({ candidates, profileId, scanId, navigate }) {
       <p style={{ margin: 0 }}><strong>Suggested next research action:</strong> {candidate.next_research_action || candidate.research_priority?.next_action}</p>
       {candidate.research_priority?.audit_failure_explanation && <p role="status" style={{ margin: 0 }}>{candidate.research_priority.audit_failure_explanation}</p>}
       <small style={{ color: 'var(--gray-mid)' }}>Source: {providerLabel(candidate.provenance.provider)} · release {candidate.provenance.release} · {candidate.provenance.attribution || candidate.provenance.license_id}</small>
-      <div><Button variant="ghost" onClick={() => navigate(`/leads/${candidate.place_id}?profile_id=${profileId}&scan_id=${scanId}`)}>REVIEW CANDIDATE</Button></div>
+      <div><Button variant="ghost" onClick={() => navigate(`/leads/${candidate.place_id}?profile_id=${profileId}&scan_id=${scanId}`, { state: { returnTo } })}>REVIEW CANDIDATE</Button></div>
     </article>)}
     {visibleCandidates.length > pageSize && <nav aria-label="Research result pages" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '12px 0' }}>
       <Button variant="outline" onClick={() => setPage((current) => Math.max(0, current - 1))} disabled={page === 0}>Previous results</Button>
@@ -156,6 +156,7 @@ function CandidateList({ candidates, profileId, scanId, navigate }) {
 
 export default function DiscoverPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [scanId, setScanId] = useState(searchParams.get('scan_id'));
   const [provider, setProvider] = useState('overture_places');
@@ -316,7 +317,7 @@ export default function DiscoverPage() {
         {scan?.opportunity_intent && scan?.status === 'completed' && <section aria-label="Opportunity candidate results" style={{ borderTop: '1px solid var(--gray-light)', paddingTop: 18 }}>
           <h2>Service research results</h2><p>Research candidates are ordered by evidence availability and service relevance. They are not confirmed opportunities.</p>{opportunityQuery.isLoading && <p role="status">Loading qualification and research evidence…</p>}{opportunityQuery.isError && <p role="alert">Results could not be loaded. Previously saved leads remain available.</p>}
           {opportunityQuery.data && <><p>{Object.entries(opportunityQuery.data.summary).filter(([key]) => ['discovered_records','qualified_prospects','promising_candidates','research_needed','low_opportunity','failed_or_restricted_audits'].includes(key)).map(([key,value]) => `${opportunityMetricLabel(key)}: ${value}`).join(' · ')}</p>
-            <CandidateList candidates={opportunityQuery.data.candidates} profileId={opportunityQuery.data.profile_id} scanId={scanId} navigate={navigate} /></>}
+            <CandidateList candidates={opportunityQuery.data.candidates} profileId={opportunityQuery.data.profile_id} scanId={scanId} navigate={navigate} returnTo={`${location.pathname}${location.search}`} /></>}
         </section>}
         {active && <Button variant="ghost" onClick={() => cancelScan.mutate(scanId)} disabled={cancelScan.isPending || scan?.cancel_requested}>{scan?.cancel_requested ? 'CANCELLATION REQUESTED…' : 'CANCEL SCAN'}</Button>}
       </>}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the bounded Phase 4D real-Lahore Discover UI validation locally.
+"""Run the bounded Phase 4F real-Lahore Discover UI validation locally.
 
 The only input containing pilot connection details is the existing private
 runtime file. This runner starts loopback-only disposable Redis and Auth
@@ -13,6 +13,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
 import signal
@@ -32,7 +33,56 @@ PUPPETEER = (ROOT / ".toolchains" / "puppeteer" / "chrome" / "mac_arm-150.0.7871
              / "chrome-mac-arm64" / "Google Chrome for Testing.app" / "Contents" / "MacOS"
              / "Google Chrome for Testing")
 API_PORT = 58380  # Used by the existing, bounded browser measurement driver.
-EVIDENCE = ROOT / "docs" / "engineering" / "evidence" / "phase4d" / "live-discovery.json"
+EVIDENCE = ROOT / "docs" / "engineering" / "evidence" / "phase4f" / "live-discovery.json"
+
+
+def _progress_events(value: object) -> list[dict[str, object]]:
+    text = value.decode("utf-8", errors="replace") if isinstance(value, bytes) else str(value or "")
+    allowed = {"startup", "login", "discover", "fresh", "warm", "restart", "detail", "tenancy", "cancellation"}
+    events = []
+    for line in text.splitlines():
+        parts = [part.strip() for part in line.split("|")]
+        if len(parts) not in {3, 4} or parts[0] != "PROGRESS":
+            continue
+        phase, event = parts[1], parts[2]
+        allowed_events = {"started", "ready", "login_form_ready", "credentials_entered",
+                          "submit_clicked", "session_ready", "route_ready", "options_ready", "service_selected",
+                          "category_selected", "provider_selected", "location_selected", "controls_ready",
+                          "navigation_ready", "navigation_clicked",
+                          "scan_submitted", "scan_completed", "completed"}
+        if phase not in allowed or event not in allowed_events:
+            continue
+        row: dict[str, object] = {"phase": phase, "event": event}
+        if len(parts) == 4 and parts[3].startswith("trial="):
+            try:
+                trial = int(parts[3][6:])
+            except ValueError:
+                continue
+            if not 1 <= trial <= 5:
+                continue
+            row["trial"] = trial
+        elif len(parts) == 4:
+            continue
+        events.append(row)
+    return events
+
+
+def _write_phase4f_evidence(name: str, payload: dict[str, object]) -> None:
+    output = ROOT / "docs" / "engineering" / "evidence" / "phase4f" / name
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(payload, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    os.chmod(output, 0o644)
+
+
+def _next_preflight_attempt_name() -> str:
+    root = ROOT / "docs" / "engineering" / "evidence" / "phase4f"
+    root.mkdir(parents=True, exist_ok=True)
+    indices = []
+    for path in root.glob("live-discovery-preflight-attempt-*.json"):
+        match = re.fullmatch(r"live-discovery-preflight-attempt-(\d+)\.json", path.name)
+        if match:
+            indices.append(int(match.group(1)))
+    return f"live-discovery-preflight-attempt-{max(indices, default=0) + 1:02d}.json"
 
 
 def _port_available(port: int) -> bool:
@@ -214,7 +264,7 @@ def _website_audit_env(include_live_website_audit: bool) -> dict[str, str]:
     return env
 
 
-def main(*, include_live_website_audit: bool = False) -> int:
+def main(*, include_live_website_audit: bool = False, preflight_only: bool = False) -> int:
     if not PYTHON.is_file() or not REDIS_SERVER.is_file() or not PUPPETEER.is_file():
         print(json.dumps({"status": "blocked", "code": "local_runtime_component_missing"}))
         return 2
@@ -346,21 +396,114 @@ def main(*, include_live_website_audit: bool = False) -> int:
         if not _http_ready(f"{frontend_url}/login", frontend_process):
             raise RuntimeError("local_frontend_not_ready")
 
+        driver_args = ["node", str(ROOT / "scripts" / "phase3h_product_validation.mjs")]
+        if preflight_only:
+            driver_args.append("--preflight-only")
         driver_process = subprocess.Popen(
-            ["node", str(ROOT / "scripts" / "phase3h_product_validation.mjs")],
+            driver_args,
             cwd=ROOT, env=app_env, stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True,
         )
         try:
-            stdout, _stderr = driver_process.communicate(timeout=900)
+            stdout, stderr = driver_process.communicate(timeout=120 if preflight_only else 900)
         except subprocess.TimeoutExpired:
-            driver_process.kill()
-            driver_process.communicate()
-            raise RuntimeError("real_ui_validation_timed_out") from None
+            try:
+                os.killpg(driver_process.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                driver_process.terminate()
+            try:
+                _, stderr = driver_process.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(driver_process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    driver_process.kill()
+                _, stderr = driver_process.communicate()
+            progress = _progress_events(stderr)
+            evidence = {
+                "status": "timed_out",
+                "timeout_seconds": 120 if preflight_only else 900,
+                "pilot_preflight": "passed",
+                "provider_index_reingested": False,
+                "query_submission_observed": any(item["event"] == "scan_submitted" for item in progress),
+                "progress_events": progress,
+                "trial_summary_available": False,
+                "limitations": [
+                    "Only allowlisted phase names, trial ordinals, and event types are retained.",
+                    "No business identifiers, names, URLs, credentials, screenshots, or raw process logs are retained.",
+                ],
+            }
+            if preflight_only:
+                _write_phase4f_evidence(_next_preflight_attempt_name(), evidence)
+            else:
+                evidence.update({
+                    "requested_fresh_trials": 5,
+                    "requested_warm_trials": 5,
+                    "under_10_second_target": "not_measured",
+                    "persisted_results": "not_reported_by_timed_out_runner",
+                })
+                _write_phase4f_evidence("live-discovery-timeout.json", evidence)
+            print(json.dumps({
+                "status": "timed_out",
+                "code": "preflight_ui_timed_out" if preflight_only else "real_ui_validation_timed_out",
+                "progress_events": progress,
+                "evidence": "sanitized_aggregate_written",
+            }, sort_keys=True))
+            return 1
         try:
             raw = json.loads(stdout)
         except (ValueError, TypeError):
-            raise RuntimeError("real_ui_validation_result_invalid") from None
+            safe_events = _progress_events(stderr)
+            known_error_types = {"Error", "TimeoutError", "TypeError", "PuppeteerError", "ProtocolError", "TargetCloseError"}
+            stderr_text = stderr.decode("utf-8", errors="replace") if isinstance(stderr, bytes) else str(stderr or "")
+            error_type = next((kind for kind in known_error_types
+                               if f'"type":"{kind}"' in stderr_text or f'"type": "{kind}"' in stderr_text), "OtherError")
+            diagnostic = {
+                "status": "failed",
+                "code": "driver_output_invalid",
+                "pilot_preflight": "passed",
+                "provider_index_reingested": False,
+                "query_started": False if preflight_only else any(
+                    item["event"] == "scan_submitted" for item in safe_events
+                ),
+                "driver_return_code": driver_process.returncode,
+                "driver_failure_type": error_type,
+                "progress_events": safe_events,
+                "trial_summary_available": False,
+                "limitations": [
+                    "Only allowlisted phase names, trial ordinals, and event types are retained.",
+                    "No business identifiers, names, URLs, credentials, screenshots, or raw process logs are retained.",
+                ],
+            }
+            _write_phase4f_evidence(
+                _next_preflight_attempt_name() if preflight_only else "live-discovery-timeout.json",
+                diagnostic,
+            )
+            print(json.dumps({"status": "failed", "code": "driver_output_invalid",
+                              "driver_failure_type": error_type, "progress_events": safe_events,
+                              "evidence": "sanitized_aggregate_written"}, sort_keys=True))
+            return 1
+        if preflight_only:
+            if (driver_process.returncode != 0 or raw.get("status") != "preflight_completed"
+                    or raw.get("scan_started") is not False):
+                raise RuntimeError("no_query_ui_preflight_failed")
+            evidence = {
+                "status": "passed",
+                "pilot_preflight": "passed",
+                "active_index_records": readiness.get("active_lahore_index_records"),
+                "provider_index_reingested": False,
+                "authenticated_disposable_session": raw.get("authenticated_disposable_session") is True,
+                "discovery_controls_ready": raw.get("discovery_controls_ready") is True,
+                "scan_started": False,
+                "records_persisted": 0,
+                "progress_events": _progress_events(stderr),
+            }
+            _write_phase4f_evidence("live-discovery-preflight.json", evidence)
+            print(json.dumps({"status": "passed", "query_started": False,
+                              "discovery_controls_ready": evidence["discovery_controls_ready"],
+                              "evidence": "sanitized_no_query_preflight_written"}, sort_keys=True))
+            return 0
+
         safe = _sanitize_result(raw, readiness, include_live_website_audit=include_live_website_audit)
         safe["status"] = "passed" if driver_process.returncode == 0 and raw.get("status") == "completed" else "failed"
         safe["pilot_preflight"] = "passed"
@@ -393,5 +536,10 @@ if __name__ == "__main__":
         "--include-live-website-audit", action="store_true",
         help="also run the single website audit in the existing real lead-detail flow",
     )
+    parser.add_argument(
+        "--preflight-only", action="store_true",
+        help="exercise disposable sign-in and Discover controls without submitting a provider query",
+    )
     arguments = parser.parse_args()
-    raise SystemExit(main(include_live_website_audit=arguments.include_live_website_audit))
+    raise SystemExit(main(include_live_website_audit=arguments.include_live_website_audit,
+                          preflight_only=arguments.preflight_only))

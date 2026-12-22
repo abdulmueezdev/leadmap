@@ -63,7 +63,7 @@ const LoginPage = () => {
       alignItems: 'center',
       justifyContent: 'center',
       padding: '24px'
-    }}>
+    }} className="login-page">
       {/* Bento Grid Layout */}
       <div style={{
         display: 'grid',
@@ -72,7 +72,7 @@ const LoginPage = () => {
         gap: '24px',
         maxWidth: '1200px',
         width: '100%'
-      }}>
+      }} className="login-grid">
         {/* Top Left branding block */}
         <div style={{
           gridColumn: 'span 7',
@@ -84,7 +84,7 @@ const LoginPage = () => {
           justifyContent: 'space-between',
           border: 'var(--border)',
           minHeight: '400px'
-        }}>
+        }} className="login-brand">
           <div>
             <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '80px', lineHeight: 1 }}>LEADMAP</h1>
             <p style={{ fontFamily: 'var(--font-ui)', fontSize: '24px', letterSpacing: '0.1em', marginTop: '16px', color: 'var(--gray-mid)' }}>
@@ -104,7 +104,7 @@ const LoginPage = () => {
           display: 'flex',
           flexDirection: 'column',
           gap: '32px'
-        }}>
+        }} className="login-panel">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px' }}>{isSignIn ? 'AUTHORIZATION' : 'REGISTRATION'}</h2>
@@ -184,9 +184,9 @@ const LoginPage = () => {
                   padding: '16px',
                   border: isError ? '2px solid var(--red)' : '2px solid var(--black)',
                   cursor: 'pointer',
-                  transition: 'all 0.2s ease',
-                  outline: 'none'
+                  transition: 'all 0.2s ease'
                 }}
+                className="login-submit"
               >
                 {buttonText}
               </button>
@@ -217,7 +217,7 @@ const LoginPage = () => {
             textAlign: 'center',
             letterSpacing: '0.1em'
           }}>
-            SCAN ANY
+            YOUR BUSINESS RESEARCH WORKSPACE
           </div>
         </div>
 
@@ -231,7 +231,7 @@ const LoginPage = () => {
           alignItems: 'center',
           justifyContent: 'space-between',
           color: 'var(--white)'
-        }}>
+        }} className="login-status">
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{
               width: '12px',
@@ -247,7 +247,7 @@ const LoginPage = () => {
               textTransform: 'uppercase',
               letterSpacing: '0.05em'
             }}>
-              ONLINE
+              PRIVATE WORKSPACE
             </span>
           </div>
           <div style={{ 
@@ -255,7 +255,7 @@ const LoginPage = () => {
             fontSize: '12px', 
             color: 'var(--gray-mid)' 
           }}>
-            2.4B+ ENTITIES
+            Access is limited to your account
           </div>
         </div>
 

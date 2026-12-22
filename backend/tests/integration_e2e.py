@@ -90,6 +90,10 @@ RESULTS: list[dict[str, str]] = []
 PROSPECTS_BY_USER: dict[str, str] = {}
 COMMERCIAL_BY_USER: dict[str, dict[str, str]] = {}
 PROCESSES: dict[str, subprocess.Popen] = {}
+# Normal integration jobs must not become visible again before their task limit.
+# A short visibility window is reserved for the two explicit redelivery cases.
+DEFAULT_VISIBILITY_TIMEOUT_SECONDS = 1800
+REDELIVERY_TEST_VISIBILITY_TIMEOUT_SECONDS = 20
 LOGS: dict[str, object] = {}
 WORKER_LOG_OFFSET = 0
 WORKER_RSS_SAMPLES_KIB: list[int] = []
@@ -163,7 +167,8 @@ def _stop(name: str, *, force: bool = False) -> None:
         process.wait(timeout=4)
 
 
-def _env_for_app(*, website_audit_fixture: bool = True, visibility_timeout: int = 5) -> dict[str, str]:
+def _env_for_app(*, website_audit_fixture: bool = True,
+                 visibility_timeout: int = DEFAULT_VISIBILITY_TIMEOUT_SECONDS) -> dict[str, str]:
     env = os.environ.copy()
     env["DATABASE_URL"] = APP_DB_URL
     env["PYTHONPATH"] = str(BACKEND)
@@ -176,7 +181,8 @@ def _env_for_app(*, website_audit_fixture: bool = True, visibility_timeout: int 
     return env
 
 
-def _start_api(*, visibility_timeout: int = 5, website_audit_fixture: bool = True) -> subprocess.Popen:
+def _start_api(*, visibility_timeout: int = DEFAULT_VISIBILITY_TIMEOUT_SECONDS,
+               website_audit_fixture: bool = True) -> subprocess.Popen:
     process = _process(
         "api",
         [str(PYTHON), "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", os.environ.get("LEADMAP_APIPORT", "8000"), "--no-access-log", "--log-level", "warning"],
@@ -187,7 +193,8 @@ def _start_api(*, visibility_timeout: int = 5, website_audit_fixture: bool = Tru
     return process
 
 
-def _start_worker(*, website_audit_fixture: bool = True, visibility_timeout: int = 5) -> subprocess.Popen:
+def _start_worker(*, website_audit_fixture: bool = True,
+                  visibility_timeout: int = DEFAULT_VISIBILITY_TIMEOUT_SECONDS) -> subprocess.Popen:
     global WORKER_LOG_OFFSET
     worker_path = EVIDENCE / "worker.log"
     WORKER_LOG_OFFSET = worker_path.stat().st_size if worker_path.exists() else 0
@@ -713,10 +720,24 @@ async def _run_cases() -> None:
             _assert(filter_result.status_code == 200 and any(item["id"] == prospect_id for item in filter_result.json()["data"]),
                     "prospect_search_filter_failed")
             dashboard = await client.get(f"{API_URL}/v1/prospects/dashboard", headers=_headers(USER_A))
-            _assert(dashboard.status_code == 200 and dashboard.json()["data"]["active_prospects"] == 1
-                    and dashboard.json()["data"]["stage_counts"]["contacted"] == 1
-                    and dashboard.json()["data"]["upcoming_follow_ups"] == 1,
+            dashboard_data = dashboard.json()["data"] if dashboard.status_code == 200 else {}
+            _assert(dashboard.status_code == 200 and dashboard_data["active_prospects"] == 1
+                    and dashboard_data["stage_counts"]["contacted"] == 1
+                    and dashboard_data["upcoming_follow_ups"] == 1
+                    and dashboard_data["prospects_requiring_research"] == 0
+                    and dashboard_data["draft_proposal_count"] == 0
+                    and len(dashboard_data["recently_updated_prospects"]) == 1
+                    and dashboard_data["recently_updated_prospects"][0]["place_id"] == str(place_id)
+                    and len(dashboard_data["research_next_actions"]) == 1
+                    and dashboard_data["research_next_actions"][0]["source"] == "user_entered",
                     "prospect_dashboard_counts_wrong")
+            other_dashboard = await client.get(f"{API_URL}/v1/prospects/dashboard", headers=_headers(USER_B))
+            _assert(other_dashboard.status_code == 200
+                    and all(item["place_id"] != str(place_id)
+                            for item in other_dashboard.json()["data"]["recently_updated_prospects"])
+                    and all(item["place_id"] != str(place_id)
+                            for item in other_dashboard.json()["data"]["draft_proposals"]),
+                    "prospect_dashboard_cross_tenant_data_leak")
 
             research = await client.get(f"{API_URL}/v1/prospects/{prospect_id}/commercial-research",
                                         headers=_headers(USER_A))
@@ -1943,7 +1964,7 @@ async def _run_cases() -> None:
                 await asyncio.sleep(0.05)
             _assert(state and state["status"] == "running", "worker_interruption_audit_never_started")
             _stop("worker", force=True)
-            _start_worker()
+            _start_worker(visibility_timeout=REDELIVERY_TEST_VISIBILITY_TIMEOUT_SECONDS)
             await _wait_worker()
             recovered = await _wait_website_audit(client, USER_A, interrupted_id, timeout=45)
             _assert(recovered["status"] == "completed", "website_audit_worker_interruption_not_recovered")
@@ -2094,8 +2115,10 @@ async def _run_cases() -> None:
                 "overlap_repetitions": len(overlap_ms),
                 "scan_start_wait_ms": {"min": min(start_wait_ms), "max": max(start_wait_ms)},
                 "persisted_overlap_ms": {"min": min(overlap_ms), "max": max(overlap_ms)},
+                "normal_worker_visibility_timeout_seconds": DEFAULT_VISIBILITY_TIMEOUT_SECONDS,
+                "redelivery_test_visibility_timeout_seconds": REDELIVERY_TEST_VISIBILITY_TIMEOUT_SECONDS,
                 "serial_audit_admission": "one accepted from three competing requests; remaining two retried serially",
-                "interpretation": "Deterministic synchronization validates overlap without a sleep-based assumption; it does not by itself identify the historical timing failure's root cause.",
+                "interpretation": "Deterministic synchronization validates overlap without a sleep-based assumption. A separate sanitized worker log review identified the former integration visibility timeout as shorter than a slow audit task.",
             }
             (EVIDENCE / "phase4a-overlap-diagnostic.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
             _emit(f"AUDIT_DISCOVERY_BARRIER | repetitions={len(overlap_ms)} max_start_wait_ms={max(start_wait_ms)} min_overlap_ms={min(overlap_ms)} synthetic_fixture=true")
@@ -2333,6 +2356,9 @@ async def _run_cases() -> None:
         await _case("Scenario F simultaneous same/different-user jobs and pending/active cancellation", concurrency_and_cancel_case)
 
         async def worker_crash_recovery_case() -> None:
+            _stop("worker")
+            _start_worker(visibility_timeout=REDELIVERY_TEST_VISIBILITY_TIMEOUT_SECONDS)
+            await _wait_worker()
             record = await _create_scan(client, USER_C, "fixture slow")
             deadline = time.monotonic() + 10
             while time.monotonic() < deadline:
@@ -2343,7 +2369,7 @@ async def _run_cases() -> None:
             _assert(state["status"] == "gathering", "crash_recovery_scan_never_started")
             _stop("worker", force=True)
             await asyncio.sleep(0.25)
-            _start_worker()
+            _start_worker(visibility_timeout=REDELIVERY_TEST_VISIBILITY_TIMEOUT_SECONDS)
             await _wait_worker()
             result = await _wait_scan(client, USER_C, record["id"], timeout=30)
             _assert(result["status"] == "completed" and result["scored_count"] == 3, "worker_crash_not_recovered")
@@ -2359,6 +2385,9 @@ async def _run_cases() -> None:
                 _assert(int(places) == 3 and int(members) == 3, "crash_recovery_created_duplicate_rows")
                 await connection.commit()
             await count_engine.dispose()
+            _stop("worker")
+            _start_worker()
+            await _wait_worker()
 
         await _case("Scenario G killed worker redelivery and idempotent recovery", worker_crash_recovery_case)
 

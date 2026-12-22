@@ -1,0 +1,26 @@
+{
+  "status": "timed_out_before_trials",
+  "timeout_seconds": 900,
+  "requested_fresh_trials": 5,
+  "requested_warm_trials": 5,
+  "pilot_preflight": "passed",
+  "active_index_records": 1995,
+  "provider_index_reingested": false,
+  "query_submissions_observed": 0,
+  "aggregate_post_run_check": {
+    "window_minutes": 30,
+    "timestamp_interpretation": "UTC-naive application timestamps",
+    "scan_sessions": 0,
+    "persisted_session_place_links": 0
+  },
+  "trial_summary_available": false,
+  "target_measurement": "not measured",
+  "initial_cleanup": "one detached browser process remained after timeout and was stopped",
+  "diagnosis": "The live runner advanced on the URL change before the lazy login and authenticated workspace navigation mounted. It did not reach scan submission.",
+  "corrective_work": [
+    "Wait for the visible lazy login form, authenticated dashboard, and Discover controls before interacting.",
+    "Retain allowlisted trial progress on timeout and shut down the browser and worker process groups gracefully."
+  ],
+  "business_records_in_evidence": false,
+  "raw_logs_or_screenshots_in_evidence": false
+}

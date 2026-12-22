@@ -20,6 +20,13 @@ const previewLog = path.join(evidence, 'frontend-preview.log');
 const consoleErrors = [];
 const pageErrors = [];
 const network = [];
+const failedRequests = [];
+const logoutDiagnostics = [];
+const httpErrors = [];
+let initialRouteAssets;
+let discoveryRouteNewScripts = 0;
+let responsiveRouteChecks = 0;
+let authViewportChecks = 0;
 const auditStatusReads = [];
 const startedAuditIds = new Set();
 const auditDetailObservations = [];
@@ -33,6 +40,7 @@ let preview;
 let previewLogFd;
 let browser;
 let page;
+let cdp;
 let stage = 'startup';
 
 function check(condition, reason) {
@@ -90,6 +98,29 @@ async function screenshot(page, name) {
   await page.screenshot({ path: path.join(screenshotDir, `${name}.png`), fullPage: true });
 }
 
+async function collectAssetMetrics(page) {
+  return page.evaluate(() => {
+    const assets = performance.getEntriesByType('resource').flatMap((entry) => {
+      const url = new URL(entry.name);
+      if (url.origin !== location.origin || !/\.(js|css)$/.test(url.pathname)) return [];
+      return [{
+        path: url.pathname,
+        type: url.pathname.endsWith('.js') ? 'javascript' : 'stylesheet',
+        transfer_bytes: entry.transferSize || 0,
+        encoded_body_bytes: entry.encodedBodySize || 0,
+      }];
+    });
+    const unique = [...new Map(assets.map((asset) => [asset.path, asset])).values()];
+    return {
+      assets: unique,
+      javascript_requests: unique.filter((asset) => asset.type === 'javascript').length,
+      stylesheet_requests: unique.filter((asset) => asset.type === 'stylesheet').length,
+      transfer_bytes: unique.reduce((total, asset) => total + asset.transfer_bytes, 0),
+      encoded_body_bytes: unique.reduce((total, asset) => total + asset.encoded_body_bytes, 0),
+    };
+  });
+}
+
 async function waitForText(page, text, timeout = 25000) {
   try {
     await page.waitForFunction(
@@ -112,6 +143,12 @@ async function waitForText(page, text, timeout = 25000) {
 async function waitForStatusText(page, text, timeout = 30000) {
   await page.waitForFunction((value) => [...document.querySelectorAll('[role="status"]')]
     .some((element) => element.textContent.toLocaleLowerCase().includes(value.toLocaleLowerCase())),
+  { timeout }, text);
+}
+
+async function waitForHeading(page, text, timeout = 15000) {
+  await page.waitForFunction((value) => [...document.querySelectorAll('h1')]
+    .some((heading) => heading.textContent.toLocaleLowerCase().includes(value.toLocaleLowerCase())),
   { timeout }, text);
 }
 
@@ -154,12 +191,72 @@ try {
   });
   page = await browser.newPage();
   await page.setViewport({ width: 1440, height: 1000, deviceScaleFactor: 1 });
+  cdp = await page.createCDPSession();
+  await cdp.send('Network.enable');
+  const logoutRequests = new Map();
+  cdp.on('Network.requestWillBeSent', (event) => {
+    const requestUrl = new URL(event.request.url);
+    if (event.request.method !== 'POST' || requestUrl.pathname !== '/auth/v1/logout') return;
+    const frames = event.initiator?.stack?.callFrames || [];
+    const row = {
+      method: 'POST',
+      path: '/auth/v1/logout',
+      stage,
+      initiator_type: event.initiator?.type || 'unknown',
+      stack_frames: frames.slice(0, 3).map((frame) => ({
+        function_name: (frame.functionName || '').slice(0, 80),
+        path: frame.url ? sanitizePath(frame.url) : null,
+        line: Number.isInteger(frame.lineNumber) ? frame.lineNumber : null,
+      })),
+      response_status: null,
+      loading_failure: null,
+    };
+    logoutRequests.set(event.requestId, row);
+    logoutDiagnostics.push(row);
+  });
+  cdp.on('Network.responseReceived', (event) => {
+    const row = logoutRequests.get(event.requestId);
+    if (row) row.response_status = event.response.status;
+  });
+  cdp.on('Network.loadingFailed', (event) => {
+    const row = logoutRequests.get(event.requestId);
+    if (row) row.loading_failure = {
+      reason: (event.errorText || 'request_failed').split(' ')[0].slice(0, 48),
+      canceled: Boolean(event.canceled),
+      blocked_reason: event.blockedReason || null,
+    };
+  });
   page.on('pageerror', (error) => pageErrors.push(error.name));
   page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text().split(':')[0].slice(0, 100));
+    if (message.type() === 'error') consoleErrors.push({
+      message: message.text().split(':')[0].slice(0, 100),
+      path: message.location()?.url ? sanitizePath(message.location().url) : null,
+    });
+  });
+  page.on('requestfailed', (request) => {
+    const url = new URL(request.url());
+    failedRequests.push({
+      method: request.method(),
+      source: url.origin === new URL(frontend).origin ? 'frontend'
+        : url.origin === new URL(api).origin ? 'api'
+          : url.origin === new URL(auth).origin ? 'auth' : 'external',
+      path: sanitizePath(request.url()),
+      reason: (request.failure()?.errorText || 'request_failed').split(' ')[0].slice(0, 48),
+      response_status: request.response()?.status() ?? null,
+      stage,
+    });
   });
   page.on('response', (response) => {
     const url = response.url();
+    if (response.status() >= 400) {
+      httpErrors.push({
+        method: response.request().method(),
+        source: url.startsWith(api) ? 'api' : url.startsWith(auth) ? 'auth'
+          : new URL(url).origin === new URL(frontend).origin ? 'frontend' : 'external',
+        path: sanitizePath(url),
+        status: response.status(),
+      });
+    }
     if (url.startsWith(api) || url.startsWith(auth)) {
       const parsed = new URL(url);
       network.push({
@@ -202,6 +299,12 @@ try {
   await waitForText(page, 'YOUR WORKSPACE');
   stage = 'dashboard_kpi';
   await waitForText(page, 'Active prospects');
+  initialRouteAssets = await collectAssetMetrics(page);
+  check(initialRouteAssets.javascript_requests >= 2, 'initial_route_scripts_missing');
+  await fs.writeFile(path.join(evidence, 'browser-initial-route.json'), JSON.stringify({
+    scope: 'browser resources loaded through the initial authenticated dashboard',
+    ...initialRouteAssets,
+  }, null, 2) + '\n');
   stage = 'empty_dashboard';
   await delay(1000);
   const initialTotal = await page.evaluate(() => {
@@ -214,6 +317,15 @@ try {
 
   await page.click('a[href="/discover"]');
   await waitForText(page, 'BUSINESS DISCOVERY');
+  const discoveryAssets = await collectAssetMetrics(page);
+  const initialScriptPaths = new Set(initialRouteAssets.assets.filter((asset) => asset.type === 'javascript').map((asset) => asset.path));
+  discoveryRouteNewScripts = discoveryAssets.assets.filter((asset) => asset.type === 'javascript' && !initialScriptPaths.has(asset.path)).length;
+  check(discoveryRouteNewScripts > 0, 'discover_route_chunk_not_deferred_until_navigation');
+  await fs.writeFile(path.join(evidence, 'browser-initial-route.json'), JSON.stringify({
+    scope: 'browser resources loaded through the initial authenticated dashboard',
+    ...initialRouteAssets,
+    discovery_route_additional_javascript_chunks: discoveryRouteNewScripts,
+  }, null, 2) + '\n');
   stage = 'discover_fixture_options';
   await selectLocation(page);
   const googleDisabled = await page.$eval(
@@ -246,15 +358,31 @@ try {
   });
   await waitForText(page, 'ONLINE PRESENCE', 15000);
   await waitForText(page, 'Fixture Dental Office');
+  const detailReturnHref = await page.evaluate(() => [...document.querySelectorAll('a')]
+    .find((item) => item.textContent.includes('BACK TO WORKSPACE'))?.getAttribute('href'));
+  check(Boolean(detailReturnHref?.startsWith('/leads?scan_id=')), 'lead_detail_return_context_not_preserved');
   await screenshot(page, '05-lead-detail');
   await page.reload({ waitUntil: 'networkidle2' });
   await waitForText(page, 'Fixture Dental Office', 15000);
+  check(await page.$eval('a', () => [...document.querySelectorAll('a')]
+    .find((item) => item.textContent.includes('BACK TO WORKSPACE'))?.getAttribute('href')) === detailReturnHref,
+  'lead_detail_return_context_lost_after_refresh');
   await screenshot(page, '06-detail-after-refresh');
   await stopPreview();
   await startPreview();
   await page.reload({ waitUntil: 'networkidle2' });
   await waitForText(page, 'Fixture Dental Office', 15000);
   await screenshot(page, '06b-detail-after-frontend-restart');
+  await page.goBack();
+  await waitForHeading(page, 'LEAD INTELLIGENCE');
+  check(new URL(page.url()).pathname === '/leads' && new URL(page.url()).searchParams.has('scan_id'),
+    'browser_back_did_not_restore_scan_filter');
+  await page.goForward();
+  await waitForText(page, 'Fixture Dental Office', 15000);
+  await page.goBack();
+  await waitForHeading(page, 'LEAD INTELLIGENCE');
+  await page.goForward();
+  await waitForText(page, 'Fixture Dental Office', 15000);
   console.log('PASS | browser scan filter lead detail and refresh persistence');
 
   stage = 'phase4e_save_prospect';
@@ -590,6 +718,79 @@ try {
   check(!(await page.$('button[aria-label="Suppress business"]')), 'suppressed_business_still_offered_for_action');
   console.log('PASS | browser suppression is available without outreach and remains visible after reload');
 
+  await page.goto(`${frontend}/`, { waitUntil: 'networkidle2' });
+  await waitForHeading(page, 'YOUR WORKSPACE');
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+  const menuToggle = await page.$('button[aria-controls="mobile-navigation-menu"]');
+  check(Boolean(menuToggle), 'mobile_navigation_toggle_missing');
+  await menuToggle.click();
+  await page.waitForFunction(() => document.querySelector('button[aria-controls="mobile-navigation-menu"]')?.getAttribute('aria-expanded') === 'true');
+  check(await page.evaluate(() => document.querySelector('#mobile-navigation-menu a') === document.activeElement),
+    'mobile_navigation_did_not_move_keyboard_focus');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelector('button[aria-controls="mobile-navigation-menu"]')?.getAttribute('aria-expanded') === 'false');
+  check(await page.evaluate(() => document.querySelector('button[aria-controls="mobile-navigation-menu"]') === document.activeElement),
+    'mobile_navigation_escape_did_not_restore_focus');
+
+  await page.goto(`${frontend}/leads`, { waitUntil: 'networkidle2' });
+  await waitForHeading(page, 'LEAD INTELLIGENCE');
+  await page.waitForSelector('a.lead-link', { visible: true, timeout: 10000 });
+  const routeLead = await page.$eval('a.lead-link', (anchor) => ({ href: anchor.getAttribute('href'), name: anchor.textContent.trim() }));
+  check(Boolean(routeLead.href), 'responsive_route_detail_fixture_missing');
+  const detailPath = new URL(routeLead.href, frontend).pathname + new URL(routeLead.href, frontend).search;
+  const responsiveScreens = [
+    { key: 'dashboard', path: '/', heading: 'YOUR WORKSPACE' },
+    { key: 'discover', path: '/discover', heading: 'BUSINESS DISCOVERY' },
+    { key: 'leads', path: '/leads', heading: 'LEAD INTELLIGENCE' },
+    { key: 'prospects', path: '/prospects', heading: 'PROSPECT PIPELINE' },
+    { key: 'lead-detail', path: detailPath, text: routeLead.name },
+    { key: 'rules', path: '/rules', heading: 'SCORING ENGINE' },
+    { key: 'suppression', path: '/suppression', heading: 'SUPPRESSION LIST' },
+    { key: 'exports', path: '/exports', heading: 'EXPORT LEADS WITH NOTICES' },
+    { key: 'settings', path: '/settings', heading: 'SETTINGS' },
+  ];
+  for (const width of [390, 768, 1024, 1440]) {
+    await page.setViewport({ width, height: width === 390 ? 844 : 900, deviceScaleFactor: 1 });
+    for (const screen of responsiveScreens) {
+      stage = `responsive_${screen.key}_${width}`;
+      await page.goto(`${frontend}${screen.path}`, { waitUntil: 'networkidle2' });
+      if (screen.heading) await waitForHeading(page, screen.heading);
+      if (screen.text) await waitForText(page, screen.text, 12000);
+      if (screen.key === 'rules') {
+        const rulesText = await page.$eval('body', (body) => body.innerText);
+        check(!/ROADMAP\s*\/\s*COMING SOON|STRIPE BILLING|AI SYNTHESIS|APOLLO\/HUNTER/i.test(rulesText),
+          'obsolete_roadmap_placeholder_visible');
+      }
+      const dimensions = await page.evaluate(() => ({
+        viewport: window.innerWidth,
+        document: document.documentElement.scrollWidth,
+        body: document.body.scrollWidth,
+      }));
+      check(dimensions.document <= dimensions.viewport + 1 && dimensions.body <= dimensions.viewport + 1,
+        `responsive_page_overflow_${screen.key}_${width}`);
+      responsiveRouteChecks += 1;
+    }
+  }
+  for (const route of [
+    { path: '/login', text: 'AUTHORIZATION', field: 'WORK EMAIL' },
+    { path: '/reset-password', text: 'RESET PASSWORD', field: 'WORK EMAIL' },
+    { path: '/update-password', text: 'UPDATE PASSWORD', field: 'NEW ACCESS CODE' },
+  ]) {
+    for (const width of [390, 768, 1024, 1440]) {
+      stage = `auth_route_${route.path.slice(1)}_${width}`;
+      await page.setViewport({ width, height: width === 390 ? 844 : 900, deviceScaleFactor: 1 });
+      await page.goto(`${frontend}${route.path}`, { waitUntil: 'networkidle2' });
+      await waitForText(page, route.text, 12000);
+      check(await page.evaluate((label) => Boolean([...document.querySelectorAll('input')]
+        .find((input) => input.labels && [...input.labels].some((item) => item.textContent.trim() === label))), route.field),
+      `auth_input_label_missing_${route.path.slice(1)}`);
+      const dimensions = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
+      check(dimensions.document <= dimensions.viewport + 1, `auth_page_overflow_${route.path.slice(1)}_${width}`);
+      authViewportChecks += 1;
+    }
+  }
+  console.log('PASS | all existing screens, auth forms, keyboard menu, back navigation state and 390/768/1024/1440 px overflow checks');
+
   const apiPaths = [...new Set(network.map((item) => `${item.method} ${item.path} ${item.status}`))].sort();
   await fs.writeFile(path.join(evidence, 'browser-network.json'), JSON.stringify({
     request_count: network.length,
@@ -598,9 +799,34 @@ try {
     console_error_count: consoleErrors.length,
     console_errors: consoleErrors,
     page_error_count: pageErrors.length,
+    failed_requests: failedRequests,
+    logout_diagnostics: logoutDiagnostics,
+    http_errors: httpErrors,
+    responsive_route_checks: responsiveRouteChecks,
+    auth_viewport_checks: authViewportChecks,
+    mobile_navigation_keyboard_check: true,
   }, null, 2) + '\n');
   stage = 'final_network_assertions';
   check(pageErrors.length === 0, 'browser_uncaught_page_error');
+  const completedLogoutAbort = failedRequests.length === 1
+    && failedRequests[0].method === 'POST'
+    && failedRequests[0].source === 'auth'
+    && failedRequests[0].path === '/auth/v1/logout'
+    && failedRequests[0].reason === 'net::ERR_ABORTED'
+    && logoutDiagnostics.length === 1
+    && logoutDiagnostics[0].response_status === 204
+    && logoutDiagnostics[0].loading_failure?.canceled === true;
+  check(failedRequests.length === 0 || completedLogoutAbort, 'browser_failed_request');
+  const unexpectedHttpErrors = httpErrors.filter((item) => !(item.method === 'POST'
+    && item.path === '/v1/commercial/pricing-preview' && item.status === 422));
+  check(unexpectedHttpErrors.length === 0, 'browser_unexpected_http_error');
+  const expectedPricingErrors = httpErrors.filter((item) => item.method === 'POST'
+    && item.path === '/v1/commercial/pricing-preview' && item.status === 422);
+  check(expectedPricingErrors.length === 1,
+    'browser_expected_validation_error_contract_changed');
+  check(consoleErrors.length === 1 && consoleErrors.every((error) => error.message === 'Failed to load resource'
+    && (!error.path || error.path === '/v1/commercial/pricing-preview')),
+  'browser_unexpected_console_error');
   check(network.some((item) => item.method === 'POST' && item.path === '/v1/scans' && item.status < 400), 'browser_scan_request_missing');
   check(network.some((item) => item.method === 'POST' && item.path === '/v1/imports/preview' && item.status < 400), 'browser_import_preview_request_missing');
   check(network.some((item) => item.method === 'POST' && item.path.startsWith('/v1/imports/') && item.path.endsWith('/confirm') && item.status < 400), 'browser_import_confirm_request_missing');
@@ -615,8 +841,10 @@ try {
   check(network.some((item) => item.path.startsWith('/v1/website-audits/') && item.status === 200), 'browser_website_audit_poll_missing');
   check(network.some((item) => item.method === 'PATCH' && item.path.endsWith('/assessment') && item.status === 200), 'browser_assessment_missing');
   check(network.some((item) => item.method === 'POST' && item.path === '/v1/suppression' && item.status === 200), 'browser_suppression_request_missing');
-  check(network.some((item) => item.path.startsWith('/auth/v1/logout') && item.status === 204), 'browser_logout_request_missing');
-  console.log(`NETWORK | responses=${network.length} unique=${apiPaths.length} console_errors=${consoleErrors.length} page_errors=${pageErrors.length}`);
+  check(network.filter((item) => item.method === 'POST' && item.path === '/auth/v1/logout' && item.status === 204).length === 1,
+    'browser_logout_request_missing_or_duplicated');
+  console.log(`INITIAL_ROUTE | javascript=${initialRouteAssets.javascript_requests} stylesheets=${initialRouteAssets.stylesheet_requests} encoded_bytes=${initialRouteAssets.encoded_body_bytes} discover_route_chunks_after_navigation=${discoveryRouteNewScripts}`);
+  console.log(`NETWORK | responses=${network.length} unique=${apiPaths.length} console_errors=${consoleErrors.length} page_errors=${pageErrors.length} failed_requests=${failedRequests.length} expected_validation_errors=${httpErrors.length}`);
   for (const name of [
     '00-empty-dashboard.png', '01-discover-ready.png',
     '03-fixture-scan-complete.png', '04-scan-filtered-leads.png', '05-lead-detail.png',
@@ -637,11 +865,14 @@ try {
     latest_started_audit_status: latestStartedAuditStatus(),
     body_excerpt: bodyExcerpt,
     page_error_count: pageErrors.length, console_errors: consoleErrors,
+    failed_requests: failedRequests, http_errors: httpErrors,
+    logout_diagnostics: logoutDiagnostics,
     network,
   }, null, 2) + '\n').catch(() => {});
   console.error(`FAIL | browser E2E | ${safe}`);
   process.exitCode = 1;
 } finally {
+  if (cdp) await cdp.detach().catch(() => {});
   if (browser) await browser.close();
   await stopPreview();
 }

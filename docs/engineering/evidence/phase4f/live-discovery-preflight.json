@@ -1,0 +1,84 @@
+{
+  "active_index_records": 1995,
+  "authenticated_disposable_session": true,
+  "discovery_controls_ready": true,
+  "pilot_preflight": "passed",
+  "progress_events": [
+    {
+      "event": "started",
+      "phase": "startup"
+    },
+    {
+      "event": "started",
+      "phase": "login"
+    },
+    {
+      "event": "login_form_ready",
+      "phase": "login"
+    },
+    {
+      "event": "credentials_entered",
+      "phase": "login"
+    },
+    {
+      "event": "submit_clicked",
+      "phase": "login"
+    },
+    {
+      "event": "session_ready",
+      "phase": "login"
+    },
+    {
+      "event": "ready",
+      "phase": "login"
+    },
+    {
+      "event": "started",
+      "phase": "discover"
+    },
+    {
+      "event": "navigation_ready",
+      "phase": "discover"
+    },
+    {
+      "event": "navigation_clicked",
+      "phase": "discover"
+    },
+    {
+      "event": "route_ready",
+      "phase": "discover"
+    },
+    {
+      "event": "options_ready",
+      "phase": "discover"
+    },
+    {
+      "event": "service_selected",
+      "phase": "discover"
+    },
+    {
+      "event": "category_selected",
+      "phase": "discover"
+    },
+    {
+      "event": "provider_selected",
+      "phase": "discover"
+    },
+    {
+      "event": "location_selected",
+      "phase": "discover"
+    },
+    {
+      "event": "controls_ready",
+      "phase": "discover"
+    },
+    {
+      "event": "ready",
+      "phase": "discover"
+    }
+  ],
+  "provider_index_reingested": false,
+  "records_persisted": 0,
+  "scan_started": false,
+  "status": "passed"
+}

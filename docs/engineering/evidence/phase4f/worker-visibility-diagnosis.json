@@ -1,0 +1,31 @@
+{
+  "scope": "synthetic isolated integration fixture",
+  "observed_failure": {
+    "scan_start_deadline_seconds": 10,
+    "scan_status_at_deadline": "pending",
+    "audit_runtime_ms": 11440,
+    "integration_visibility_timeout_seconds_before_correction": 5,
+    "audit_task_ids_with_duplicate_receipts": 5,
+    "receipts_for_those_audit_tasks": 16,
+    "additional_redelivery_receipts": 11,
+    "maximum_receipts_for_one_audit_task": 5,
+    "scan_task_ids_with_duplicate_receipts": 2,
+    "additional_scan_redelivery_receipts": 2
+  },
+  "root_cause": "The test-only Redis visibility window was shorter than the observed active website audit. Celery late acknowledgements left the audit unacknowledged while it ran; Redis restored and delivered it again. Duplicate audits occupied the worker concurrency slots while an unrelated scan waited to start.",
+  "correction": {
+    "normal_integration_visibility_timeout_seconds": 1800,
+    "explicit_worker_redelivery_test_visibility_timeout_seconds": 20,
+    "production_task_timeouts_changed": false,
+    "application_retry_counts_changed": false
+  },
+  "post_correction_validation": {
+    "full_local_verifier": "passed",
+    "integration_scenarios_passed": 19,
+    "bounded_audit_overlap_repetitions": 3,
+    "maximum_scan_submit_to_persisted_start_ms": 75.2,
+    "minimum_persisted_audit_overlap_ms": 307.0,
+    "worker_crash_redelivery_scenario": "passed"
+  },
+  "limitations": "This identifies and corrects the isolated integration-fixture mismatch. It does not establish production queue latency or worker reliability under deployment traffic."
+}

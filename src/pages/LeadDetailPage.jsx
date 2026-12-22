@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Link, useSearchParams } from 'react-router-dom';
 import { Check, X, Star, Phone, ArrowLeft } from 'lucide-react';
 import { useLeadDetail } from '../hooks/useLeads';
 import { useOpportunityResults, useScanProgress } from '../hooks/useScan';
@@ -36,6 +36,19 @@ const SkeletonBox = ({ height, width = '100%', mb = '0' }) => (
     height, width, marginBottom: mb
   }} />
 );
+
+function safeReturnTo(value, fallback) {
+  if (typeof value !== 'string') return fallback;
+  try {
+    const target = new URL(value, window.location.origin);
+    if (target.origin !== window.location.origin || !['/', '/discover', '/leads', '/prospects'].includes(target.pathname)) {
+      return fallback;
+    }
+    return `${target.pathname}${target.search}`;
+  } catch {
+    return fallback;
+  }
+}
 
 const Modal = ({ isOpen, onClose, onConfirm, title, body, isPending }) => {
   const modalRef = useRef(null);
@@ -113,9 +126,12 @@ const Modal = ({ isOpen, onClose, onConfirm, title, body, isPending }) => {
 const LeadDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const scanId = searchParams.get('scan_id');
   const profileId = searchParams.get('profile_id');
+  const fallbackReturnTo = `/leads${scanId ? `?scan_id=${encodeURIComponent(scanId)}` : ''}`;
+  const returnTo = safeReturnTo(location.state?.returnTo, fallbackReturnTo);
   const { data, isLoading, isError } = useLeadDetail(id, scanId);
   const { data: scan } = useScanProgress(scanId);
   const isOpportunityScan = Boolean(scan?.status === 'completed' && scan?.opportunity_intent);
@@ -156,7 +172,7 @@ const LeadDetailPage = () => {
     return (
       <div style={{ textAlign: 'center', padding: '64px 0' }}>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', fontWeight: 'bold', marginBottom: '24px' }}>LEAD NOT FOUND</h1>
-        <Button onClick={() => navigate(`/leads${scanId ? `?scan_id=${encodeURIComponent(scanId)}` : ''}`)}>BACK TO LEADS</Button>
+        <Button onClick={() => navigate(returnTo)}>BACK TO WORKSPACE</Button>
       </div>
     );
   }
@@ -165,11 +181,11 @@ const LeadDetailPage = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1000px', margin: '0 auto' }}>
       
       <div>
-        <Link to={`/leads${scanId ? `?scan_id=${encodeURIComponent(scanId)}` : ''}`} style={{
+        <Link to={returnTo} style={{
           display: 'inline-flex', alignItems: 'center', gap: '8px', fontFamily: 'var(--font-ui)', fontSize: '12px', fontWeight: 'bold',
           color: 'var(--black)', textDecoration: 'none', textTransform: 'uppercase'
         }}>
-          <ArrowLeft size={16} /> BACK TO LEADS
+          <ArrowLeft size={16} /> BACK TO WORKSPACE
         </Link>
       </div>
 

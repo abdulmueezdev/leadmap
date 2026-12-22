@@ -1,0 +1,70 @@
+{
+  "assets": [
+    {
+      "encoded_body_bytes": 76397,
+      "path": "/assets/index-DEpWZ1CC.js",
+      "transfer_bytes": 76697,
+      "type": "javascript"
+    },
+    {
+      "encoded_body_bytes": 1598,
+      "path": "/assets/index-D5Vfsdh7.css",
+      "transfer_bytes": 1898,
+      "type": "stylesheet"
+    },
+    {
+      "encoded_body_bytes": 61433,
+      "path": "/assets/supabase-BWKX5VL6.js",
+      "transfer_bytes": 61733,
+      "type": "javascript"
+    },
+    {
+      "encoded_body_bytes": 1682,
+      "path": "/assets/LoginPage-C2WTKhSI.js",
+      "transfer_bytes": 1982,
+      "type": "javascript"
+    },
+    {
+      "encoded_body_bytes": 195,
+      "path": "/assets/lock-DW5h0Bz9.js",
+      "transfer_bytes": 495,
+      "type": "javascript"
+    },
+    {
+      "encoded_body_bytes": 202,
+      "path": "/assets/mail-B4YZbG6z.js",
+      "transfer_bytes": 502,
+      "type": "javascript"
+    },
+    {
+      "encoded_body_bytes": 589,
+      "path": "/assets/Input-Dl-aIHib.js",
+      "transfer_bytes": 889,
+      "type": "javascript"
+    },
+    {
+      "encoded_body_bytes": 2667,
+      "path": "/assets/DashboardPage-jihvGtJa.js",
+      "transfer_bytes": 2967,
+      "type": "javascript"
+    },
+    {
+      "encoded_body_bytes": 20972,
+      "path": "/assets/Button-DLk0G4BB.js",
+      "transfer_bytes": 21272,
+      "type": "javascript"
+    },
+    {
+      "encoded_body_bytes": 843,
+      "path": "/assets/useProspects-CGz0PO3E.js",
+      "transfer_bytes": 1143,
+      "type": "javascript"
+    }
+  ],
+  "discovery_route_additional_javascript_chunks": 5,
+  "encoded_body_bytes": 166578,
+  "javascript_requests": 9,
+  "scope": "browser resources loaded through the initial authenticated dashboard",
+  "stylesheet_requests": 1,
+  "transfer_bytes": 169578
+}

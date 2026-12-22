@@ -1,0 +1,48 @@
+{
+  "code": "driver_output_invalid",
+  "driver_failure_type": "Error",
+  "driver_return_code": 1,
+  "limitations": [
+    "Only allowlisted phase names, trial ordinals, and event types are retained.",
+    "No business identifiers, names, URLs, credentials, screenshots, or raw process logs are retained."
+  ],
+  "pilot_preflight": "passed",
+  "progress_events": [
+    {
+      "event": "started",
+      "phase": "startup"
+    },
+    {
+      "event": "started",
+      "phase": "login"
+    },
+    {
+      "event": "login_form_ready",
+      "phase": "login"
+    },
+    {
+      "event": "credentials_entered",
+      "phase": "login"
+    },
+    {
+      "event": "submit_clicked",
+      "phase": "login"
+    },
+    {
+      "event": "session_ready",
+      "phase": "login"
+    },
+    {
+      "event": "ready",
+      "phase": "login"
+    },
+    {
+      "event": "started",
+      "phase": "discover"
+    }
+  ],
+  "provider_index_reingested": false,
+  "query_started": false,
+  "status": "failed",
+  "trial_summary_available": false
+}

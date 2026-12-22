@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import { humanizeIdentifier } from '../lib/presentation';
@@ -25,7 +25,7 @@ const panel = { border: 'var(--border)', background: 'var(--white)', padding: '1
 const field = { minHeight: '44px', padding: '8px 10px', border: 'var(--border)', background: 'var(--white)', font: 'inherit' };
 const labelFor = (stage) => STAGES.find(([key]) => key === stage)?.[1] || 'Unknown stage';
 
-function ProspectCard({ item, changeStage, archive, restore, remove }) {
+function ProspectCard({ item, changeStage, archive, restore, remove, returnTo }) {
   const options = item.stage === 'archived' ? ['archived'] : [item.stage, ...(TRANSITIONS[item.stage] || [])];
   const deleteRecord = () => {
     if (window.confirm('Remove this prospect from your pipeline? The business record and research evidence will remain in Leads.')) remove.mutate(item.id);
@@ -33,7 +33,7 @@ function ProspectCard({ item, changeStage, archive, restore, remove }) {
   return <article style={panel}>
     <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
       <div>
-        <h3 style={{ margin: 0, fontSize: '18px' }}><Link to={`/leads/${item.place_id}`}>{item.name}</Link></h3>
+        <h3 style={{ margin: 0, fontSize: '18px' }}><Link to={`/leads/${item.place_id}`} state={{ returnTo }}>{item.name}</Link></h3>
         <p style={{ margin: '4px 0', color: 'var(--gray-dark)' }}>{[item.city, humanizeIdentifier(item.category, '')].filter(Boolean).join(' · ')}</p>
       </div>
       <span aria-label={`Your priority: ${item.priority}`}>Your priority: {humanizeIdentifier(item.priority)}</span>
@@ -60,11 +60,17 @@ function ProspectCard({ item, changeStage, archive, restore, remove }) {
 
 export default function ProspectsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const returnTo = `${location.pathname}${location.search}`;
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [view, setView] = useState('list');
   const [priority, setPriority] = useState('');
   const [service, setService] = useState('');
   const [includeArchived, setIncludeArchived] = useState(searchParams.get('include_archived') === 'true');
+  const searchParam = searchParams.get('search') || '';
+  const archivedParam = searchParams.get('include_archived') === 'true';
+  useEffect(() => setSearch(searchParam), [searchParam]);
+  useEffect(() => setIncludeArchived(archivedParam), [archivedParam]);
   const stage = searchParams.get('stage') || '';
   const followUp = searchParams.get('follow_up') || '';
   const filters = useMemo(() => ({ search: search.trim(), stage, priority, service, follow_up: followUp,
@@ -101,7 +107,7 @@ export default function ProspectsPage() {
     </section>
 
     <section aria-label="Prospect filters" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', alignItems: 'end' }}>
-      <Input label="Search prospects" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Business, city, category" />
+      <Input label="Search prospects" value={search} onChange={(event) => { setSearch(event.target.value); updateParams('search', event.target.value); }} placeholder="Business, city, category" />
       <label style={{ display: 'grid', gap: '6px' }}>Stage
         <select style={field} value={stage} onChange={(event) => updateParams('stage', event.target.value)}><option value="">All active stages</option>{STAGES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
       </label>
@@ -138,7 +144,7 @@ export default function ProspectsPage() {
     </section>}
 
     {!query.isLoading && !query.isError && items.length > 0 && view === 'list' && <ul aria-label="Saved prospects" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '14px', listStyle: 'none', padding: 0, margin: 0 }}>
-      {items.map((item) => <li key={item.id}><ProspectCard {...{ item, changeStage, archive, restore, remove }} /></li>)}
+      {items.map((item) => <li key={item.id}><ProspectCard {...{ item, changeStage, archive, restore, remove, returnTo }} /></li>)}
     </ul>}
 
     {!query.isLoading && !query.isError && items.length > 0 && view === 'pipeline' && <section aria-label="Pipeline columns" style={{ display: 'flex', gap: '14px', overflowX: 'auto', alignItems: 'start', paddingBottom: '8px' }}>
@@ -146,7 +152,7 @@ export default function ProspectsPage() {
         const inStage = items.filter((item) => item.stage === key);
         return <section key={key} aria-label={`${label}, ${inStage.length} prospects`} style={{ background: 'var(--gray-light)', padding: '10px', display: 'grid', gap: '10px', minHeight: '150px', flex: '0 0 270px', maxWidth: '320px' }}>
           <h2 style={{ fontSize: '16px', margin: 0 }}>{label} <span>({inStage.length})</span></h2>
-          {inStage.map((item) => <ProspectCard key={item.id} {...{ item, changeStage, archive, restore, remove }} />)}
+          {inStage.map((item) => <ProspectCard key={item.id} {...{ item, changeStage, archive, restore, remove, returnTo }} />)}
           {!inStage.length && <p style={{ color: 'var(--gray-dark)' }}>No prospects in this stage.</p>}
         </section>;
       })}

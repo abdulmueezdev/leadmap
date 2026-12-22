@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import { Search, Download, MoreHorizontal, AlertTriangle } from 'lucide-react';
 import { useLeads } from '../hooks/useLeads';
 import { humanizeIdentifier, providerLabel } from '../lib/presentation';
@@ -23,6 +23,8 @@ const DataError = ({ onRetry }) => (
 const LeadsPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const returnTo = `${location.pathname}${location.search}`;
   const urlScanId = searchParams.get('scan_id') || 'All Scans';
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -306,6 +308,7 @@ const LeadsPage = () => {
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center' }}>
                       <Link 
                         to={`/leads/${lead.id}${scanFilter !== 'All Scans' ? `?scan_id=${encodeURIComponent(scanFilter)}` : ''}`}
+                        state={{ returnTo }}
                         className="lead-link"
                       >
                         {lead.name}
@@ -342,6 +345,10 @@ const LeadsPage = () => {
                   <td style={{ position: 'relative', textAlign: 'center' }}>
                     <div style={{ transition: 'all 0.3s', overflow: 'hidden', height: suppressing.has(lead.id) ? 0 : '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <button 
+                        type="button"
+                        aria-label={`Actions for ${lead.name}`}
+                        aria-haspopup="menu"
+                        aria-expanded={openMenuId === lead.id}
                         style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '8px' }}
                         onClick={() => setOpenMenuId(openMenuId === lead.id ? null : lead.id)}
                       >
@@ -350,12 +357,16 @@ const LeadsPage = () => {
                       {openMenuId === lead.id && (
                         <>
                           <div style={{ position: 'fixed', inset: 0, zIndex: 9 }} onClick={() => setOpenMenuId(null)} />
-                          <div style={{
-                            position: 'absolute', right: '40px', top: '10px', backgroundColor: 'var(--white)', border: 'var(--border)', boxShadow: 'var(--shadow)', zIndex: 10, display: 'flex', flexDirection: 'column', width: '150px'
+                          <div role="menu" aria-label={`Actions for ${lead.name}`} onKeyDown={(event) => {
+                            if (event.key === 'Escape') {
+                              setOpenMenuId(null);
+                              event.currentTarget.parentElement?.querySelector('button[aria-haspopup="menu"]')?.focus();
+                            }
+                          }} style={{
+                            position: 'absolute', right: '40px', top: '10px', backgroundColor: 'var(--white)', border: 'var(--border)', boxShadow: 'var(--shadow)', zIndex: 10, display: 'flex', flexDirection: 'column', width: '170px'
                           }}>
-                            <button onClick={() => navigate(`/leads/${lead.id}${scanFilter !== 'All Scans' ? `?scan_id=${encodeURIComponent(scanFilter)}` : ''}`)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>View Detail</button>
-                            <button style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>Copy Email Draft</button>
-                            <button onClick={() => handleSuppress(lead.id, lead.name)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', color: 'var(--red)', fontWeight: 'bold' }}>Suppress Lead</button>
+                            <button type="button" role="menuitem" onClick={() => navigate(`/leads/${lead.id}${scanFilter !== 'All Scans' ? `?scan_id=${encodeURIComponent(scanFilter)}` : ''}`, { state: { returnTo } })} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}>View details</button>
+                            <button type="button" role="menuitem" onClick={() => handleSuppress(lead.id, lead.name)} style={{ padding: '12px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'var(--font-ui)', fontSize: '12px', cursor: 'pointer', color: 'var(--red)', fontWeight: 'bold' }}>Suppress lead</button>
                           </div>
                         </>
                       )}

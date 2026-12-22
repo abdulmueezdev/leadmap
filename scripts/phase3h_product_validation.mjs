@@ -35,8 +35,39 @@ try { fs.chmodSync(runtime, 0o700); } catch {}
 let apiProcess = null;
 let workerProcess = null;
 let serial = 0;
+const activeBrowsers = new Set();
+let shutdownPromise = null;
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const preflightOnly = process.argv.includes('--preflight-only');
+const progress = (phase, event, ordinal = null) => {
+  const allowedPhases = new Set(['startup', 'login', 'discover', 'fresh', 'warm', 'restart', 'detail', 'tenancy', 'cancellation']);
+  const allowedEvents = new Set(['started', 'ready', 'login_form_ready', 'credentials_entered',
+    'submit_clicked', 'session_ready', 'route_ready', 'options_ready', 'service_selected',
+    'category_selected', 'provider_selected', 'location_selected', 'controls_ready',
+    'navigation_ready', 'navigation_clicked',
+    'scan_submitted', 'scan_completed', 'completed']);
+  if (!allowedPhases.has(phase) || !allowedEvents.has(event)
+      || (ordinal !== null && (!Number.isInteger(ordinal) || ordinal < 1 || ordinal > 5))) return;
+  process.stderr.write(`PROGRESS | ${phase} | ${event}${ordinal === null ? '' : ` | trial=${ordinal}`}\n`);
+};
+
+async function closeBrowser(browser) {
+  if (!browser) return;
+  activeBrowsers.delete(browser);
+  await browser.close().catch(() => {});
+}
+
+function handleTermination() {
+  if (shutdownPromise) return;
+  shutdownPromise = (async () => {
+    await stopApplication().catch(() => {});
+    await Promise.all([...activeBrowsers].map((browser) => closeBrowser(browser)));
+    process.exit(143);
+  })();
+}
+process.once('SIGTERM', handleTermination);
+process.once('SIGINT', handleTermination);
 const parseTime = (value) => value ? Date.parse(value) : null;
 const median = (values) => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -136,14 +167,24 @@ async function openBrowser() {
     ...(chrome ? { executablePath: chrome } : {}),
     args: ['--no-sandbox', '--disable-dev-shm-usage'],
   });
+  activeBrowsers.add(browser);
   const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
   page.setDefaultTimeout(30000);
   page.setDefaultNavigationTimeout(20000);
   await page.goto(`${frontend}/login`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('input[type="email"]', { visible: true, timeout: 30000 });
+  await page.waitForSelector('input[type="password"]', { visible: true, timeout: 30000 });
+  await page.waitForSelector('button[type="submit"]', { visible: true, timeout: 30000 });
+  progress('login', 'login_form_ready');
   await page.type('input[type="email"]', emailA);
   await page.type('input[type="password"]', testPassword);
+  progress('login', 'credentials_entered');
   await page.click('button[type="submit"]');
+  progress('login', 'submit_clicked');
   await page.waitForFunction(() => location.pathname === '/', { timeout: 30000 });
+  await page.waitForFunction(() => document.body.innerText.includes('YOUR WORKSPACE')
+    && Boolean(document.querySelector('a[href="/discover"]')), { timeout: 30000 });
+  progress('login', 'session_ready');
   const token = await getBrowserToken(page);
   if (!token) throw new Error('disposable_ui_login_did_not_issue_session');
   return { browser, page, token };
@@ -151,8 +192,14 @@ async function openBrowser() {
 
 async function prepareDiscovery(page) {
   const pathName = await page.evaluate(() => location.pathname);
-  if (pathName !== '/discover') await page.click('a[href="/discover"]');
+  if (pathName !== '/discover') {
+    await page.waitForSelector('a[href="/discover"]', { visible: true, timeout: 30000 });
+    progress('discover', 'navigation_ready');
+    await page.click('a[href="/discover"]');
+    progress('discover', 'navigation_clicked');
+  }
   await page.waitForSelector('select[aria-label="Data source"]');
+  progress('discover', 'route_ready');
   await page.evaluate(() => {
     const label = [...document.querySelectorAll('label')]
       .find((item) => item.innerText.includes('Find research candidates for a service I offer'));
@@ -161,15 +208,21 @@ async function prepareDiscovery(page) {
     if (!input.checked) input.click();
   });
   await page.waitForFunction(() => document.querySelectorAll('select[aria-label="Add target category"] option').length > 1);
+  progress('discover', 'options_ready');
   await page.select('select[aria-label="Service you offer"]', 'new_website_development');
+  progress('discover', 'service_selected');
   await page.select('select[aria-label="Add target category"]', 'restaurants');
+  progress('discover', 'category_selected');
   await page.select('select[aria-label="Data source"]', 'overture_places');
+  progress('discover', 'provider_selected');
   await page.select('select[aria-label="Maximum results"]', '20');
   await page.select('select[aria-label="Supported location"]', 'lahore_pk');
+  progress('discover', 'location_selected');
   await page.waitForFunction(() => {
     const button = [...document.querySelectorAll('button')].find((item) => item.innerText.includes('START OVERTURE SCAN'));
     return button && !button.disabled;
   });
+  progress('discover', 'controls_ready');
 }
 
 async function readScanAndLeads(token, scanId) {
@@ -182,6 +235,7 @@ async function readScanAndLeads(token, scanId) {
 }
 
 async function uiScan(page, token, processMode, ordinal) {
+  progress(processMode === 'fresh_api_worker_and_browser' ? 'fresh' : 'warm', 'started', ordinal);
   await prepareDiscovery(page);
   const requestedAt = Date.now();
   const responsePromise = page.waitForResponse((response) => {
@@ -195,6 +249,7 @@ async function uiScan(page, token, processMode, ordinal) {
   const created = await response.json();
   if (response.status() !== 200 || created?.data?.mode !== 'live') throw new Error('live_scan_submission_failed');
   const scanId = created.data.id;
+  progress(processMode === 'fresh_api_worker_and_browser' ? 'fresh' : 'warm', 'scan_submitted', ordinal);
   await page.waitForFunction(() => document.body.innerText.includes('SCAN COMPLETE')
     || document.body.innerText.includes('SCAN FAILED'), { timeout: 90000 });
   const scanFailed = await page.evaluate(() => document.body.innerText.includes('SCAN FAILED'));
@@ -236,6 +291,7 @@ async function uiScan(page, token, processMode, ordinal) {
     scan_id: scanId,
     profile_id: scan.opportunity_profile_id,
   };
+  progress(processMode === 'fresh_api_worker_and_browser' ? 'fresh' : 'warm', 'scan_completed', ordinal);
   return metric;
 }
 
@@ -440,9 +496,33 @@ async function main() {
   let tenantEvidence = null;
   let cancellationEvidence = null;
   let restartEvidence = null;
+  let preflightBrowser = null;
 
   try {
+    if (preflightOnly) {
+      progress('startup', 'started');
+      await startApplication();
+      progress('login', 'started');
+      const opened = await openBrowser();
+      preflightBrowser = opened.browser;
+      progress('login', 'ready');
+      progress('discover', 'started');
+      await prepareDiscovery(opened.page);
+      progress('discover', 'ready');
+      await closeBrowser(preflightBrowser);
+      preflightBrowser = null;
+      console.log(JSON.stringify({
+        status: 'preflight_completed',
+        authenticated_disposable_session: true,
+        discovery_controls_ready: true,
+        source: 'existing_authorized_lahore_index',
+        scan_started: false,
+      }));
+      return;
+    }
+
     for (let index = 1; index <= 5; index += 1) {
+      progress('fresh', 'started', index);
       await stopApplication();
       await startApplication();
       const { browser, page, token } = await openBrowser();
@@ -450,18 +530,22 @@ async function main() {
         const metric = await uiScan(page, token, 'fresh_api_worker_and_browser', index);
         freshMetrics.push(metric);
         if (index === 5) lastWarmScan = metric;
-      } finally { await browser.close(); }
+      } finally { await closeBrowser(browser); }
+      progress('fresh', 'completed', index);
     }
 
     await stopApplication();
     await startApplication();
     ({ browser: warmBrowser, page: warmPage, token: warmToken } = await openBrowser());
     for (let index = 1; index <= 5; index += 1) {
+      progress('warm', 'started', index);
       const metric = await uiScan(warmPage, warmToken, 'warm_api_worker_and_browser', index);
       warmMetrics.push(metric);
       lastWarmScan = metric;
+      progress('warm', 'completed', index);
     }
 
+    progress('restart', 'started');
     await stopApplication();
     await startApplication();
     const [restartRead, restartLeads] = await Promise.all([
@@ -478,11 +562,18 @@ async function main() {
       passed: restartRead.status === 200 && restartRead.payload?.data?.status === 'completed'
         && restartLeads.payload?.data?.length === 20 && restartUiCount === 20,
     };
+    progress('restart', 'completed');
 
+    progress('detail', 'started');
     detailEvidence = await inspectLeadFlow(warmPage, warmToken, lastWarmScan.scan_id, lastWarmScan.profile_id);
+    progress('detail', 'completed');
     const tokenB = await authToken(emailB);
+    progress('tenancy', 'started');
     tenantEvidence = await testTenancyAndSuppression(warmToken, tokenB, lastWarmScan.scan_id);
+    progress('tenancy', 'completed');
+    progress('cancellation', 'started');
     cancellationEvidence = await testActiveWorkerCancellation(warmToken);
+    progress('cancellation', 'completed');
 
     const summarize = (items) => ({
       completed_trials: items.length,
@@ -531,7 +622,9 @@ async function main() {
     process.exitCode = 1;
   } finally {
     await stopApplication();
-    if (warmBrowser) await warmBrowser.close().catch(() => {});
+    if (preflightBrowser) await closeBrowser(preflightBrowser);
+    if (warmBrowser) await closeBrowser(warmBrowser);
+    await Promise.all([...activeBrowsers].map((browser) => closeBrowser(browser)));
   }
 }
 
