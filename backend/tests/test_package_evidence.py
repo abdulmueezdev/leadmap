@@ -1,4 +1,4 @@
-"""Focused checks for Phase 4E's allowlisted evidence packaging."""
+"""Focused checks for phase-scoped allowlisted evidence packaging."""
 
 import sys
 import unittest
@@ -29,6 +29,7 @@ class PackageEvidenceTests(unittest.TestCase):
 
     def test_phase4e_is_an_available_sanitized_report_target(self):
         self.assertIn("phase4e", package_evidence.PHASE_CHOICES)
+        self.assertIn("phase4f", package_evidence.PHASE_CHOICES)
         self.assertIn("10-commercial-research-plan-and-proposal.png", package_evidence.PHASE4E_SCREENSHOTS)
         self.assertIn("11-commercial-proposal-after-frontend-restart.png", package_evidence.PHASE4E_SCREENSHOTS)
         self.assertIn("12-commercial-workspace-mobile.png", package_evidence.PHASE4E_SCREENSHOTS)

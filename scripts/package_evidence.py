@@ -39,7 +39,7 @@ PHASE4E_SCREENSHOTS = (
 )
 PHASE_CHOICES = (
     "phase1c", "phase2", "phase2b", "phase2c", "phase3", "phase3e", "phase3f",
-    "phase3g", "phase3h", "phase3i", "phase4a", "phase4b", "phase4c", "phase4d", "phase4e",
+    "phase3g", "phase3h", "phase3i", "phase4a", "phase4b", "phase4c", "phase4d", "phase4e", "phase4f",
 )
 SAFE_PATH = re.compile(
     r"^/(?:auth/v1/(?:token|user|logout)|v1/(?:dashboard/stats|leads(?:/:id)?|"
@@ -782,7 +782,7 @@ def main() -> int:
     screenshots_output = output / "browser-screenshots"
     screenshots_output.mkdir(exist_ok=True)
     copied = []
-    screenshot_names = SCREENSHOTS + PHASE4E_SCREENSHOTS if args.phase == "phase4e" else SCREENSHOTS
+    screenshot_names = SCREENSHOTS + PHASE4E_SCREENSHOTS if args.phase in {"phase4e", "phase4f"} else SCREENSHOTS
     for name in screenshot_names:
         file = screenshots_source / name
         if file.is_file():
@@ -856,17 +856,17 @@ def main() -> int:
         ),
     })
     print(f"Sanitized evidence written: {output}")
-    if args.phase in {"phase2c", "phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e"}:
+    if args.phase in {"phase2c", "phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e", "phase4f"}:
         prior = read_json(DEFAULT_OUTPUT / "phase2b/integration-results.json")
         expected = {row["scenario"] for row in prior["scenarios"]}
         if len(expected) != 13:
             raise ValueError("Historical regression inventory changed")
         expected.add("Phase 2C persisted recommendations manual assessment and policy isolation")
-        if args.phase in {"phase4d", "phase4e"}:
+        if args.phase in {"phase4d", "phase4e", "phase4f"}:
             expected.add("Phase 4D canonical prospect save manual pipeline notes filters dashboard and concurrency")
-        if args.phase in {"phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e"}:
+        if args.phase in {"phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e", "phase4f"}:
             expected.add("Phase 3G synthetic regional search suppression integrity cancellation restart and retention cleanup")
-        if args.phase in {"phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e"}:
+        if args.phase in {"phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e", "phase4f"}:
             expected.update({"Phase 3 simultaneous audit intake serial claims and stale queue recovery",
                              "Phase 3 qualification history profile isolation and durable batches",
                              "Phase 3B service-specific discovery and tenant-scoped website research"})
@@ -895,14 +895,14 @@ def main() -> int:
             "provider_pilot":bool(pilot), "commercial_review":False,
         }
         write_json(output/"test-inventory.json", inventory)
-        required_screens = len(screenshot_names) if args.phase in {"phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e"} else len(screenshot_names)-2
+        required_screens = len(screenshot_names) if args.phase in {"phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e", "phase4f"} else len(screenshot_names)-2
         if (len(expected) != len(executed) or set(executed) != expected or len(copied) != required_screens
                 or "UNVERIFIED" in test_summary(source) or not backend_count or len(tests) != int(backend_count[1])
                 or len(tests) < 65 or inventory["backend_skipped"] or not frontend_count
                 or int(frontend_count[1]) < 18 or frontend_count[1] != frontend_count[2]
                 or inventory["frontend_skipped_or_todo"] or not network.get("responses")
                 or not schema or not upgrade or not catalog or not schema_catalog or worker_failures or storage_gate
-                or (args.phase in {"phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e"} and not synthetic_regional_benchmark)
+                or (args.phase in {"phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d", "phase4e", "phase4f"} and not synthetic_regional_benchmark)
                 or (output.name == "extended") != bool(pilot)):
             print("Mandatory verification inventory incomplete. See test-inventory.json and test-summary.txt")
             return 1
