@@ -51,9 +51,15 @@ No successful website audit or live connectivity-failure observation is claimed.
 | Reachable-history secret scan | Blocked | 1,197 inherited redacted findings remain an owner-controlled historical incident gate |
 | Current no-query storage and database preflight | Blocked | FileVault/same-volume facts unverified; local database connections not configured |
 | Real Lahore results and 5 fresh + 5 warm end-to-end timings | Blocked | Must wait for a passing host preflight |
-| GitHub push and final CI | Pending | CLI fetch currently cannot resolve `github.com`; GitHub API confirmed the expected base SHA and that the Phase 4C remote branch is not present; push must still be attempted and verified |
+| GitHub synchronization and CI | Passed for the verified code checkpoint | Commit `a4e1013f10b6f84fd0094608060cb534bb49d13d` was pushed without force; a fresh fetch and GitHub branch record matched that SHA; Actions run [#28](https://github.com/abdulmueezdev/leadmap/actions/runs/50944741200) passed |
 
 The exact owner action to unblock real validation is to make the existing pilot PostgreSQL admin and restricted-writer connections available through private runtime configuration and run the no-query preflight in the approved macOS environment where FileVault and the encrypted, same-volume pilot storage are verifiable. Do not send credentials in chat. The Phase 3I commercial study remains deferred; the historical credential incident and branch-protection requirements remain owner-controlled blockers.
+
+## GitHub synchronization and CI
+
+Repository: [abdulmueezdev/leadmap](https://github.com/abdulmueezdev/leadmap). Development branch: [codex/phase4c-opportunity-intelligence](https://github.com/abdulmueezdev/leadmap/tree/codex/phase4c-opportunity-intelligence). The verified implementation checkpoint is `a4e1013f10b6f84fd0094608060cb534bb49d13d`, pushed with `git push -u origin codex/phase4c-opportunity-intelligence` (exit code 0). A subsequent fetch and GitHub branch lookup confirmed the same local and remote SHA. GitHub Actions run [#28](https://github.com/abdulmueezdev/leadmap/actions/runs/50944741200) passed on that checkpoint. No merge to `main` or deployment was performed.
+
+The current-tree, staged-index, and outgoing-commit secret scans passed. The reachable-history scan still reports the inherited 1,197 redacted findings noted above; no new outgoing blob matched the scanner.
 
 ## Limitations
 
