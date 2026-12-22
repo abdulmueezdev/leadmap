@@ -1,0 +1,30 @@
+{
+  "repository": "abdulmueezdev/leadmap",
+  "branch": "codex/phase4e-commercial-workspace",
+  "initial_run": {
+    "workflow": "LeadMap CI",
+    "run_number": 32,
+    "run_id": 51127896321,
+    "commit": "187bd88718d85783339ea452863528c2cfb84ab9",
+    "result": "failure",
+    "failed_step": "Verify migrations and backend tests",
+    "sanitized_cause": "The migration granted privileges to leadmap_app when the optional runtime role was absent from the CI database."
+  },
+  "corrective_run": {
+    "workflow": "LeadMap CI",
+    "run_number": 33,
+    "run_id": 51129756972,
+    "url": "https://github.com/abdulmueezdev/leadmap/actions/runs/51129756972",
+    "commit": "25b4634609895104fe15dd4fcad5363c26d47f9e",
+    "result": "success",
+    "checks": {
+      "workflow_configuration": "passed",
+      "frontend_lint_tests_build": "passed",
+      "migration_and_backend_tests": "passed",
+      "backend_compilation": "passed",
+      "current_tree_secret_scan": "passed"
+    }
+  },
+  "resolution": "App-role grants and revocations are conditional on the role existing. Existing tenant RLS policies are unchanged.",
+  "sensitive_logs_included": false
+}

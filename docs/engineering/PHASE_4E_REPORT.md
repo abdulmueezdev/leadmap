@@ -12,7 +12,7 @@
 | Real commercial plans or proposals | **Not run** | The pilot authorization was used only for discovery checks; no real project plan, proposal or quotation was created. |
 | Commercial accuracy / independent validation | **Deferred** | Independent human review remains deferred; no commercial accuracy claim is made. |
 | Historical timing root cause | **Unresolved** | One recent scheduling-sensitive failure was followed by a pass without a relevant code change. See [timing evidence](evidence/phase4e/timing-sensitive-regression.json). |
-| GitHub synchronization | **Pending** | Commit, push and final CI status are recorded in the final engineering handoff after network access is checked. |
+| GitHub synchronization | **Passed** | The migration correction is on the development branch and [GitHub Actions run 33](https://github.com/abdulmueezdev/leadmap/actions/runs/51129756972) passed on commit `25b4634609895104fe15dd4fcad5363c26d47f9e`. |
 | Production readiness | **Not claimed** | This is local engineering and pilot evidence only. |
 
 ## Starting point and scope
@@ -51,6 +51,17 @@ The final full local verifier command was `LEADMAP_EVIDENCE_PHASE=phase4e ./scri
 - One prior full-verifier attempt after the feature fixes failed the existing 10-second scan-start assertion with the scan still pending. The next complete run passed with no relevant code change; the deterministic overlap case passed three times. This is not evidence that the intermittent scheduler or historical timing issue is fixed.
 
 Detailed sanitized output is in [the Phase 4E verification bundle](evidence/phase4e/regression/verification-summary.txt).
+
+## GitHub synchronization
+
+- Remote: [abdulmueezdev/leadmap](https://github.com/abdulmueezdev/leadmap)
+- Development branch: [codex/phase4e-commercial-workspace](https://github.com/abdulmueezdev/leadmap/tree/codex/phase4e-commercial-workspace)
+- The first pushed implementation commit, `187bd88718d85783339ea452863528c2cfb84ab9`, failed GitHub Actions run 32 during migration verification because the CI database did not define the optional `leadmap_app` runtime role. Frontend checks passed.
+- The migration now issues app-role grants and revision-table revocations only when that optional role exists, following the established pattern in the preceding migration. RLS policies and intended privileges for deployments where `leadmap_app` exists are unchanged.
+- Corrective commit `25b4634609895104fe15dd4fcad5363c26d47f9e` was pushed without force. [GitHub Actions run 33](https://github.com/abdulmueezdev/leadmap/actions/runs/51129756972) passed migration verification, backend tests, frontend checks, compilation and the GitHub current-tree secret scan.
+- Local `HEAD` and the remote branch both resolved to `25b4634609895104fe15dd4fcad5363c26d47f9e` after the push. The command `git push origin codex/phase4e-commercial-workspace` exited 0.
+
+Sanitized run metadata and the resolved initial failure are recorded in [GitHub CI evidence](evidence/phase4e/github-ci-summary.json).
 
 ## Existing Lahore pilot
 
