@@ -12,20 +12,46 @@ import io
 import json
 import os
 import signal
+import shutil
 import subprocess
+import statistics
 import sys
 import time
+import traceback
 import zipfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Awaitable, Callable
-from uuid import UUID
+from unittest.mock import patch
+from uuid import UUID, uuid4
 
 import httpx
 import jwt
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy import delete, select, text
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.core.database import AsyncSessionLocal
-from app.models.all_models import Place
+from app.models.all_models import (
+    AuditLog,
+    ExportJob,
+    Place,
+    Prospect,
+    ProspectActivity,
+    QualificationProfile,
+    RegionalIndexControl,
+    RegionalIndexEntry,
+    RegionalIndexRevision,
+    SearchSession,
+    SuppressionEntry,
+)
+from app.services.regional_discovery import (
+    RegionalIndexError,
+    regional_index_status,
+    search_many as search_regional_index,
+)
+from app.services.regional_index_integrity import entry_sha256, ordered_index_sha256
+from app.services.overture_places import normalize_feature
+import app.services.regional_index_manager as regional_index_manager
+from app.services.regional_index_manager import canonical_digest
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -55,8 +81,10 @@ PGSOCKET = Path(os.environ["LEADMAP_PGSOCKET"])
 PGPORT = os.environ.get("LEADMAP_PGPORT", "55432")
 REDISPORT = os.environ.get("LEADMAP_REDISPORT", "56379")
 APP_DB_URL = os.environ["LEADMAP_APP_DATABASE_URL"]
+REGIONAL_OPERATOR_DB_URL = os.environ["LEADMAP_REGIONAL_OPERATOR_DATABASE_URL"]
 
 RESULTS: list[dict[str, str]] = []
+PROSPECTS_BY_USER: dict[str, str] = {}
 PROCESSES: dict[str, subprocess.Popen] = {}
 LOGS: dict[str, object] = {}
 WORKER_LOG_OFFSET = 0
@@ -213,6 +241,22 @@ async def _case(name: str, fn: Callable[[], Awaitable[None]]) -> None:
         await fn()
     except Exception as exc:
         reason = str(exc) if isinstance(exc, AssertionError) and str(exc) else type(exc).__name__
+        # SQLSTATE is stable and safe to publish in the sanitized scenario
+        # summary; it helps distinguish SQL programming errors without logging
+        # SQL text, parameters, connection data, or driver messages.
+        original = getattr(exc, "orig", None)
+        sqlstate = getattr(original, "sqlstate", None) or getattr(original, "pgcode", None)
+        if isinstance(sqlstate, str) and len(sqlstate) == 5 and sqlstate.isalnum():
+            reason = f"{reason}:sqlstate_{sqlstate}"
+        test_line = next((frame.lineno for frame in reversed(traceback.extract_tb(exc.__traceback__))
+                          if Path(frame.filename).resolve() == Path(__file__).resolve()), None)
+        if test_line is not None:
+            reason += f":e2e_line_{test_line}"
+        if isinstance(exc, RegionalIndexError):
+            reason = exc.code
+            failure_kind = exc.metadata.get("failure_kind")
+            if isinstance(failure_kind, str) and failure_kind.isidentifier() and len(failure_kind) <= 80:
+                reason += f":{failure_kind}"
         if isinstance(exc, NameError) and getattr(exc, "name", None):
             reason = f"undefined:{exc.name}"
         RESULTS.append({"scenario": name, "status": "FAIL", "reason": reason})
@@ -236,6 +280,31 @@ async def _wait_scan(client: httpx.AsyncClient, user_id: UUID, scan_id: str, tim
             _sample_worker_rss_kib(resource_samples)
         await asyncio.sleep(0.12)
     raise AssertionError(f"scan_did_not_reach_terminal_state:{last_state}")
+
+
+async def _wait_scan_started(client: httpx.AsyncClient, user_id: UUID, scan_id: str, timeout: float = 10) -> dict:
+    deadline = time.monotonic() + timeout
+    last_state = "not_polled"
+    while time.monotonic() < deadline:
+        response = await client.get(f"{API_URL}/v1/scans/{scan_id}", headers=_headers(user_id))
+        _assert(response.status_code == 200, "scan_start_poll_failed")
+        scan = response.json()["data"]
+        last_state = f"{scan['status']}:{scan.get('error_code') or 'none'}"
+        if scan.get("started_at"):
+            return scan
+        if scan["status"] in {"completed", "failed", "cancelled"}:
+            raise AssertionError(f"scan_terminal_without_start:{last_state}")
+        await asyncio.sleep(0.05)
+    raise AssertionError(f"scan_start_not_persisted_within_bound:{last_state}")
+
+
+async def _wait_fixture_marker(path: Path, timeout: float = 10) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if path.is_file():
+            return
+        await asyncio.sleep(0.025)
+    raise AssertionError("integration_barrier_not_reached_within_bound")
 
 
 async def _wait_import(client: httpx.AsyncClient, user_id: UUID, import_id: str, timeout: float = 60) -> dict:
@@ -372,6 +441,15 @@ async def _direct_rls_check() -> None:
             unscoped_again = await connection.scalar(text("SELECT count(*) FROM places"))
             _assert(int(unscoped_again) == 0, "tenant_context_leaked_between_users")
             await connection.commit()
+
+            await connection.execute(text("SELECT set_config('app.user_id', :uid, true)"), {"uid": str(USER_A)})
+            visible_prospects = await connection.scalar(text("SELECT count(*) FROM prospects"))
+            hidden_cross_tenant = await connection.scalar(
+                text("SELECT count(*) FROM prospects WHERE user_id=:uid"), {"uid": str(USER_B)},
+            )
+            _assert(int(visible_prospects) >= 1 and int(hidden_cross_tenant) == 0,
+                    "prospect_rls_select_isolation_failed")
+            await connection.commit()
     finally:
         await engine.dispose()
 
@@ -383,13 +461,26 @@ async def _database_catalog_check() -> None:
             rows = (await connection.execute(text(
                 "SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity "
                 "FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace "
-                "WHERE n.nspname='public' AND c.relkind='r' AND c.relname <> 'alembic_version'"
+                "WHERE n.nspname='public' AND c.relkind='r' "
+                "AND c.relname NOT IN ('alembic_version', 'regional_storage_attestations')"
             ))).all()
             policies = await connection.scalar(text(
                 "SELECT count(*) FROM pg_policies WHERE schemaname='public'"
             ))
-            _assert(len(rows) == 25 and all(row[1] and row[2] for row in rows), "rls_catalog_mismatch")
-            _assert(int(policies or 0) == 25, "rls_policy_count_mismatch")
+            _assert(len(rows) == 31 and all(row[1] and row[2] for row in rows), "rls_catalog_mismatch")
+            _assert(int(policies or 0) == 48, "rls_policy_count_mismatch")
+            memberships = (await connection.execute(text(
+                "SELECT pg_has_role('leadmap_app', 'leadmap_regional_index_ingestor', 'MEMBER'), "
+                "pg_has_role('leadmap_regional_operator', 'leadmap_regional_index_ingestor', 'MEMBER')"
+            ))).one()
+            _assert(not memberships[0] and memberships[1], "regional_operator_membership_mismatch")
+            attestation_access = await connection.execute(text(
+                "SELECT has_table_privilege(current_user, 'public.regional_storage_attestations', 'SELECT'), "
+                "has_table_privilege(current_user, 'public.regional_storage_attestations', 'INSERT'), "
+                "has_table_privilege(current_user, 'public.regional_storage_attestations', 'UPDATE'), "
+                "has_table_privilege(current_user, 'public.regional_storage_attestations', 'DELETE')"
+            ))
+            _assert(not any(attestation_access.one()), "app_role_can_access_storage_attestation")
             roles = (await connection.execute(text(
                 "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user"
             ))).one()
@@ -401,7 +492,7 @@ async def _database_catalog_check() -> None:
     try:
         async with migration_engine.connect() as connection:
             revision = await connection.scalar(text("SELECT version_num FROM alembic_version"))
-        _assert(revision == "64e052a19c3b", "database_revision_mismatch")
+        _assert(revision == "aa21b847c30d", "database_revision_mismatch")
         (EVIDENCE / "database-catalog.txt").write_text(
             f"revision={revision}\napp_role_superuser={str(roles[0]).lower()}\n"
             f"app_role_bypassrls={str(roles[1]).lower()}\nrls_forced_tables={len(rows)}\n"
@@ -536,6 +627,88 @@ async def _run_cases() -> None:
 
         await _case("Scenarios B and D real worker persistence scoring and idempotent memberships", pipeline_and_scoring_case)
 
+        async def prospect_workflow_case() -> None:
+            place = leads_by_user["a"][0]
+            place_id = place["id"]
+            created = await client.post(f"{API_URL}/v1/prospects/from-place/{place_id}", headers=_headers(USER_A))
+            _assert(created.status_code == 200 and created.json()["meta"]["created"] is True,
+                    "prospect_save_failed")
+            prospect = created.json()["data"]
+            prospect_id = prospect["id"]
+            PROSPECTS_BY_USER["a"] = prospect_id
+            duplicate = await client.post(f"{API_URL}/v1/prospects/from-place/{place_id}", headers=_headers(USER_A))
+            _assert(duplicate.status_code == 200 and duplicate.json()["meta"]["created"] is False
+                    and duplicate.json()["data"]["id"] == prospect_id, "prospect_save_not_idempotent")
+            _assert(prospect["stage"] == "saved_for_research" and prospect["priority"] == "normal",
+                    "prospect_default_state_wrong")
+
+            invalid_transition = await client.post(
+                f"{API_URL}/v1/prospects/{prospect_id}/stage",
+                json={"stage": "contacted", "version": 1}, headers=_headers(USER_A),
+            )
+            _assert(invalid_transition.status_code == 422, "prospect_automatic_contact_transition_allowed")
+            for expected, stage in ((2, "research_in_progress"), (3, "research_reviewed"),
+                                    (4, "contact_planned"), (5, "contacted")):
+                result = await client.post(
+                    f"{API_URL}/v1/prospects/{prospect_id}/stage",
+                    json={"stage": stage, "version": expected - 1}, headers=_headers(USER_A),
+                )
+                _assert(result.status_code == 200 and result.json()["data"]["stage"] == stage
+                        and result.json()["data"]["version"] == expected,
+                        "manual_prospect_transition_failed")
+            _assert((await client.post(
+                f"{API_URL}/v1/prospects/{prospect_id}/stage",
+                json={"stage": "won", "version": 5}, headers=_headers(USER_A),
+            )).status_code == 422, "prospect_transition_graph_bypassed")
+
+            follow_up = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+            updated = await client.patch(f"{API_URL}/v1/prospects/{prospect_id}", json={
+                "version": 5, "priority": "high", "service_interests": ["new_website_development"],
+                "next_action": "Review the current business website.", "follow_up_at": follow_up,
+            }, headers=_headers(USER_A))
+            _assert(updated.status_code == 200 and updated.json()["data"]["version"] == 6
+                    and updated.json()["data"]["priority"] == "high"
+                    and updated.json()["data"]["service_interests"] == ["new_website_development"],
+                    "prospect_details_not_persisted")
+            _assert(updated.json()["data"]["user_entered_fields_are_independent_evidence"] is False,
+                    "prospect_user_fields_mislabeled_as_evidence")
+            stale = await client.patch(f"{API_URL}/v1/prospects/{prospect_id}", json={
+                "version": 5, "priority": "low",
+            }, headers=_headers(USER_A))
+            _assert(stale.status_code == 409, "stale_prospect_update_not_rejected")
+            naive = await client.patch(f"{API_URL}/v1/prospects/{prospect_id}", json={
+                "version": 6, "follow_up_at": "2027-01-01T12:00:00",
+            }, headers=_headers(USER_A))
+            _assert(naive.status_code == 422, "timezone_free_follow_up_accepted")
+            invalid_service = await client.patch(f"{API_URL}/v1/prospects/{prospect_id}", json={
+                "version": 6, "service_interests": ["unapproved_service"],
+            }, headers=_headers(USER_A))
+            _assert(invalid_service.status_code == 422, "unapproved_prospect_service_accepted")
+
+            note = await client.post(f"{API_URL}/v1/prospects/{prospect_id}/notes", json={
+                "note": "Synthetic test note: verify the source date before deciding the next step.",
+            }, headers=_headers(USER_A))
+            _assert(note.status_code == 200, "prospect_note_write_failed")
+            detail = await client.get(f"{API_URL}/v1/prospects/{prospect_id}", headers=_headers(USER_A))
+            _assert(detail.status_code == 200 and detail.json()["data"]["activity"][0]["event_type"] == "note_added"
+                    and detail.json()["data"]["activity"][0]["source"] == "user_entered",
+                    "prospect_activity_source_not_clear")
+            _assert(detail.json()["data"]["business"]["source_provider"] == "fixture",
+                    "prospect_source_provenance_missing")
+            filter_result = await client.get(
+                f"{API_URL}/v1/prospects", params={"service": "new_website_development", "search": "Fixture"},
+                headers=_headers(USER_A),
+            )
+            _assert(filter_result.status_code == 200 and any(item["id"] == prospect_id for item in filter_result.json()["data"]),
+                    "prospect_search_filter_failed")
+            dashboard = await client.get(f"{API_URL}/v1/prospects/dashboard", headers=_headers(USER_A))
+            _assert(dashboard.status_code == 200 and dashboard.json()["data"]["active_prospects"] == 1
+                    and dashboard.json()["data"]["stage_counts"]["contacted"] == 1
+                    and dashboard.json()["data"]["upcoming_follow_ups"] == 1,
+                    "prospect_dashboard_counts_wrong")
+
+        await _case("Phase 4D canonical prospect save manual pipeline notes filters dashboard and concurrency", prospect_workflow_case)
+
         async def two_user_isolation_case() -> None:
             scans["b_first"] = await _create_scan(client, USER_B)
             scan_b = await _wait_scan(client, USER_B, scans["b_first"]["id"])
@@ -543,6 +716,17 @@ async def _run_cases() -> None:
             leads_by_user["b"] = (await client.get(f"{API_URL}/v1/scans/{scan_b['id']}/leads", headers=_headers(USER_B))).json()["data"]
             _assert(len(leads_by_user["b"]) == 3, "user_b_fixture_data_missing")
             b_place = leads_by_user["b"][0]["id"]
+            b_prospect = await client.post(f"{API_URL}/v1/prospects/from-place/{b_place}", headers=_headers(USER_B))
+            _assert(b_prospect.status_code == 200 and b_prospect.json()["meta"]["created"] is True,
+                    "user_b_prospect_setup_failed")
+            b_prospect_id = b_prospect.json()["data"]["id"]
+            PROSPECTS_BY_USER["b"] = b_prospect_id
+            _assert((await client.get(f"{API_URL}/v1/prospects/{b_prospect_id}", headers=_headers(USER_A))).status_code == 404,
+                    "cross_tenant_prospect_read_succeeded")
+            _assert((await client.post(f"{API_URL}/v1/prospects/{b_prospect_id}/stage",
+                                       json={"stage": "research_in_progress", "version": 1},
+                                       headers=_headers(USER_A))).status_code == 404,
+                    "cross_tenant_prospect_mutation_succeeded")
             rs_b = (await client.get(f"{API_URL}/v1/rule-sets", headers=_headers(USER_B))).json()["data"]
             b_default = next(row["id"] for row in rs_b if row["is_default"])
             cross_scan = await client.post(f"{API_URL}/v1/scans", json={
@@ -573,6 +757,18 @@ async def _run_cases() -> None:
             suppression = await client.post(f"{API_URL}/v1/suppression", json={"place_id": b_place, "reason": "fixture isolation check"}, headers=_headers(USER_B))
             suppression_id = suppression.json()["data"]["id"]
             _assert(suppression.status_code == 200, "suppression_setup_failed")
+            suppressed_detail = await client.get(f"{API_URL}/v1/leads/{b_place}", headers=_headers(USER_B))
+            _assert(suppressed_detail.status_code == 200
+                    and suppressed_detail.json()["data"]["suppressed"] is True
+                    and suppressed_detail.json()["data"]["suppression_reason"] == "fixture isolation check",
+                    "suppressed_detail_status_missing")
+            visible_b = await client.get(f"{API_URL}/v1/leads", headers=_headers(USER_B))
+            _assert(all(row["id"] != b_place for row in visible_b.json()["data"]), "suppressed_lead_visible_in_active_results")
+            suppressed_prospects = await client.get(f"{API_URL}/v1/prospects", headers=_headers(USER_B))
+            _assert(suppressed_prospects.status_code == 200
+                    and all(row["place_id"] != b_place for row in suppressed_prospects.json()["data"])
+                    and (await client.get(f"{API_URL}/v1/prospects/{b_prospect_id}", headers=_headers(USER_B))).status_code == 404,
+                    "suppressed_prospect_visible")
             _assert((await client.delete(f"{API_URL}/v1/suppression/{suppression_id}", headers=_headers(USER_A))).status_code == 404, "cross_user_suppression_delete_succeeded")
 
             export = await client.post(f"{API_URL}/v1/exports", json={"place_ids": [b_place]}, headers=_headers(USER_B))
@@ -587,12 +783,627 @@ async def _run_cases() -> None:
 
         await _case("G08 two-user API isolation across scans leads rules campaigns suppressions and exports", two_user_isolation_case)
 
+        async def regional_index_recovery_case() -> None:
+            release = "2026-11-18.0"
+            pilot_id = UUID("dd9d7001-8b1a-4ae5-a50e-a8e88db86b20")
+            now = datetime.utcnow()
+
+            async def set_synthetic_pilot_expiry(expires_at: datetime) -> None:
+                # Control rows are intentionally read-only to the app role.
+                # Exercise expiry through the separate operator login, which
+                # inherits only the RLS-scoped regional ingestor capability.
+                engine = create_async_engine(REGIONAL_OPERATOR_DB_URL)
+                try:
+                    sessions = async_sessionmaker(engine, expire_on_commit=False)
+                    async with sessions() as operator_db:
+                        control = await operator_db.get(
+                            RegionalIndexControl, "lahore_pk", with_for_update=True,
+                        )
+                        _assert(control is not None, "synthetic_retention_control_missing")
+                        control.pilot_expires_at = expires_at
+                        await operator_db.commit()
+                finally:
+                    await engine.dispose()
+
+            sources = [{"dataset": "meta", "license": "CDLA-Permissive-2.0", "property": ""}]
+            provenance = {
+                "provider": "overture_places", "release": release, "sources": sources,
+                "source_datasets": ["meta"], "field_provenance": {"website": [], "phone": []},
+            }
+            records = [
+                ("synthetic-000-suppressed-id", "Synthetic index fixture suppressed by identifier"),
+                ("synthetic-001-suppressed-name", "Synthetic fixture suppressed by exact name"),
+                *[(f"synthetic-{index:04d}-visible", f"Synthetic visible index fixture {index:04d}")
+                  for index in range(2, 2002)],
+            ]
+
+            async def seed_synthetic_index() -> UUID:
+                engine = create_async_engine(REGIONAL_OPERATOR_DB_URL)
+                try:
+                    sessions = async_sessionmaker(engine, expire_on_commit=False)
+                    async with sessions() as operator_db:
+                        revision = RegionalIndexRevision(
+                            location_id="lahore_pk", source_provider="overture_places",
+                            source_data_version=release, source_schema_version="v2.0.0", status="active",
+                            record_count=len(records), candidate_count=len(records), policy_rejected=0, duplicates_removed=0,
+                            manifest={}, activated_at=now,
+                        )
+                        operator_db.add(revision)
+                        await operator_db.flush()
+                        fixture_rows = []
+                        for external_id, name in records:
+                            entry = {
+                                "revision_id": revision.id, "external_provider_id": external_id,
+                                "name": name, "formatted_address": "Synthetic fixture address",
+                                "city": "Lahore", "country": "Pakistan", "phone": None,
+                                "phone_candidates": [], "phone_source_provenance": [], "website": None,
+                                "website_candidates": [], "website_source_provenance": [],
+                                "website_status": "unknown", "primary_category": "dentist",
+                                "secondary_categories": [], "category_terms": ["dentist", "healthcare"],
+                                "latitude": 31.5, "longitude": 74.2, "provider_confidence": 0.7,
+                                "operating_status": "open", "source_provenance": provenance,
+                                "applicable_licenses": ["CDLA-Permissive-2.0"],
+                                "license_id": "CDLA-Permissive-2.0",
+                                "attribution": "© Overture Maps Foundation; synthetic integration fixture.",
+                                "field_states": {"website": "unknown", "phone": "unknown"},
+                                "collected_at": now,
+                            }
+                            entry["record_sha256"] = entry_sha256(entry)
+                            fixture_rows.append(RegionalIndexEntry(**entry))
+                        operator_db.add_all(fixture_rows)
+                        hashes = [(row.external_provider_id, row.record_sha256) for row in fixture_rows]
+                        manifest = {
+                            "location_id": "lahore_pk", "release": release, "schema_version": "v2.0.0",
+                            "query_completed": True, "record_count": len(records),
+                            "entries_sha256": ordered_index_sha256(sorted(hashes)),
+                            "manual_refresh": True,
+                        }
+                        revision.manifest = manifest
+                        revision.manifest_sha256 = canonical_digest(manifest)
+                        operator_db.add(RegionalIndexControl(
+                            location_id="lahore_pk", pilot_id=pilot_id,
+                            current_revision_id=revision.id, status="active",
+                            pilot_started_at=now, pilot_expires_at=now + timedelta(days=30),
+                        ))
+                        await operator_db.commit()
+                        return revision.id
+                finally:
+                    await engine.dispose()
+
+            original_revision_id = await seed_synthetic_index()
+
+            async def pilot_suppression_audit_retention_case() -> None:
+                test_provider_id = "synthetic-phase4d-suppression-audit-retention"
+                test_reason = "synthetic phase4d retention verification"
+                async with AsyncSessionLocal() as db:
+                    db.info["rls_user_id"] = str(USER_A)
+                    test_place = Place(
+                        user_id=USER_A, source_provider="overture_places",
+                        external_provider_id=test_provider_id, regional_pilot_id=pilot_id,
+                        name="Synthetic suppression retention probe", city="Lahore", country="Pakistan",
+                        primary_category="dentist", source_data_version=release,
+                        source_provenance=provenance, applicable_licenses=["CDLA-Permissive-2.0"],
+                        license_id="CDLA-Permissive-2.0", attribution="Synthetic test fixture",
+                        retention_allowed=True, analysis_allowed=True, export_allowed=True,
+                    )
+                    db.add(test_place)
+                    await db.commit()
+                    test_place_id = test_place.id
+
+                created = await client.post(
+                    f"{API_URL}/v1/suppression", json={"place_id": str(test_place_id), "reason": test_reason},
+                    headers=_headers(USER_A),
+                )
+                _assert(created.status_code == 200, "pilot_suppression_setup_failed")
+                async with AsyncSessionLocal() as db:
+                    db.info["rls_user_id"] = str(USER_A)
+                    audit = await db.scalar(select(AuditLog).where(
+                        AuditLog.user_id == USER_A, AuditLog.action == "suppression_created",
+                        AuditLog.regional_pilot_id == pilot_id,
+                        AuditLog.details["external_provider_id"].astext == test_provider_id,
+                    ).order_by(AuditLog.created_at.desc()).limit(1))
+                    _assert(audit is not None, "pilot_suppression_audit_not_retention_tagged")
+                removed = await client.delete(
+                    f"{API_URL}/v1/suppression/{created.json()['data']['id']}",
+                    headers=_headers(USER_A),
+                )
+                _assert(removed.status_code == 200, "pilot_test_suppression_cleanup_failed")
+
+            await pilot_suppression_audit_retention_case()
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_A)
+                db.add_all([
+                    SuppressionEntry(user_id=USER_A, source_provider="overture_places",
+                                     external_provider_id="synthetic-000-suppressed-id",
+                                     business_name=records[0][1], reason="synthetic test suppression"),
+                    SuppressionEntry(user_id=USER_A, source_provider="overture_places",
+                                     external_provider_id="synthetic-existing-id",
+                                     business_name=records[1][1], reason="synthetic test name suppression"),
+                ])
+                await db.commit()
+
+            checks = {
+                "storage_checker": lambda: (True, "verified"),
+                "authorization_checker": lambda: (True, "authorized"),
+            }
+
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_A)
+                await set_synthetic_pilot_expiry(now - timedelta(seconds=1))
+                expired_status = await regional_index_status(
+                    db, storage_checker=checks["storage_checker"],
+                    authorization_checker=checks["authorization_checker"],
+                )
+                _assert(expired_status["status"] == "expired", "expired_regional_index_status_not_reported")
+                try:
+                    await search_regional_index(db, USER_A, ["dentists"], "lahore_pk", 20, **checks)
+                except RegionalIndexError as exc:
+                    _assert(exc.code == "regional_index_expired", "expired_index_remained_searchable")
+                else:
+                    raise AssertionError("expired_index_remained_searchable")
+                await set_synthetic_pilot_expiry(now + timedelta(days=30))
+
+            def synthetic_feature(provider_id: str, name: str) -> dict:
+                return normalize_feature({
+                    "id": provider_id,
+                    "name": name,
+                    "primary_category": "dentist",
+                    "categories": {"alternates": [], "hierarchy": ["healthcare", "dentist"]},
+                    "sources": [{"dataset": "meta", "license": "CDLA-Permissive-2.0", "property": ""}],
+                    "address": {"freeform": "Synthetic test address", "locality": "Lahore", "country": "Pakistan"},
+                    "latitude": 31.5,
+                    "longitude": 74.2,
+                    "confidence": 0.7,
+                    "operating_status": "open",
+                    "websites": [],
+                    "phones": [],
+                }, release)
+
+            refresh_started = asyncio.Event()
+            allow_refresh_to_finish = asyncio.Event()
+
+            async def synthetic_success_worker(worker_release, _working_directory, consume_batch):
+                await consume_batch([
+                    synthetic_feature("synthetic-refresh-001", "Synthetic refresh fixture 001"),
+                    synthetic_feature("synthetic-refresh-002", "Synthetic refresh fixture 002"),
+                ])
+                refresh_started.set()
+                await allow_refresh_to_finish.wait()
+                return {
+                    "release": worker_release, "schema_version": "v2.0.0", "candidate_count": 2,
+                    "policy_rejected": 0, "duplicates_removed": 0, "geographic_exclusions": 0,
+                    "selected_file_count": 1, "selected_declared_bytes": 128,
+                    "temporary_bytes_at_query_end": 0, "eligible_records": 2,
+                    "network_get_count": 0, "network_bytes": 0, "duration_seconds": 0.01,
+                    "peak_process_rss_kib": 1024, "query_completed": True,
+                }
+
+            writer_env = {"LEADMAP_REGIONAL_INDEX_WRITER_DATABASE_URL": REGIONAL_OPERATOR_DB_URL}
+            async def synthetic_writer_preflight(*_args, **_kwargs):
+                return {
+                    "database_connectivity": "verified",
+                    "database_identity": "synthetic_isolated_pilot",
+                    "role_status": "synthetic_scoped_roles",
+                    "rls_status": "synthetic_verified",
+                    "database_storage_attestation": "synthetic_verified",
+                }
+            def synthetic_stage_root(path):
+                path.mkdir(mode=0o700, parents=True, exist_ok=True)
+                os.chmod(path, 0o700)
+                return path
+            async def forbidden_worker(*_args, **_kwargs):
+                raise AssertionError("unauthorized_refresh_started_provider_worker")
+
+            with patch.dict(os.environ, writer_env), \
+                    patch.object(regional_index_manager, "_require_real_pilot_preflight",
+                                 side_effect=RegionalIndexError("authorization_blocked")), \
+                    patch.object(regional_index_manager, "_run_worker", new=forbidden_worker):
+                try:
+                    await regional_index_manager.refresh_index(
+                        release, EVIDENCE / "unauthorized-synthetic-refresh-stage",
+                    )
+                except RegionalIndexError as exc:
+                    _assert(exc.code == "authorization_blocked", "unauthorized_refresh_error_changed")
+                else:
+                    raise AssertionError("unauthorized_refresh_started")
+
+            with patch.dict(os.environ, writer_env), \
+                    patch.object(regional_index_manager, "_require_real_pilot_preflight",
+                                 return_value={"authorization_status": "synthetic", "storage_status": "synthetic"}), \
+                    patch.object(regional_index_manager, "pilot_authorization_status",
+                                 return_value=(True, "authorized")), \
+                    patch.object(regional_index_manager, "writer_preflight", new=synthetic_writer_preflight), \
+                    patch.object(regional_index_manager, "_safe_workspace", new=synthetic_stage_root), \
+                    patch.object(regional_index_manager, "_run_worker", side_effect=synthetic_success_worker):
+                refresh_task = asyncio.create_task(regional_index_manager.refresh_index(
+                    release, EVIDENCE / "synthetic-regional-refresh-stage",
+                ))
+                try:
+                    await asyncio.wait_for(refresh_started.wait(), timeout=5)
+                    async with AsyncSessionLocal() as db:
+                        db.info["rls_user_id"] = str(USER_A)
+                        during_refresh, during_refresh_metadata = await search_regional_index(
+                            db, USER_A, ["dentists"], "lahore_pk", 20, **checks,
+                        )
+                        _assert(len(during_refresh) == 20
+                                and during_refresh_metadata["revision_id"] == str(original_revision_id),
+                                "concurrent_search_did_not_keep_old_active_revision")
+                finally:
+                    allow_refresh_to_finish.set()
+                activated = await refresh_task
+            _assert(activated["status"] == "activated" and activated["record_count"] == 2,
+                    "synthetic_refresh_did_not_activate")
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_A)
+                control = await db.get(RegionalIndexControl, "lahore_pk")
+                _assert(control.current_revision_id != original_revision_id
+                        and control.previous_revision_id == original_revision_id,
+                        "synthetic_refresh_pointer_not_atomic")
+                _assert(control.pilot_expires_at == now + timedelta(days=30),
+                        "synthetic_refresh_extended_pilot_retention")
+                staged_active = await db.get(RegionalIndexRevision, control.current_revision_id)
+                previous_valid = await db.get(RegionalIndexRevision, original_revision_id)
+                _assert(staged_active.status == "active" and previous_valid.status == "rollback"
+                        and previous_valid.rollback_expires_at <= control.pilot_expires_at,
+                        "synthetic_refresh_rollback_window_invalid")
+
+            rollback_engine = regional_index_manager.create_async_engine(REGIONAL_OPERATOR_DB_URL, pool_pre_ping=True)
+            rollback_sessions = regional_index_manager.async_sessionmaker(
+                rollback_engine, expire_on_commit=False,
+            )
+            try:
+                rolled_back = await regional_index_manager.rollback_index(rollback_sessions)
+                _assert(rolled_back["status"] == "rolled_back", "synthetic_index_rollback_failed")
+                try:
+                    await regional_index_manager.rollback_index(
+                        rollback_sessions, now=datetime.utcnow() + timedelta(days=8),
+                    )
+                except RegionalIndexError as exc:
+                    _assert(exc.code == "regional_index_rollback_expired",
+                            "synthetic_expired_rollback_was_available")
+                else:
+                    raise AssertionError("synthetic_expired_rollback_was_available")
+            finally:
+                await rollback_engine.dispose()
+
+            async def interrupted_worker(worker_release, _working_directory, consume_batch):
+                await consume_batch([synthetic_feature(
+                    "synthetic-interrupted-stage", "Synthetic interrupted refresh fixture",
+                )])
+                raise RegionalIndexError("regional_index_refresh_interrupted")
+
+            with patch.dict(os.environ, writer_env), \
+                    patch.object(regional_index_manager, "_require_real_pilot_preflight",
+                                 return_value={"authorization_status": "synthetic", "storage_status": "synthetic"}), \
+                    patch.object(regional_index_manager, "pilot_authorization_status",
+                                 return_value=(True, "authorized")), \
+                    patch.object(regional_index_manager, "writer_preflight", new=synthetic_writer_preflight), \
+                    patch.object(regional_index_manager, "_safe_workspace", new=synthetic_stage_root), \
+                    patch.object(regional_index_manager, "_run_worker", side_effect=interrupted_worker):
+                try:
+                    await regional_index_manager.refresh_index(
+                        release, EVIDENCE / "synthetic-regional-refresh-stage",
+                    )
+                except RegionalIndexError as exc:
+                    _assert(exc.code == "regional_index_refresh_interrupted",
+                            "interrupted_refresh_error_changed")
+                else:
+                    raise AssertionError("interrupted_refresh_unexpectedly_activated")
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_A)
+                control = await db.get(RegionalIndexControl, "lahore_pk")
+                current = await db.get(RegionalIndexRevision, control.current_revision_id)
+                staged_count = await db.scalar(select(RegionalIndexRevision.id).where(
+                    RegionalIndexRevision.status == "building",
+                ).limit(1))
+                current_count = await db.scalar(select(RegionalIndexEntry.external_provider_id).where(
+                    RegionalIndexEntry.revision_id == control.current_revision_id,
+                ).order_by(RegionalIndexEntry.external_provider_id).limit(1))
+                _assert(control.current_revision_id == original_revision_id and current.status == "active"
+                        and staged_count is None and current_count is not None,
+                        "interrupted_refresh_changed_active_index_or_left_stage")
+
+            benchmark_worker = BACKEND / "tests" / "regional_index_benchmark_worker.py"
+
+            def run_benchmark_process(run_count: int) -> tuple[dict[str, object], float]:
+                started = time.perf_counter()
+                completed = subprocess.run(
+                    [str(PYTHON), str(benchmark_worker), str(run_count)],
+                    cwd=ROOT, capture_output=True, text=True, timeout=20, check=False,
+                    env=os.environ.copy(),
+                )
+                process_seconds = time.perf_counter() - started
+                _assert(completed.returncode == 0, "synthetic_benchmark_process_failed")
+                try:
+                    result = json.loads(completed.stdout)
+                except (TypeError, ValueError) as exc:
+                    raise AssertionError("synthetic_benchmark_response_invalid") from exc
+                _assert(isinstance(result, dict), "synthetic_benchmark_response_invalid")
+                return result, process_seconds
+
+            cold_process_seconds = []
+            cold_query_seconds = []
+            for _ in range(5):
+                cold_result, process_seconds = run_benchmark_process(1)
+                _assert(cold_result.get("runs") == 1 and cold_result.get("returned_per_run") == 20,
+                        "synthetic_cold_process_result_invalid")
+                _assert(cold_result.get("candidates_examined_per_run") == 2002
+                        and cold_result.get("eligible_candidates_ranked_per_run") == 2000
+                        and cold_result.get("ranking_before_result_limit") is True,
+                        "synthetic_cold_process_did_not_rank_full_index")
+                cold_process_seconds.append(process_seconds)
+                cold_query_seconds.append(float(cold_result["median_index_seconds"]))
+            warm_result, warm_process_seconds = run_benchmark_process(5)
+            _assert(warm_result.get("runs") == 5 and warm_result.get("returned_per_run") == 20,
+                    "synthetic_warm_process_result_invalid")
+            _assert(warm_result.get("candidates_examined_per_run") == 2002
+                    and warm_result.get("eligible_candidates_ranked_per_run") == 2000
+                    and warm_result.get("ranking_before_result_limit") is True,
+                    "synthetic_warm_process_did_not_rank_full_index")
+            benchmark = {
+                "fixture_only": True,
+                "synthetic_records_in_active_index": len(records),
+                "requested_results": 20,
+                "returned_per_run": 20,
+                "suppressed_per_run": 2,
+                "candidates_examined_per_run": 2002,
+                "eligible_candidates_ranked_per_run": 2000,
+                "ranking_before_result_limit": True,
+                "duplicate_identities_per_run": 0,
+                "remote_overture_requests": 0,
+                "cold_process_runs": 5,
+                "cold_process_median_seconds": round(statistics.median(cold_process_seconds), 5),
+                "cold_process_max_seconds": round(max(cold_process_seconds), 5),
+                "cold_index_median_seconds": round(statistics.median(cold_query_seconds), 5),
+                "cold_index_max_seconds": round(max(cold_query_seconds), 5),
+                "warm_process_runs": 5,
+                "warm_process_index_median_seconds": warm_result["median_index_seconds"],
+                "warm_process_index_max_seconds": warm_result["max_index_seconds"],
+                "warm_process_total_seconds": round(warm_process_seconds, 5),
+                "process_restart_per_cold_run": True,
+                "cache_cleared_per_run": False,
+                "measurement_scope": "2,002 synthetic rows; service-aware search_many ranking before a 20-result cap; new Python process for each cold run; one warm process for five runs; no HTTP, API, worker, or hardware cold-cache claim",
+            }
+            (EVIDENCE / "synthetic-regional-benchmark.json").write_text(
+                json.dumps(benchmark, sort_keys=True, indent=2) + "\n", encoding="utf-8",
+            )
+
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_A)
+                rows, metadata = await search_regional_index(
+                    db, USER_A, ["dentists"], "lahore_pk", 20, **checks,
+                )
+                _assert(len(rows) == 20 and rows[0]["external_provider_id"] == "synthetic-0002-visible",
+                        "regional_search_did_not_fill_twenty_after_suppression")
+                _assert(len({row["external_provider_id"] for row in rows}) == 20,
+                        "regional_search_returned_duplicate_identity")
+                _assert(metadata["candidates_examined"] == 22
+                        and metadata["tenant_suppressed_exclusions"] == 2
+                        and not metadata["genuine_exhaustion"], "regional_search_counts_or_exhaustion_wrong")
+                exhaustive, exhaustive_metadata = await search_regional_index(
+                    db, USER_A, ["dentists"], "lahore_pk", 30, **checks,
+                )
+                _assert(len(exhaustive) == 30 and not exhaustive_metadata["genuine_exhaustion"]
+                        and exhaustive_metadata["candidates_examined"] == 32,
+                        "regional_search_did_not_report_genuine_exhaustion")
+
+                async def set_synthetic_entry_name(name: str) -> str:
+                    # The app role is deliberately read-only for the shared
+                    # index. Use the scoped operator to simulate corruption.
+                    engine = create_async_engine(REGIONAL_OPERATOR_DB_URL)
+                    try:
+                        sessions = async_sessionmaker(engine, expire_on_commit=False)
+                        async with sessions() as operator_db:
+                            tampered_entry = await operator_db.scalar(select(RegionalIndexEntry).where(
+                                RegionalIndexEntry.external_provider_id == "synthetic-0002-visible",
+                            ))
+                            _assert(tampered_entry is not None, "synthetic_integrity_probe_entry_missing")
+                            previous_name = tampered_entry.name
+                            tampered_entry.name = name
+                            await operator_db.commit()
+                            return previous_name
+                    finally:
+                        await engine.dispose()
+
+                original_name = await set_synthetic_entry_name("Synthetic tamper probe")
+                try:
+                    try:
+                        await search_regional_index(db, USER_A, ["dentists"], "lahore_pk", 30, **checks)
+                    except RegionalIndexError as exc:
+                        _assert(exc.code == "regional_index_invalid", "regional_entry_checksum_failure_not_rejected")
+                    else:
+                        raise AssertionError("regional_entry_checksum_failure_not_rejected")
+                finally:
+                    await set_synthetic_entry_name(original_name)
+                await db.rollback()
+            # A new session simulates API/worker process restart while the active
+            # shared index remains durable in the local database.
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_A)
+                recovered, recovery_metadata = await search_regional_index(
+                    db, USER_A, ["dentists"], "lahore_pk", 30, **checks,
+                )
+                _assert(len(recovered) == 30 and not recovery_metadata["genuine_exhaustion"]
+                        and recovery_metadata["candidates_examined"] == 32,
+                        "regional_index_restart_or_exhaustion_failed")
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_B)
+                unsuppressed, unsuppressed_metadata = await search_regional_index(
+                    db, USER_B, ["dentists"], "lahore_pk", 30, **checks,
+                )
+                _assert(len(unsuppressed) == 30 and unsuppressed_metadata["candidates_examined"] == 30,
+                        "tenant_suppression_leaked_between_users")
+                authorization_checks = 0
+                def revoked_during_discovery():
+                    nonlocal authorization_checks
+                    authorization_checks += 1
+                    return (authorization_checks == 1,
+                            "authorized" if authorization_checks == 1 else "authorization_revoked")
+                try:
+                    await search_regional_index(
+                        db, USER_B, ["dentists"], "lahore_pk", 30,
+                        storage_checker=checks["storage_checker"],
+                        authorization_checker=revoked_during_discovery,
+                    )
+                except RegionalIndexError as exc:
+                    _assert(exc.code == "regional_index_authorization_revoked",
+                            "mid_discovery_authorization_revocation_not_enforced")
+                else:
+                    raise AssertionError("mid_discovery_authorization_revocation_not_enforced")
+
+                async def expire_during_discovery():
+                    await set_synthetic_pilot_expiry(datetime.utcnow() - timedelta(seconds=1))
+                    return False
+                try:
+                    await search_regional_index(
+                        db, USER_B, ["dentists"], "lahore_pk", 30,
+                        cancelled=expire_during_discovery, **checks,
+                    )
+                except RegionalIndexError as exc:
+                    _assert(exc.code == "regional_index_expired",
+                            "mid_discovery_retention_expiry_not_enforced")
+                else:
+                    raise AssertionError("mid_discovery_retention_expiry_not_enforced")
+                await set_synthetic_pilot_expiry(now + timedelta(days=30))
+                async def cancelled():
+                    return True
+                try:
+                    await search_regional_index(
+                        db, USER_B, ["dentists"], "lahore_pk", 30, cancelled=cancelled, **checks,
+                    )
+                except RegionalIndexError as exc:
+                    _assert(exc.code == "scan_cancelled", "regional_search_cancellation_code_wrong")
+                else:
+                    raise AssertionError("regional_search_cancellation_not_observed")
+
+            profile_id = UUID("dd9d7002-8b1a-4ae5-a50e-a8e88db86b20")
+            unrelated_pilot_id = UUID("dd9d7003-8b1a-4ae5-a50e-a8e88db86b20")
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_A)
+                profile = QualificationProfile(
+                    id=profile_id, user_id=USER_A, name="Synthetic test profile", config={},
+                    regional_pilot_id=pilot_id,
+                )
+                pilot_place = Place(
+                    user_id=USER_A, source_provider="overture_places",
+                    external_provider_id="synthetic-pilot-place-copy", name="Synthetic pilot copy only",
+                    city="Lahore", country="Pakistan", primary_category="dentist",
+                    place_types=["dentist"], latitude=31.5, longitude=74.2,
+                    source_data_version=release, source_provenance=provenance,
+                    applicable_licenses=["CDLA-Permissive-2.0"], license_id="CDLA-Permissive-2.0",
+                    attribution="Synthetic test fixture", retention_allowed=True, analysis_allowed=True,
+                    export_allowed=True, field_states={"website": "unknown"},
+                    regional_pilot_id=pilot_id,
+                )
+                db.add_all([profile, pilot_place])
+                await db.flush()
+                pilot_prospect = Prospect(
+                    user_id=USER_A, place_id=pilot_place.id, regional_pilot_id=pilot_id,
+                    stage="research_in_progress", priority="high",
+                    service_interests=["new_website_development"], version=1,
+                )
+                db.add(pilot_prospect)
+                await db.flush()
+                db.add(ProspectActivity(
+                    user_id=USER_A, prospect_id=pilot_prospect.id, place_id=pilot_place.id,
+                    regional_pilot_id=pilot_id, event_type="note_added",
+                    payload={"note": "Synthetic pilot retention fixture"}, actor_kind="user",
+                ))
+                db.add_all([
+                    SearchSession(
+                        user_id=USER_A, status="completed", query="Synthetic test", city="Lahore",
+                        provider="overture_places", category="dentists", location_id="lahore_pk",
+                        opportunity_profile_id=profile.id, regional_pilot_id=pilot_id,
+                    ),
+                    ExportJob(user_id=USER_A, status="completed", file_content=b"synthetic-only",
+                              filter_criteria={}, regional_pilot_id=pilot_id),
+                    AuditLog(user_id=USER_A, action="synthetic_pilot_test", details={"synthetic": True},
+                             regional_pilot_id=pilot_id),
+                ])
+                await db.commit()
+
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_B)
+                db.add(Place(
+                    user_id=USER_B, source_provider="overture_places",
+                    external_provider_id="synthetic-other-pilot-copy", name="Synthetic other tenant copy",
+                    city="Lahore", country="Pakistan", primary_category="dentist",
+                    source_data_version=release, source_provenance=provenance,
+                    applicable_licenses=["CDLA-Permissive-2.0"], license_id="CDLA-Permissive-2.0",
+                    attribution="Synthetic test fixture", retention_allowed=True, analysis_allowed=True,
+                    export_allowed=True, regional_pilot_id=unrelated_pilot_id,
+                ))
+                await db.commit()
+
+            shutdown_engine = create_async_engine(REGIONAL_OPERATOR_DB_URL, pool_pre_ping=True)
+            try:
+                shutdown_sessions = async_sessionmaker(shutdown_engine, expire_on_commit=False)
+                result = await regional_index_manager.prune_expired(
+                    shutdown_sessions, now=now + timedelta(days=31),
+                )
+            finally:
+                await shutdown_engine.dispose()
+            _assert(result["status"] == "shutdown" and result.get("expired") is True
+                    and result["deletion_verified"],
+                    "regional_pilot_shutdown_not_verified")
+            _assert(result["suppression_entries_preserved"], "regional_suppression_not_preserved")
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_A)
+                preserved = await db.scalar(select(SuppressionEntry.id).where(
+                    SuppressionEntry.user_id == USER_A,
+                    SuppressionEntry.external_provider_id == "synthetic-000-suppressed-id",
+                ))
+                pilot_remaining = await db.scalar(select(Place.id).where(
+                    Place.user_id == USER_A, Place.regional_pilot_id == pilot_id,
+                ).limit(1))
+                prospect_remaining = await db.scalar(select(Prospect.id).where(
+                    Prospect.user_id == USER_A, Prospect.regional_pilot_id == pilot_id,
+                ).limit(1))
+                activity_remaining = await db.scalar(select(ProspectActivity.id).where(
+                    ProspectActivity.user_id == USER_A, ProspectActivity.regional_pilot_id == pilot_id,
+                ).limit(1))
+                retention_audit_remaining = await db.scalar(select(AuditLog.id).where(
+                    AuditLog.user_id == USER_A, AuditLog.action == "suppression_created",
+                    AuditLog.regional_pilot_id == pilot_id,
+                    AuditLog.details["external_provider_id"].astext == "synthetic-phase4d-suppression-audit-retention",
+                ).limit(1))
+                _assert(preserved is not None and pilot_remaining is None and prospect_remaining is None
+                        and activity_remaining is None and retention_audit_remaining is None,
+                        "shutdown_deleted_suppression_or_retained_pilot_copy")
+                await db.execute(delete(SuppressionEntry).where(
+                    SuppressionEntry.user_id == USER_A,
+                    SuppressionEntry.external_provider_id.in_([
+                        "synthetic-000-suppressed-id", "synthetic-existing-id",
+                    ]),
+                ))
+                await db.commit()
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_B)
+                kept = await db.scalar(select(Place.id).where(
+                    Place.user_id == USER_B,
+                    Place.external_provider_id == "synthetic-other-pilot-copy",
+                    Place.regional_pilot_id == unrelated_pilot_id,
+                ))
+                _assert(kept is not None, "shutdown_cross_deleted_other_pilot_copy")
+                await db.execute(delete(Place).where(Place.id == kept))
+                await db.commit()
+
+        await _case("Phase 3G synthetic regional search suppression integrity cancellation restart and retention cleanup", regional_index_recovery_case)
+
         async def discovery_options_and_import_case() -> None:
             options_response = await client.get(f"{API_URL}/v1/discovery/options", headers=_headers(USER_C))
             _assert(options_response.status_code == 200, "discovery_options_unavailable")
             options = options_response.json()["data"]
             providers = {item["id"]: item for item in options["providers"]}
-            _assert(providers["overture_places"]["enabled"], "overture_provider_disabled")
+            _assert(not providers["overture_places"]["enabled"], "regional_index_enabled_without_approved_local_data")
+            _assert(options["regional_index"]["status"] != "ready", "regional_index_status_claimed_ready_without_live_data")
+            blocked_scan = await client.post(f"{API_URL}/v1/scans", headers=_headers(USER_C), json={
+                "query": "Dentists", "city": "Lahore", "provider": "overture_places",
+                "category": "dentists", "location_id": "lahore_pk", "max_results": 10,
+            })
+            _assert(blocked_scan.status_code == 503
+                    and blocked_scan.json()["detail"]["code"].startswith("regional_index_"),
+                    "live_overture_scan_did_not_fail_closed_without_approved_index")
             _assert(not providers["google_places"]["enabled"], "google_provider_option_enabled")
             _assert(options["release"] == "2026-11-18.0", "overture_release_not_pinned")
             _assert({item["id"] for item in options["categories"]} == {
@@ -733,6 +1544,73 @@ async def _run_cases() -> None:
 
         await _case("Phase 1C discovery options and tenant-scoped CSV import validation persistence and deduplication", discovery_options_and_import_case)
 
+        async def opportunity_and_website_research_case() -> None:
+            request = await client.post(f"{API_URL}/v1/scans", headers=_headers(USER_A), json={
+                "query": "Dentists", "city": "Manchester", "mock_data_mode": True,
+                "provider": "overture_places", "category": "dentists", "location_id": "manchester_gb",
+                "max_results": 20, "opportunity": {
+                    "service": "technical_seo", "categories": ["dentists"],
+                    "indicators": ["technical_metadata_review"], "preferred_channels": ["business_phone"],
+                },
+            })
+            _assert(request.status_code == 200, f"opportunity_scan_rejected:{request.status_code}")
+            scan = request.json()["data"]
+            _assert(scan["opportunity_intent"]["service"] == "technical_seo" and scan["max_results"] <= 20,
+                    "opportunity_intent_not_persisted")
+            rejected_limit = await client.post(f"{API_URL}/v1/scans", headers=_headers(USER_A), json={
+                "query": "Dentists", "city": "Manchester", "mock_data_mode": True,
+                "provider": "overture_places", "category": "dentists", "location_id": "manchester_gb",
+                "max_results": 21, "opportunity": {"service": "technical_seo", "categories": ["dentists"]},
+            })
+            _assert(rejected_limit.status_code == 422 and
+                    rejected_limit.json()["detail"]["code"] == "opportunity_limit_exceeded",
+                    "opportunity_limit_not_explicitly_enforced")
+            finished = await _wait_scan(client, USER_A, scan["id"], timeout=60)
+            _assert(finished["status"] == "completed", "opportunity_fixture_scan_failed")
+            result = await client.get(f"{API_URL}/v1/scans/{scan['id']}/opportunity-results", headers=_headers(USER_A))
+            _assert(result.status_code == 200 and result.json()["data"]["summary"]["discovered_records"] > 0,
+                    "opportunity_results_missing")
+            opportunity_data = result.json()["data"]
+            _assert(all(candidate.get("research_priority", {}).get("label") in {
+                "Ready for further research", "Additional evidence needed",
+                "Limited research information", "Not relevant to selected service",
+            } for candidate in opportunity_data["candidates"]), "research_priority_label_missing")
+            _assert(all(isinstance(candidate.get("research_priority", {}).get("available_evidence"), list)
+                        and isinstance(candidate.get("research_priority", {}).get("missing_information"), list)
+                        and candidate.get("status") in {"qualified", "promising", "research_needed",
+                                                         "low_opportunity", "outside_target", "excluded"}
+                        for candidate in opportunity_data["candidates"]),
+                    "research_priority_not_separate_from_qualification")
+            behavior = opportunity_data["behavior"]
+            _assert(behavior["indicators"] == "research_hints_only" and
+                    behavior["preferred_channels"] == "qualification_priority_preference_only_no_consent" and
+                    behavior["categories"] == "provider_taxonomy_query_and_qualification_filter" and
+                    behavior["research_priority"] == "advisory_research_readiness_separate_from_qualification",
+                    "opportunity_setting_behavior_not_disclosed")
+            cross_tenant = await client.get(f"{API_URL}/v1/scans/{scan['id']}/opportunity-results", headers=_headers(USER_B))
+            _assert(cross_tenant.status_code == 404, "opportunity_results_cross_tenant")
+
+            place_id = leads_by_user["b"][0]["id"]
+            state_before = (await client.get(f"{API_URL}/v1/leads/{place_id}", headers=_headers(USER_B))).json()["data"]
+            evidence = {
+                "status": "not_found_within_scope", "search_scope": "Business name and city checked in two public listings.",
+                "sources_checked": ["https://directory.example.test/business"], "verification_method": "manual_web_search",
+                "rationale": "No official website candidate was found in the documented search scope.",
+                "remaining_uncertainty": "Search was not exhaustive and website absence is unknown.",
+            }
+            recorded = await client.post(f"{API_URL}/v1/leads/{place_id}/website-investigations",
+                                         headers=_headers(USER_B), json=evidence)
+            _assert(recorded.status_code == 201, f"website_investigation_write_failed:{recorded.status_code}")
+            current = await client.get(f"{API_URL}/v1/leads/{place_id}/website-investigations", headers=_headers(USER_B))
+            _assert(current.status_code == 200 and current.json()["data"]["website_status"] == state_before["website_status"]
+                    and current.json()["data"]["association_status"] == state_before["website_association_status"]
+                    and current.json()["data"]["history"][0]["authority"] == "user_attested",
+                    "weak_investigation_changed_existing_website_state")
+            cross_tenant = await client.get(f"{API_URL}/v1/leads/{place_id}/website-investigations", headers=_headers(USER_A))
+            _assert(cross_tenant.status_code == 404, "website_investigations_cross_tenant")
+
+        await _case("Phase 3B service-specific discovery and tenant-scoped website research", opportunity_and_website_research_case)
+
         async def provider_failure_case() -> None:
             for query, expected in (
                 ("fixture timeout", "provider_timeout"),
@@ -775,9 +1653,14 @@ async def _run_cases() -> None:
                 json={"website_url": "https://opportunity.example.test/"}, headers=_headers(USER_B),
             )
             _assert(wrong_tenant_edit.status_code == 404, "cross_tenant_website_candidate_edit_succeeded")
+            undocumented = await client.patch(
+                f"{API_URL}/v1/leads/{neighborhood['id']}/website",
+                json={"website_url": "https://unapproved.example.test/"}, headers=_headers(USER_A),
+            )
+            _assert(undocumented.status_code == 409, "strong_website_replaced_without_reason")
             associated = await client.patch(
                 f"{API_URL}/v1/leads/{neighborhood['id']}/website",
-                json={"website_url": "https://slow.example.test/"}, headers=_headers(USER_A),
+                json={"website_url": "https://slow.example.test/", "replacement_rationale": "Replace the provider candidate with the controlled slow-response fixture."}, headers=_headers(USER_A),
             )
             _assert(associated.status_code == 200, "manual_website_candidate_rejected")
             association = associated.json()["data"]
@@ -823,7 +1706,7 @@ async def _run_cases() -> None:
 
             slow_candidate = await client.patch(
                 f"{API_URL}/v1/leads/{neighborhood['id']}/website",
-                json={"website_url": "https://slow.example.test/"}, headers=_headers(USER_A),
+                json={"website_url": "https://slow.example.test/", "replacement_rationale": "Keep the audit scenario on its controlled slow-response fixture."}, headers=_headers(USER_A),
             )
             _assert(slow_candidate.status_code == 200, "slow_fixture_website_candidate_rejected")
             interrupted = await client.post(f"{API_URL}/v1/leads/{neighborhood['id']}/website-audits", headers=_headers(USER_A))
@@ -887,44 +1770,116 @@ async def _run_cases() -> None:
         async def audit_lifecycle_case():
             from app.models.all_models import WebsiteAudit
             leads = leads_by_user["a"][:3]
-            for row in leads:
+            barrier_root = RUNTIME / "phase4a-overlap-barriers"
+            shutil.rmtree(barrier_root, ignore_errors=True)
+            barrier_root.mkdir(parents=True, exist_ok=True)
+            tokens = [uuid4().hex for _ in leads]
+            websites = []
+            for row, token in zip(leads, tokens):
                 changed = await client.patch(f"{API_URL}/v1/leads/{row['id']}/website",
-                    json={"website_url":"https://slow.example.test/"}, headers=_headers(USER_A))
+                    json={"website_url":f"https://overlap.example.test/?barrier={token}",
+                          "replacement_rationale":"Use a controlled local test fixture for serial audit recovery."}, headers=_headers(USER_A))
                 _assert(changed.status_code == 200, "audit_candidate_rejected")
+                websites.append(changed.json()["data"]["website_url"])
             starts = await asyncio.gather(*(client.post(
                 f"{API_URL}/v1/leads/{row['id']}/website-audits", headers=_headers(USER_A)) for row in leads))
             _assert(sorted(response.status_code for response in starts) == [202,429,429],
                     "serial_admission_did_not_apply_backpressure")
             first_index = next(index for index,response in enumerate(starts) if response.status_code == 202)
-            audit_id = starts[first_index].json()["data"]["id"]
-            scan = await _create_scan(client, USER_A, "dentists")
-            scan_result, first = await asyncio.gather(_wait_scan(client, USER_A, scan["id"], timeout=60),
-                                                      _wait_website_audit(client, USER_A, audit_id, timeout=90))
-            _assert(scan_result["status"] == "completed" and first["status"] == "completed",
-                    "discovery_stalled_during_audit")
-            _assert(scan_result["started_at"] < first["completed_at"] and
-                    first["started_at"] < scan_result["completed_at"], "discovery_did_not_overlap_audit")
-            for row in leads:
-                retained = await client.get(f"{API_URL}/v1/leads/{row['id']}", headers=_headers(USER_A))
-                _assert(retained.json()["data"]["website"] == "https://slow.example.test/",
-                        "rediscovery_overwrote_user_website")
-            results = [first]
-            for index,row in enumerate(leads):
-                if index != first_index:
+            results = []
+            start_wait_ms = []
+            overlap_ms = []
+            for index in [first_index, *(item for item in range(len(leads)) if item != first_index)]:
+                if index == first_index:
+                    response = starts[index]
+                else:
                     deadline = time.monotonic() + 5
                     while True:
-                        retry = await client.post(f"{API_URL}/v1/leads/{row['id']}/website-audits", headers=_headers(USER_A))
-                        if retry.status_code != 429 or time.monotonic() >= deadline:
+                        response = await client.post(f"{API_URL}/v1/leads/{leads[index]['id']}/website-audits",
+                                                     headers=_headers(USER_A))
+                        if response.status_code != 429 or time.monotonic() >= deadline:
                             break
                         await asyncio.sleep(0.1)
-                    _assert(retry.status_code == 202, f"serial_retry_failed:{retry.status_code}")
-                    results.append(await _wait_website_audit(client, USER_A, retry.json()["data"]["id"], timeout=90))
+                    _assert(response.status_code == 202, f"serial_retry_failed:{response.status_code}")
+
+                audit_id = response.json()["data"]["id"]
+                barrier = barrier_root / tokens[index]
+                released = False
+                scan_id = None
+                scan_finished = False
+                audit_finished = False
+                try:
+                    await _wait_fixture_marker(barrier / "reached", timeout=10)
+                    audit_state_response = await client.get(f"{API_URL}/v1/website-audits/{audit_id}", headers=_headers(USER_A))
+                    audit_state = audit_state_response.json().get("data") if audit_state_response.status_code == 200 else None
+                    _assert(audit_state and audit_state["status"] == "running" and audit_state["started_at"],
+                            "fixture_reached_before_audit_start_was_persisted")
+
+                    scan_submitted = time.monotonic()
+                    scan = await _create_scan(client, USER_A, "dentists")
+                    scan_id = scan["id"]
+                    scan_started = await _wait_scan_started(client, USER_A, scan["id"], timeout=10)
+                    start_wait_ms.append(round((time.monotonic() - scan_submitted) * 1000, 1))
+                    live_audit = await client.get(f"{API_URL}/v1/website-audits/{audit_id}", headers=_headers(USER_A))
+                    _assert(live_audit.status_code == 200 and live_audit.json()["data"]["status"] == "running",
+                            "audit_not_running_when_discovery_start_persisted")
+
+                    (barrier / "release").write_text("release\n", encoding="ascii")
+                    released = True
+                    scan_result, audit_result = await asyncio.gather(
+                        _wait_scan(client, USER_A, scan["id"], timeout=60),
+                        _wait_website_audit(client, USER_A, audit_id, timeout=90),
+                    )
+                    scan_finished = audit_finished = True
+                    _assert(scan_result["status"] == "completed" and audit_result["status"] == "completed",
+                            "discovery_or_audit_failed_during_controlled_overlap")
+                    scan_start = datetime.fromisoformat(scan_result["started_at"].replace("Z", "+00:00"))
+                    audit_end = datetime.fromisoformat(audit_result["completed_at"].replace("Z", "+00:00"))
+                    if scan_start.tzinfo is None:
+                        scan_start = scan_start.replace(tzinfo=timezone.utc)
+                    if audit_end.tzinfo is None:
+                        audit_end = audit_end.replace(tzinfo=timezone.utc)
+                    overlap = round(max(0.0, (audit_end - scan_start).total_seconds()) * 1000, 1)
+                    _assert(overlap > 0, "discovery_did_not_overlap_audit_after_start_barrier")
+                    overlap_ms.append(overlap)
+                    results.append(audit_result)
+                    for row in leads:
+                        retained = await client.get(f"{API_URL}/v1/leads/{row['id']}", headers=_headers(USER_A))
+                        _assert(retained.json()["data"]["website"] == websites[leads.index(row)],
+                                "rediscovery_overwrote_user_website")
+                finally:
+                    if not released:
+                        barrier.mkdir(parents=True, exist_ok=True)
+                        (barrier / "release").write_text("release\n", encoding="ascii")
+                    if scan_id and not scan_finished:
+                        try:
+                            await client.post(f"{API_URL}/v1/scans/{scan_id}/cancel", headers=_headers(USER_A))
+                            await _wait_scan(client, USER_A, scan_id, timeout=30)
+                        except Exception:
+                            pass
+                    if not audit_finished:
+                        try:
+                            await _wait_website_audit(client, USER_A, audit_id, timeout=30)
+                        except Exception:
+                            pass
+            _assert(len(results) == 3, "controlled_overlap_repeat_count_mismatch")
             _assert(all(row["status"] == "completed" and row["dispatched_at"] and row["received_at"]
                         and row["heartbeat_at"] and row["started_at"] for row in results), "audit_lifecycle_missing")
             ordered = sorted(results, key=lambda row:row["started_at"])
             _assert(all(left["completed_at"] <= right["started_at"] for left,right in zip(ordered, ordered[1:])),
                     "audit_lane_allowed_overlapping_execution")
-            print("AUDIT_LANE | 3 competing submissions backpressured; serial retries and discovery completed", flush=True)
+            summary = {
+                "fixture": "synthetic integration fixture",
+                "overlap_repetitions": len(overlap_ms),
+                "scan_start_wait_ms": {"min": min(start_wait_ms), "max": max(start_wait_ms)},
+                "persisted_overlap_ms": {"min": min(overlap_ms), "max": max(overlap_ms)},
+                "serial_audit_admission": "one accepted from three competing requests; remaining two retried serially",
+                "interpretation": "Deterministic synchronization validates overlap without a sleep-based assumption; it does not by itself identify the historical timing failure's root cause.",
+            }
+            (EVIDENCE / "phase4a-overlap-diagnostic.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+            _emit(f"AUDIT_DISCOVERY_BARRIER | repetitions={len(overlap_ms)} max_start_wait_ms={max(start_wait_ms)} min_overlap_ms={min(overlap_ms)} synthetic_fixture=true")
+            print("AUDIT_LANE | 3 competing submissions backpressured; bounded overlap repeated and audits remained serial", flush=True)
+            shutil.rmtree(barrier_root, ignore_errors=True)
             _stop("worker")
             try:
                 response = await client.post(f"{API_URL}/v1/leads/{leads[0]['id']}/website-audits", headers=_headers(USER_A))
@@ -951,12 +1906,78 @@ async def _run_cases() -> None:
             lead = next(row for row in leads_by_user["a"] if row["name"] == "Fixture Dental Office")
             lead_path = f"{API_URL}/v1/leads/{lead['id']}"
             patch = await client.patch(lead_path + "/website", headers=_headers(USER_A),
-                                      json={"website_url":"https://review.example.test/"})
+                                      json={"website_url":"https://review.example.test/",
+                                            "replacement_rationale":"Associate the test business with its controlled verified audit fixture."})
             _assert(patch.status_code == 200, "qualification_candidate")
             start = await client.post(lead_path + "/website-audits", headers=_headers(USER_A))
             _assert(start.status_code == 202, "qualification_audit_start")
             audit = await _wait_website_audit(client, USER_A, start.json()["data"]["id"], timeout=45)
             _assert(audit["identity_status"] == "verified_official", "qualification_fixture_not_verified")
+            canonical_before_attestation = "https://review.example.test/"
+            attested = await client.post(f"{API_URL}/v1/leads/{lead['id']}/website-investigations",
+                headers=_headers(USER_A), json={
+                    "status":"not_found_within_scope", "search_scope":"Business name and official directory checked",
+                    "sources_checked":["https://directory.example.test/"], "verification_method":"manual_web_search",
+                    "rationale":"No new website was found in the limited search scope.",
+                    "remaining_uncertainty":"The verified current website remains supported by its audit.",
+                })
+            _assert(attested.status_code == 201 and attested.json()["data"]["canonical_effect"] == "no_canonical_change",
+                    "weak_research_changed_verified_website")
+            forged = await client.post(f"{API_URL}/v1/leads/{lead['id']}/website-investigations",
+                headers=_headers(USER_A), json={
+                    "status":"user_attested_corroboration", "candidate_website_url":"https://unrelated.example.test/",
+                    "search_scope":"Business name and official directory checked",
+                    "sources_checked":["https://directory.example.test/"], "verification_method":"manual_web_search",
+                    "rationale":"A user claims that this candidate belongs to the business.",
+                    "remaining_uncertainty":"No independent review or domain audit supports this claim.",
+                })
+            _assert(forged.status_code == 201 and forged.json()["data"]["authority"] == "user_attested",
+                    "self_attestation_promoted_to_independent")
+            immutable_id = forged.json()["data"]["id"]
+            current_identity = (await client.get(f"{API_URL}/v1/leads/{lead['id']}", headers=_headers(USER_A))).json()["data"]
+            _assert(current_identity["website"] == canonical_before_attestation and
+                    current_identity["website_association_status"] == "verified_official",
+                    "forged_corroboration_overwrote_verified_website")
+            future = await client.post(f"{API_URL}/v1/leads/{lead['id']}/website-investigations",
+                headers=_headers(USER_A), json={
+                    "status":"unknown", "search_scope":"Business name and official directory checked",
+                    "sources_checked":[], "verification_method":"manual_web_search",
+                    "rationale":"A later observation is needed to revisit the website status.",
+                    "remaining_uncertainty":"Current independent evidence remains the only authority.",
+                    "checked_at":"2099-01-01T00:00:00Z",
+                })
+            _assert(future.status_code == 422, "future_dated_research_accepted")
+            historical = await client.post(f"{API_URL}/v1/leads/{lead['id']}/website-investigations",
+                headers=_headers(USER_A), json={
+                    "status":"unknown", "search_scope":"Business name and official directory checked",
+                    "sources_checked":[], "verification_method":"manual_web_search",
+                    "rationale":"An older note is being retained as historical research context.",
+                    "remaining_uncertainty":"This record must not become the current website state.",
+                    "checked_at":"2020-01-01T00:00:00Z",
+                })
+            _assert(historical.status_code == 201 and historical.json()["data"]["canonical_effect"] == "historical_only",
+                    "old_observation_replaced_current_state")
+            update_blocked = False
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_A)
+                try:
+                    await db.execute(text("UPDATE website_investigations SET rationale='mutated' WHERE id=:id"),
+                                     {"id":UUID(immutable_id)})
+                    await db.commit()
+                except Exception:
+                    await db.rollback()
+                    update_blocked = True
+            delete_blocked = False
+            async with AsyncSessionLocal() as db:
+                db.info["rls_user_id"] = str(USER_A)
+                try:
+                    await db.execute(text("DELETE FROM website_investigations WHERE id=:id"),
+                                     {"id":UUID(immutable_id)})
+                    await db.commit()
+                except Exception:
+                    await db.rollback()
+                    delete_blocked = True
+            _assert(update_blocked and delete_blocked, "website_investigation_history_mutable")
             config = {"name":"Fixture technical SEO", "services":["technical_seo"]}
             created = await client.post(base + "/profiles", headers=_headers(USER_A), json=config)
             _assert(created.status_code == 201, "qualification_profile_create")
@@ -1011,6 +2032,42 @@ async def _run_cases() -> None:
             finally:
                 _start_worker()
                 await _wait_worker()
+
+            contradicted = await client.post(f"{API_URL}/v1/leads/{lead['id']}/website-investigations",
+                headers=_headers(USER_A), json={
+                    "status":"contradicted", "candidate_website_url":"https://claimed.example.test/",
+                    "search_scope":"Business name and official directory checked",
+                    "sources_checked":["https://directory.example.test/"], "verification_method":"manual_web_search",
+                    "rationale":"A source proposes a conflicting website for this business.",
+                    "remaining_uncertainty":"The proposed association has not passed identity review.",
+                })
+            _assert(contradicted.status_code == 201 and contradicted.json()["data"]["canonical_effect"] == "conflict_recorded",
+                    "contradictory_research_not_preserved")
+            replaced = await client.patch(lead_path + "/website", headers=_headers(USER_A), json={
+                "website_url":"https://new-candidate.example.test/",
+                "replacement_rationale":"The previous URL is retained as history; test a new uncertain candidate.",
+            })
+            _assert(replaced.status_code == 200 and replaced.json()["data"]["website_association_status"] == "user_supplied",
+                    "explicit_website_replacement_not_recorded")
+            after_replacement = (await client.get(result_path, headers=_headers(USER_A))).json()["data"]
+            stale_ok = (after_replacement["current"]["audit_id"] is None and
+                        after_replacement["current"]["status"] in {"research_needed", "outside_target"} and
+                        not after_replacement["current"]["services"][0]["evidence_ids"] and
+                        any(item["stale"] for item in after_replacement["history"]))
+            _assert(stale_ok, f"old_domain_findings_survived_website_replacement:{after_replacement['current']}")
+            direct_absence = await client.post(f"{API_URL}/v1/leads/{lead['id']}/website-investigations",
+                headers=_headers(USER_A), json={
+                    "status":"user_attested_absence", "search_scope":"Direct business contact conversation",
+                    "sources_checked":[], "verification_method":"direct_business_confirmation",
+                    "rationale":"A business contact stated that no website is currently maintained.",
+                    "remaining_uncertainty":"The statement is self-reported and has not been independently reviewed.",
+                })
+            _assert(direct_absence.status_code == 201 and direct_absence.json()["data"]["authority"] == "user_attested",
+                    "direct_business_confirmation_mislabeled")
+            still_candidate = (await client.get(lead_path, headers=_headers(USER_A))).json()["data"]
+            _assert(still_candidate["website"] == "https://new-candidate.example.test/"
+                    and still_candidate["website_status"] != "absent",
+                    "self_attested_absence_became_system_absence")
 
         await _case("Phase 3 qualification history profile isolation and durable batches", qualification_case)
 
@@ -1142,6 +2199,23 @@ async def _run_cases() -> None:
             await asyncio.sleep(1.0)
             persisted = await client.get(f"{API_URL}/v1/scans/{record_id}/leads", headers=_headers(USER_A))
             _assert(persisted.status_code == 200 and len(persisted.json()["data"]) == 3, "worker_restart_lost_scan_membership")
+            prospect_id = PROSPECTS_BY_USER.get("a")
+            _assert(bool(prospect_id), "prospect_persistence_fixture_missing")
+            prospect_after_restart = await client.get(f"{API_URL}/v1/prospects/{prospect_id}", headers=_headers(USER_A))
+            _assert(prospect_after_restart.status_code == 200
+                    and prospect_after_restart.json()["data"]["stage"] == "contacted"
+                    and prospect_after_restart.json()["data"]["activity"],
+                    "prospect_state_or_notes_lost_after_restart")
+            archived = await client.post(f"{API_URL}/v1/prospects/{prospect_id}/archive", headers=_headers(USER_A))
+            _assert(archived.status_code == 200 and archived.json()["data"]["stage"] == "archived",
+                    "prospect_archive_failed")
+            restored_prospect = await client.post(f"{API_URL}/v1/prospects/{prospect_id}/restore", headers=_headers(USER_A))
+            _assert(restored_prospect.status_code == 200 and restored_prospect.json()["data"]["stage"] == "contacted",
+                    "prospect_restore_failed")
+            removed = await client.delete(f"{API_URL}/v1/prospects/{prospect_id}", headers=_headers(USER_A))
+            _assert(removed.status_code == 200 and removed.json()["data"]["deleted"] is True
+                    and (await client.get(f"{API_URL}/v1/leads/{leads_by_user['a'][0]['id']}", headers=_headers(USER_A))).status_code == 200,
+                    "prospect_removal_deleted_canonical_business")
             audit_id = website_audit_ids.get("primary")
             if audit_id:
                 audit_after_restart = await client.get(f"{API_URL}/v1/website-audits/{audit_id}", headers=_headers(USER_A))

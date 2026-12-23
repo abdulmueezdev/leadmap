@@ -1,13 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Check, X, Star, Phone, ArrowLeft } from 'lucide-react';
-import { useLeadDetail, useGenerateEmail } from '../hooks/useLeads';
+import { useLeadDetail } from '../hooks/useLeads';
+import { useOpportunityResults, useScanProgress } from '../hooks/useScan';
 import { useSuppressLead } from '../hooks/useSuppression';
 import ScoreBadge from '../components/ui/ScoreBadge';
 import SignalChip from '../components/ui/SignalChip';
 import Button from '../components/ui/Button';
 import WebsiteAuditPanel from '../components/WebsiteAuditPanel';
 import { LeadQualification } from '../components/QualificationPanel';
+import WebsiteInvestigationPanel from '../components/WebsiteInvestigationPanel';
+import ProspectManagementPanel from '../components/ProspectManagementPanel';
+import { humanizeIdentifier, providerLabel, qualificationStatusLabel } from '../lib/presentation';
 
 const SectionLabel = ({ children }) => (
   <h3 style={{
@@ -109,38 +113,22 @@ const LeadDetailPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const scanId = searchParams.get('scan_id');
+  const profileId = searchParams.get('profile_id');
   const { data, isLoading, isError } = useLeadDetail(id, scanId);
-  const generateEmail = useGenerateEmail();
+  const { data: scan } = useScanProgress(scanId);
+  const isOpportunityScan = Boolean(scan?.status === 'completed' && scan?.opportunity_intent);
+  const opportunityQuery = useOpportunityResults(scanId, isOpportunityScan);
+  const opportunityCandidate = opportunityQuery.data?.candidates?.find((candidate) => candidate.place_id === id);
   const suppressLead = useSuppressLead();
 
-  const [draft, setDraft] = useState(null);
-  const [copied, setCopied] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-
-  const handleCopy = () => {
-    if (!draft) return;
-    const text = `Subject: ${draft.subject}\n\n${draft.body}`;
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleGenerateDraft = async () => {
-    try {
-      const res = await generateEmail.mutateAsync(id);
-      setDraft(res.draft);
-    } catch {
-      alert("Failed to generate draft.");
-    }
-  };
 
   const confirmSuppress = async () => {
     try {
       await suppressLead.mutateAsync({ leadId: data.id, businessName: data.name });
       setIsModalOpen(false);
-      navigate(`/leads${scanId ? `?scan_id=${encodeURIComponent(scanId)}` : ''}`);
     } catch {
-      alert("Failed to suppress lead.");
+      // The mutation state is shown beside the suppression control.
     }
   };
 
@@ -201,9 +189,21 @@ const LeadDetailPage = () => {
             )}
           </div>
         </div>
-        <div title="Historical rules-based score"><small>Legacy score</small> <ScoreBadge score={data.score} size="lg" /></div>
+        <div title="Historical discovery signal; it is not a commercial qualification or buying-interest assessment">
+          <small>Legacy discovery score · not an opportunity rating</small> <ScoreBadge score={data.score} size="lg" />
+        </div>
+        {!data.suppressed && <Button type="button" variant="destructive" aria-label="Suppress business" onClick={() => setIsModalOpen(true)} disabled={suppressLead.isPending}>
+          SUPPRESS BUSINESS
+        </Button>}
       </div>
 
+      {data.suppressed ? <Card role="status" aria-label="Suppressed business" style={{ borderColor: 'var(--red)' }}>
+        <h2 style={{ marginTop: 0 }}>SUPPRESSED · EXCLUDED FROM ACTIVE LEAD RESULTS</h2>
+        <p>This business is suppressed. It is not available for active qualification or research in this view.</p>
+        {data.suppression_reason && <p>Recorded reason: {data.suppression_reason}</p>}
+        {data.suppressed_at && <small>Suppressed {new Date(data.suppressed_at).toLocaleString()}</small>}
+        <Link to="/suppression">MANAGE SUPPRESSION LIST</Link>
+      </Card> : <>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
         
         <Card style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -212,13 +212,18 @@ const LeadDetailPage = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontFamily: 'var(--font-body)', fontSize: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Phone</span><span style={{ fontFamily: 'var(--font-mono, monospace)' }}>{data.phone || 'Not provided'}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Email</span><span style={{ color: !data.email ? 'var(--gray-mid)' : 'inherit' }}>{data.email || 'Not observed in inspected website links'}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Website</span><span style={{ color: !data.website ? 'var(--gray-mid)' : 'inherit' }}>{data.website || (data.website_status === 'absent' ? 'Verified absent within inspection scope' : 'Not provided; status unknown')}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Website</span><span style={{ color: !data.website ? 'var(--gray-mid)' : 'inherit' }}>{data.website || (data.website_status === 'absent' ? 'Provider reports no website; absence not independently confirmed' : 'Not provided; status unknown')}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '16px' }}><span style={{ color: 'var(--gray-dark)' }}>Website association</span><span>{humanizeIdentifier(data.website_association_status)}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Address</span><span style={{ textAlign: 'right' }}>{data.address || 'Not provided'}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Rating / reviews</span><span>{data.rating == null ? 'Not provided' : `${data.rating} / ${data.reviewCount == null ? 'review count not provided' : `${data.reviewCount} reviews`}`}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Provider</span><span>{data.source_provider || 'Unknown'}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Category</span><span>{data.primary_category || 'Not provided'}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Provider</span><span>{providerLabel(data.source_provider)}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Category</span><span>{humanizeIdentifier(data.primary_category, 'Not provided')}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '16px' }}><span style={{ color: 'var(--gray-dark)' }}>Operating status</span><span>{data.operating_status === 'open' ? 'Provider reports open' : data.operating_status === 'temporarily_closed' ? 'Provider reports temporarily closed' : 'Unknown in provider data'}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--gray-dark)' }}>Verification</span><span>{data.website_inspected_at ? `Website inspected ${new Date(data.website_inspected_at).toLocaleDateString()}` : 'Provider data not independently verified'}</span></div>
             </div>
+            <small style={{ display: 'block', marginTop: '8px', color: 'var(--gray-mid)' }}>
+              Operating status is a provider snapshot from release {data.source_data_version || 'not recorded'}{data.collected_at ? ` collected ${new Date(data.collected_at).toLocaleDateString()}` : ''}; it may be out of date. Published phone, email and website channels do not imply marketing consent. No contact is sent from this page.
+            </small>
           </div>
 
           <div>
@@ -241,7 +246,7 @@ const LeadDetailPage = () => {
               </div>
             ) : data.website_status === 'absent' ? (
               <div style={{ display: 'inline-block', padding: '4px 8px', backgroundColor: 'var(--gray-light)', fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--gray-dark)' }}>
-                [No website verified]
+                [Provider reports no website]
               </div>
             ) : (
               <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>
@@ -279,48 +284,40 @@ const LeadDetailPage = () => {
 
       </div>
 
-      <LeadQualification lead={data} />
+      {scanId && isOpportunityScan && <Card>
+        <section aria-labelledby="service-research-heading" style={{ display: 'grid', gap: '12px' }}>
+          <div>
+            <SectionLabel>SERVICE RESEARCH</SectionLabel>
+            <h2 id="service-research-heading" style={{ margin: '4px 0' }}>Research summary</h2>
+          </div>
+          {opportunityQuery.isLoading && <p role="status">Loading this scan's research summary…</p>}
+          {opportunityQuery.isError && <p role="alert">The scan research summary is unavailable. Qualification and evidence history remain below.</p>}
+          {opportunityCandidate && <>
+            <p style={{ margin: 0 }}><strong>Service:</strong> {humanizeIdentifier(opportunityCandidate.service)} · <strong>Research priority:</strong> {opportunityCandidate.research_priority?.label || 'Limited research information'} · <strong>Qualification:</strong> {qualificationStatusLabel(opportunityCandidate.status)}</p>
+            <small>{opportunityCandidate.research_priority?.qualification_note}</small>
+            <p style={{ margin: 0 }}>{opportunityCandidate.research_priority?.reason}</p>
+            <div><strong>Available evidence</strong><ul>{(opportunityCandidate.research_priority?.available_evidence || []).map((item) => <li key={item}>{item}</li>)}</ul></div>
+            <div><strong>Still unknown</strong><ul>{(opportunityCandidate.research_priority?.missing_information || []).map((item) => <li key={item}>{item}</li>)}</ul></div>
+            {(opportunityCandidate.research_priority?.contradictions || []).length > 0 && <div><strong>Conflicting evidence</strong><ul>{opportunityCandidate.research_priority.contradictions.map((item) => <li key={item}>{item}</li>)}</ul></div>}
+            <p style={{ margin: 0 }}><strong>Suggested next research action:</strong> {opportunityCandidate.next_research_action || opportunityCandidate.research_priority?.next_action}</p>
+            {opportunityCandidate.research_priority?.audit_failure_explanation && <p role="status" style={{ margin: 0 }}>{opportunityCandidate.research_priority.audit_failure_explanation}</p>}
+            <small>Research priority is advisory and is not evidence of need, qualification, or buying intent. Use the evidence history below to add a permitted, sourced observation. No business contact is made here.</small>
+          </>}
+          {!opportunityQuery.isLoading && !opportunityQuery.isError && !opportunityCandidate && <p role="status">This scan has no research summary for this lead. The current lead evidence remains available below.</p>}
+        </section>
+      </Card>}
+      <LeadQualification lead={data} profileId={profileId} />
+      <ProspectManagementPanel lead={data} />
+      <WebsiteInvestigationPanel leadId={data.id} />
       <WebsiteAuditPanel lead={data} />
-
-      <Card style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 'bold' }}>AI OUTREACH DRAFT</h2>
-          {draft && (
-            <Button variant="ghost" size="sm" onClick={handleGenerateDraft} disabled={generateEmail.isPending} style={{ border: 'none', textDecoration: 'underline' }}>
-              {generateEmail.isPending ? 'GENERATING...' : 'REGENERATE'}
-            </Button>
-          )}
-        </div>
-
-        {!draft ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '32px 0' }}>
-            <Button onClick={handleGenerateDraft} disabled={generateEmail.isPending} size="lg">
-              {generateEmail.isPending ? 'GENERATING...' : 'GENERATE DRAFT'}
-            </Button>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ fontFamily: 'var(--font-body)', fontSize: '14px', border: '1px solid var(--border)', padding: '16px' }}>
-              <div style={{ color: 'var(--gold)', fontWeight: '500', marginBottom: '16px' }}>Subject: {draft.subject}</div>
-              <div style={{ color: 'var(--black)', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{draft.body}</div>
-            </div>
-            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-              <Button onClick={handleCopy} variant="primary" style={{ minWidth: '150px' }}>
-                {copied ? 'COPIED ✓' : 'COPY EMAIL'}
-              </Button>
-              <Button onClick={() => setIsModalOpen(true)} variant="ghost" style={{ color: 'var(--red)' }}>
-                SUPPRESS LEAD
-              </Button>
-            </div>
-          </div>
-        )}
-      </Card>
+      </>}
 
       <Modal 
         isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onConfirm={confirmSuppress}
         isPending={suppressLead.isPending} title="SUPPRESS LEAD?"
-        body={`${data.name} will be excluded from all future scans and hidden from your leads list.`}
+        body={`${data.name} will be hidden from active lead results and excluded from qualification. You can manage the suppression from the suppression list.`}
       />
+      {suppressLead.isError && <p role="alert">This business could not be suppressed. Retry the action.</p>}
     </div>
   );
 };

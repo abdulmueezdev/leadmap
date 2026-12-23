@@ -1,0 +1,21 @@
+{
+  "cache_cleared_per_run": false,
+  "cold_index_max_seconds": 0.10413,
+  "cold_index_median_seconds": 0.10289,
+  "cold_process_max_seconds": 0.72268,
+  "cold_process_median_seconds": 0.71153,
+  "cold_process_runs": 5,
+  "duplicate_identities_per_run": 0,
+  "fixture_only": true,
+  "measurement_scope": "synthetic rows; search_many service call; new Python process per cold run and one warm process for five runs; no HTTP, API, worker, or hardware cold-cache claim",
+  "process_restart_per_cold_run": true,
+  "remote_overture_requests": 0,
+  "requested_results": 20,
+  "returned_per_run": 20,
+  "suppressed_per_run": 2,
+  "synthetic_records_in_active_index": 25,
+  "warm_process_index_max_seconds": 0.10212,
+  "warm_process_index_median_seconds": 0.00664,
+  "warm_process_runs": 5,
+  "warm_process_total_seconds": 0.7438
+}

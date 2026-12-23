@@ -1,0 +1,2 @@
+PASS | actionlint v1.7.12 archive checksum verified
+PASS | workflow policy checks

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "scenario": "discovery_scan_overlapping_a_live_website_audit",
+  "first_full_verifier_attempt": {
+    "result": "failed_overlap_assertion",
+    "audit_started_at_utc": "2026-12-21T17:40:21.145422Z",
+    "audit_completed_at_utc": "2026-12-21T17:40:32.462926Z",
+    "scan_broker_received_at_utc": "2026-12-21T17:40:21.178000Z",
+    "scan_persisted_started_at_utc": "2026-12-21T17:40:32.516105Z",
+    "scan_completed_at_utc": "2026-12-21T17:40:32.767106Z",
+    "broker_receive_to_persisted_start_seconds": 11.338105,
+    "scan_start_after_audit_completion_seconds": 0.053179,
+    "database_scan_interval_overlapped_audit_interval": false
+  },
+  "rerun_without_code_change": {
+    "integration_scenarios_passed": 18,
+    "integration_scenarios_total": 18,
+    "proves_underlying_timing_issue_fixed": false
+  },
+  "directive_018_full_verifier": {
+    "result": "pass",
+    "integration_scenarios_passed": 18,
+    "concurrency_code_changed_for_this_issue": false,
+    "proves_underlying_timing_issue_fixed": false
+  },
+  "causal_boundary": "The delay is between broker receipt of the discovery task and its persisted started_at timestamp. The exact blocking thread, awaited operation, and scheduling cause were not captured.",
+  "database_wait_evidence": "A prior bounded diagnostic observed no PostgreSQL lock wait, but it did not capture a contemporaneous activity sample for this Phase 3I failure.",
+  "root_cause": "unresolved",
+  "code_fix_claimed": false,
+  "next_diagnostic": "Reproduce with task-entry, event-loop, database-connect, transaction, and persisted-start timestamps, plus a thread-stack and pg_stat_activity sample while a received task has no start timestamp."
+}

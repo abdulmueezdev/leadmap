@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from typing import Optional
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -13,9 +14,36 @@ from app.core.auth import get_current_user
 from app.core.database import get_db
 from app.models.all_models import EnrichmentResult, LeadScore, Place, RuleSet, SearchSession, SuppressionEntry, WebsiteAudit, WebsiteFinding, search_session_places
 from app.services.data_policy import can_analyze
+from app.api.v1.pilot_access import require_regional_pilot_access, require_user_pilot_access
 
 router = APIRouter()
 LEAD_STATUSES = {"new", "contacted", "responded", "qualified", "closed_won", "closed_lost"}
+
+
+def _provider_website_candidates(source_provenance) -> list[str]:
+    """Expose provider URL candidates without returning the raw provenance blob."""
+    if not isinstance(source_provenance, dict):
+        return []
+    candidates = source_provenance.get("provider_websites")
+    if not isinstance(candidates, list):
+        return []
+    safe = []
+    for value in candidates:
+        if not isinstance(value, str) or not value.strip() or len(value) > 2048:
+            continue
+        candidate = value.strip()
+        try:
+            parsed = urlsplit(candidate)
+            if (parsed.scheme not in {"http", "https"} or not parsed.hostname
+                    or parsed.username is not None or parsed.password is not None):
+                continue
+        except ValueError:
+            continue
+        if candidate not in safe:
+            safe.append(candidate)
+        if len(safe) >= 20:
+            break
+    return safe
 
 
 class LeadStatusUpdate(BaseModel):
@@ -46,6 +74,7 @@ async def get_leads(
     website_audit_status: Optional[str] = Query(None, max_length=20),
     finding_category: Optional[str] = Query(None, max_length=80),
 ):
+    await require_user_pilot_access(db, user_id, Place)
     if website_audit_status and website_audit_status not in {"not_audited", "pending", "running", "completed", "partial", "failed", "cancelled"}:
         raise HTTPException(status_code=422, detail="Unsupported website audit status")
     if finding_category and finding_category not in {"availability", "website_identity", "mobile", "performance", "technical_seo", "conversion_capabilities", "technology"}:
@@ -170,8 +199,19 @@ async def get_lead_details(
     place = await db.scalar(place_query.options(selectinload(Place.enrichment)))
     if not place:
         raise HTTPException(status_code=404, detail="Lead not found")
+    await require_regional_pilot_access(db, place.regional_pilot_id)
     if not can_analyze(place.source_provider, place.license_id, place.source_provenance):
         raise HTTPException(status_code=404, detail="Lead not found")
+    suppression = await db.scalar(select(SuppressionEntry).where(
+        SuppressionEntry.user_id == user_id,
+        SuppressionEntry.source_provider == place.source_provider,
+        or_(
+            and_(SuppressionEntry.external_provider_id.is_not(None),
+                 SuppressionEntry.external_provider_id == place.external_provider_id),
+            and_(SuppressionEntry.google_place_id.is_not(None),
+                 SuppressionEntry.google_place_id == place.google_place_id),
+        ),
+    ).order_by(SuppressionEntry.created_at.desc()).limit(1))
     score = await db.scalar(select(LeadScore).where(
         LeadScore.place_id == place.id,
         LeadScore.rule_set_id == rule_set_id,
@@ -183,6 +223,9 @@ async def get_lead_details(
         "website_source": place.website_source,
         "website_association_status": place.website_association_status,
         "website_identity_evidence": place.website_identity_evidence or {},
+        "suppressed": suppression is not None,
+        "suppression_reason": suppression.reason if suppression else None,
+        "suppressed_at": suppression.created_at.isoformat() if suppression and suppression.created_at else None,
         "formatted_address": place.formatted_address, "rating": place.rating,
         "user_ratings_total": place.user_ratings_total, "place_types": place.place_types,
         "score": score.normalized_score if score else None,
@@ -205,6 +248,7 @@ async def get_lead_details(
         "provider_confidence": place.provider_confidence, "operating_status": place.operating_status,
         "source_data_version": place.source_data_version, "license_id": place.license_id,
         "attribution": place.attribution, "field_states": place.field_states or {},
+        "provider_website_candidates": _provider_website_candidates(place.source_provenance),
         "collected_at": place.collected_at.isoformat() if place.collected_at else None,
         "website_inspected_at": place.website_inspected_at.isoformat() if place.website_inspected_at else None,
     }, "meta": None, "errors": None}
@@ -222,6 +266,7 @@ async def update_lead_status(
     place = await db.scalar(select(Place).where(Place.id == place_id, Place.user_id == user_id))
     if not place:
         raise HTTPException(status_code=404, detail="Lead not found")
+    await require_regional_pilot_access(db, place.regional_pilot_id)
     place.status = request.status
     await db.commit()
     return {"data": {"id": str(place.id), "status": place.status}, "meta": None, "errors": None}

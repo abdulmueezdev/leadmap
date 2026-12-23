@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { Search, Download, MoreHorizontal, AlertTriangle } from 'lucide-react';
 import { useLeads } from '../hooks/useLeads';
+import { humanizeIdentifier, providerLabel } from '../lib/presentation';
 import { useSuppressLead } from '../hooks/useSuppression';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -309,8 +310,8 @@ const LeadsPage = () => {
                       >
                         {lead.name}
                       </Link>
-                      <small style={{ color: 'var(--gray-mid)', whiteSpace: 'nowrap' }}>{lead.source_provider} · {lead.primary_category || 'category unknown'}</small>
-                      <small style={{ color: 'var(--gray-mid)', whiteSpace: 'nowrap' }}>Website audit: {lead.website_audit_status || 'not audited'}</small>
+                      <small style={{ color: 'var(--gray-mid)', whiteSpace: 'nowrap' }}>{providerLabel(lead.source_provider)} · {humanizeIdentifier(lead.primary_category, 'Category unknown')}</small>
+                      <small style={{ color: 'var(--gray-mid)', whiteSpace: 'nowrap' }}>Website audit: {humanizeIdentifier(lead.website_audit_status, 'Not audited')}</small>
                     </div>
                   </td>
                   <td>

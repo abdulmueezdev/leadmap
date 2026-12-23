@@ -1,0 +1,41 @@
+{
+  "api_worker_restart_readback": true,
+  "attempt_count": 2,
+  "attempts": [
+    {
+      "elapsed_seconds": 90.014,
+      "outcome": "provider_timeout",
+      "stage": "remote_query",
+      "timeout_seconds": 90.0
+    },
+    {
+      "elapsed_seconds": 90.025,
+      "outcome": "provider_timeout",
+      "stage": "remote_query",
+      "timeout_seconds": 90.0
+    }
+  ],
+  "category": "plumbers",
+  "city": "Manchester",
+  "cleanup": {
+    "active_tasks": 0,
+    "observed_children_alive": 0,
+    "pending_scans": 0,
+    "query_directories": 0,
+    "queue_depth": 0,
+    "reservations": 0,
+    "services_stopped": true,
+    "unacked": 0,
+    "worker_children": 0
+  },
+  "exit_code": 1,
+  "location_id": "manchester_gb",
+  "memberships_persisted": 0,
+  "mode": "live_provider_smoke",
+  "provider": "overture_places",
+  "provider_release": "2026-11-18.0",
+  "returned_businesses": 0,
+  "scan_records_persisted": 1,
+  "scan_records_submitted": 1,
+  "terminal_state": "failed"
+}

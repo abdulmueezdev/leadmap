@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime
-from sqlalchemy import Column, String, Boolean, DateTime, Index, Integer, Float, ForeignKey, ForeignKeyConstraint, LargeBinary, Text, Table, UniqueConstraint, CheckConstraint, text
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from datetime import datetime, timezone
+from sqlalchemy import Column, String, Boolean, DateTime, Index, Integer, BigInteger, Float, ForeignKey, ForeignKeyConstraint, LargeBinary, Text, Table, UniqueConstraint, CheckConstraint, text
+from sqlalchemy.dialects.postgresql import ARRAY, UUID, JSONB
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 
@@ -12,6 +12,121 @@ search_session_places = Table(
     Column("place_id", UUID(as_uuid=True), ForeignKey("places.id", ondelete="CASCADE"), primary_key=True),
     Column("created_at", DateTime, default=datetime.utcnow, nullable=False),
 )
+
+
+class RegionalStorageAttestation(Base):
+    """Admin-only evidence used by the local operator's boolean SQL gate."""
+    __tablename__ = "regional_storage_attestations"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ck_regional_storage_attestation_singleton"),
+    )
+
+    id = Column(Integer, primary_key=True, default=1)
+    data_directory = Column(Text, nullable=False)
+    volume_uuid = Column(String(80), nullable=False)
+    device_identifier = Column(String(80), nullable=False)
+    device_number = Column(BigInteger, nullable=False)
+    filevault_enabled = Column(Boolean, nullable=False)
+    internal_apfs = Column(Boolean, nullable=False)
+    paths_verified = Column(Boolean, nullable=False)
+    retention_copy_verified = Column(Boolean, nullable=False)
+    verified_at = Column(DateTime(timezone=True), nullable=False)
+
+
+class RegionalIndexRevision(Base):
+    """A source-filtered, immutable regional provider index revision."""
+    __tablename__ = "regional_index_revisions"
+    __table_args__ = (
+        CheckConstraint("location_id = 'lahore_pk'", name="ck_regional_index_revision_lahore_only"),
+        CheckConstraint("status IN ('building', 'active', 'rollback', 'expired', 'failed')",
+                        name="ck_regional_index_revision_status"),
+        CheckConstraint("record_count >= 0 AND candidate_count >= 0 AND policy_rejected >= 0 AND duplicates_removed >= 0",
+                        name="ck_regional_index_revision_counts"),
+        Index("ix_regional_index_revisions_location_status", "location_id", "status", "created_at"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    location_id = Column(String(40), nullable=False)
+    source_provider = Column(String(40), nullable=False, default="overture_places", server_default="overture_places")
+    source_data_version = Column(String(40), nullable=False)
+    source_schema_version = Column(String(40), nullable=False)
+    status = Column(String(20), nullable=False, default="building", server_default="building")
+    record_count = Column(Integer, nullable=False, default=0, server_default="0")
+    candidate_count = Column(Integer, nullable=False, default=0, server_default="0")
+    policy_rejected = Column(Integer, nullable=False, default=0, server_default="0")
+    duplicates_removed = Column(Integer, nullable=False, default=0, server_default="0")
+    manifest_sha256 = Column(String(64), nullable=True)
+    manifest = Column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow, server_default=text("now()"))
+    activated_at = Column(DateTime, nullable=True)
+    rollback_expires_at = Column(DateTime, nullable=True)
+
+
+class RegionalIndexControl(Base):
+    """Single pilot clock and active/rollback pointers for each approved area."""
+    __tablename__ = "regional_index_controls"
+    __table_args__ = (
+        CheckConstraint("location_id = 'lahore_pk'", name="ck_regional_index_control_lahore_only"),
+        CheckConstraint("status IN ('active', 'expired', 'shutdown')", name="ck_regional_index_control_status"),
+        CheckConstraint("pilot_expires_at IS NULL OR pilot_started_at IS NOT NULL",
+                        name="ck_regional_index_control_pilot_clock"),
+    )
+
+    location_id = Column(String(40), primary_key=True)
+    pilot_id = Column(UUID(as_uuid=True), nullable=False, unique=True, default=uuid.uuid4)
+    current_revision_id = Column(UUID(as_uuid=True), ForeignKey("regional_index_revisions.id", ondelete="SET NULL"), nullable=True)
+    previous_revision_id = Column(UUID(as_uuid=True), ForeignKey("regional_index_revisions.id", ondelete="SET NULL"), nullable=True)
+    status = Column(String(20), nullable=False, default="active", server_default="active")
+    pilot_started_at = Column(DateTime, nullable=True)
+    pilot_expires_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow, server_default=text("now()"))
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow,
+                        server_default=text("now()"))
+
+
+class RegionalIndexEntry(Base):
+    """Shared provider fields only; tenant research remains in tenant tables."""
+    __tablename__ = "regional_index_entries"
+    __table_args__ = (
+        CheckConstraint("country = 'Pakistan'", name="ck_regional_index_entry_country"),
+        CheckConstraint("latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180",
+                        name="ck_regional_index_entry_coordinates"),
+        CheckConstraint("website_status IN ('present', 'unknown')", name="ck_regional_index_entry_website_status"),
+        CheckConstraint("operating_status IN ('open', 'temporarily_closed', 'unknown')",
+                        name="ck_regional_index_entry_operating_status"),
+        Index("ix_regional_index_entries_scope", "revision_id", "country", "city"),
+        Index("ix_regional_index_entries_location", "revision_id", "latitude", "longitude"),
+        Index("ix_regional_index_entries_primary_category", "revision_id", "primary_category"),
+        Index("ix_regional_index_entries_category_terms", "category_terms", postgresql_using="gin"),
+    )
+
+    revision_id = Column(UUID(as_uuid=True), ForeignKey("regional_index_revisions.id", ondelete="CASCADE"), primary_key=True)
+    external_provider_id = Column(String(255), primary_key=True)
+    name = Column(Text, nullable=False)
+    formatted_address = Column(Text, nullable=True)
+    city = Column(String(120), nullable=False, default="Lahore", server_default="Lahore")
+    country = Column(String(80), nullable=False, default="Pakistan", server_default="Pakistan")
+    phone = Column(String(80), nullable=True)
+    phone_candidates = Column(ARRAY(String), nullable=False, default=list, server_default="{}")
+    phone_source_provenance = Column(JSONB, nullable=False, default=list, server_default="[]")
+    website = Column(Text, nullable=True)
+    website_candidates = Column(ARRAY(Text), nullable=False, default=list, server_default="{}")
+    website_source_provenance = Column(JSONB, nullable=False, default=list, server_default="[]")
+    website_status = Column(String(20), nullable=False, default="unknown", server_default="unknown")
+    primary_category = Column(String(120), nullable=False)
+    secondary_categories = Column(ARRAY(String), nullable=False, default=list, server_default="{}")
+    category_terms = Column(ARRAY(String), nullable=False, default=list, server_default="{}")
+    latitude = Column(Float, nullable=False)
+    longitude = Column(Float, nullable=False)
+    provider_confidence = Column(Float, nullable=True)
+    operating_status = Column(String(30), nullable=False, default="unknown", server_default="unknown")
+    source_provenance = Column(JSONB, nullable=False)
+    applicable_licenses = Column(JSONB, nullable=False)
+    license_id = Column(String(255), nullable=False)
+    attribution = Column(Text, nullable=False)
+    field_states = Column(JSONB, nullable=False)
+    collected_at = Column(DateTime, nullable=False, default=datetime.utcnow, server_default=text("now()"))
+    record_sha256 = Column(String(64), nullable=False)
 
 class User(Base):
     __tablename__ = "users"
@@ -67,6 +182,13 @@ class RuleSet(Base):
 
 class SearchSession(Base):
     __tablename__ = "search_sessions"
+    __table_args__ = (
+        ForeignKeyConstraint(["opportunity_profile_id", "user_id"],
+                             ["qualification_profiles.id", "qualification_profiles.user_id"],
+                             ondelete="RESTRICT", name="fk_search_sessions_opportunity_profile"),
+        Index("ix_search_sessions_regional_pilot", "regional_pilot_id",
+              postgresql_where=text("regional_pilot_id IS NOT NULL")),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
@@ -79,7 +201,10 @@ class SearchSession(Base):
     provider = Column(String, default="google_places", nullable=False)
     category = Column(String, nullable=True)
     location_id = Column(String, nullable=True)
+    opportunity_intent = Column(JSONB, nullable=True)
+    opportunity_profile_id = Column(UUID(as_uuid=True), nullable=True)
     provider_metadata = Column(JSONB, nullable=True)
+    regional_pilot_id = Column(UUID(as_uuid=True), nullable=True)
     cancel_requested = Column(Boolean, default=False, nullable=False)
     error_code = Column(String, nullable=True)
     rule_snapshot = Column(JSONB, nullable=True)
@@ -117,7 +242,10 @@ class Place(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "source_provider", "google_place_id", name="uq_places_user_provider_record"),
         Index("uq_places_user_provider_external", "user_id", "source_provider", "external_provider_id", unique=True, postgresql_where=text("external_provider_id IS NOT NULL")),
+        UniqueConstraint("id", "user_id", name="uq_places_id_user"),
         CheckConstraint("website_status IN ('absent', 'present', 'unknown')", name="ck_places_website_status"),
+        Index("ix_places_regional_pilot", "regional_pilot_id",
+              postgresql_where=text("regional_pilot_id IS NOT NULL")),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -127,6 +255,7 @@ class Place(Base):
     google_place_id = Column(String, nullable=True, index=True)
     source_provider = Column(String, nullable=False, default="google_places")
     external_provider_id = Column(String, nullable=True)
+    regional_pilot_id = Column(UUID(as_uuid=True), nullable=True)
     name = Column(String, nullable=False)
     formatted_address = Column(String, nullable=True)
     city = Column(String, nullable=True)
@@ -168,6 +297,44 @@ class Place(Base):
     campaign_leads = relationship("CampaignLead", back_populates="place")
     search_sessions = relationship("SearchSession", secondary=search_session_places, back_populates="places")
     website_audits = relationship("WebsiteAudit", back_populates="place", cascade="all, delete-orphan")
+
+
+class WebsiteInvestigation(Base):
+    __tablename__ = "website_investigations"
+    __table_args__ = (
+        ForeignKeyConstraint(["place_id", "user_id"], ["places.id", "places.user_id"],
+                             ondelete="CASCADE", name="fk_website_investigation_tenant_place"),
+        CheckConstraint(
+            "status IN ('user_attested_corroboration', 'user_supplied', 'awaiting_verification', "
+            "'not_found_within_scope', 'unknown', 'user_attested_absence', 'social_profile_only', 'contradicted')",
+            name="ck_website_investigation_status",
+        ),
+        CheckConstraint(
+            "canonical_effect IN ('legacy_reclassified', 'no_canonical_change', 'candidate_attached', "
+            "'replacement_applied', 'conflict_recorded', 'historical_only')",
+            name="ck_website_investigation_canonical_effect",
+        ),
+        UniqueConstraint("id", "user_id", name="uq_website_investigations_tenant"),
+        Index("ix_website_investigation_place_time", "user_id", "place_id", "created_at"),
+    )
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    place_id = Column(UUID(as_uuid=True), nullable=False)
+    status = Column(String(40), nullable=False)
+    canonical_effect = Column(String(40), nullable=False, default="no_canonical_change",
+                              server_default="no_canonical_change")
+    candidate_website_url = Column(Text, nullable=True)
+    prior_website_url = Column(Text, nullable=True)
+    prior_association_status = Column(String(40), nullable=True)
+    prior_identity_evidence = Column(JSONB, nullable=True)
+    replacement_authorized_by_actor = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    search_scope = Column(Text, nullable=False)
+    sources_checked = Column(JSONB, nullable=False, default=list, server_default="[]")
+    verification_method = Column(String(40), nullable=False)
+    rationale = Column(Text, nullable=False)
+    remaining_uncertainty = Column(Text, nullable=False)
+    checked_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
 
 class WebsiteAudit(Base):
@@ -437,6 +604,8 @@ class SuppressionEntry(Base):
 
 class ExportJob(Base):
     __tablename__ = "export_jobs"
+    __table_args__ = (Index("ix_export_jobs_regional_pilot", "regional_pilot_id",
+                            postgresql_where=text("regional_pilot_id IS NOT NULL")),)
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
@@ -447,6 +616,7 @@ class ExportJob(Base):
     filter_criteria = Column(JSONB, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     completed_at = Column(DateTime, nullable=True)
+    regional_pilot_id = Column(UUID(as_uuid=True), nullable=True)
 
 
 class ImportJob(Base):
@@ -474,21 +644,29 @@ class ImportJob(Base):
 
 class AuditLog(Base):
     __tablename__ = "audit_logs"
+    __table_args__ = (Index("ix_audit_logs_regional_pilot", "regional_pilot_id",
+                            postgresql_where=text("regional_pilot_id IS NOT NULL")),)
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     action = Column(String, nullable=False)
     details = Column(JSONB, nullable=True)
+    regional_pilot_id = Column(UUID(as_uuid=True), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class QualificationProfile(Base):
     __tablename__ = "qualification_profiles"
-    __table_args__ = (UniqueConstraint("id", "user_id", name="uq_qualification_profiles_tenant"),)
+    __table_args__ = (
+        UniqueConstraint("id", "user_id", name="uq_qualification_profiles_tenant"),
+        Index("ix_qualification_profiles_regional_pilot", "regional_pilot_id",
+              postgresql_where=text("regional_pilot_id IS NOT NULL")),
+    )
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     name = Column(String(120), nullable=False)
     config = Column(JSONB, nullable=False)
+    regional_pilot_id = Column(UUID(as_uuid=True), nullable=True)
     revision = Column(Integer, nullable=False, default=1)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
@@ -560,3 +738,65 @@ class QualificationBatch(Base):
     started_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
     error_code = Column(String(50), nullable=True)
+
+
+class Prospect(Base):
+    """User-managed pipeline metadata attached to an existing canonical Place."""
+    __tablename__ = "prospects"
+    __table_args__ = (
+        ForeignKeyConstraint(["place_id", "user_id"], ["places.id", "places.user_id"],
+                             ondelete="CASCADE", name="fk_prospects_tenant_place"),
+        UniqueConstraint("user_id", "place_id", name="uq_prospects_tenant_place"),
+        UniqueConstraint("id", "user_id", "place_id", name="uq_prospects_id_tenant_place"),
+        CheckConstraint("stage IN ('saved_for_research', 'research_in_progress', 'research_reviewed', "
+                        "'contact_planned', 'contacted', 'in_discussion', 'proposal_prepared', 'won', 'lost', 'archived')",
+                        name="ck_prospects_stage"),
+        CheckConstraint("priority IN ('low', 'normal', 'high')", name="ck_prospects_user_priority"),
+        CheckConstraint("version >= 1", name="ck_prospects_version"),
+        Index("ix_prospects_tenant_stage_updated", "user_id", "stage", "updated_at"),
+        Index("ix_prospects_regional_pilot", "regional_pilot_id",
+              postgresql_where=text("regional_pilot_id IS NOT NULL")),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    place_id = Column(UUID(as_uuid=True), nullable=False)
+    regional_pilot_id = Column(UUID(as_uuid=True), nullable=True)
+    stage = Column(String(32), nullable=False, default="saved_for_research", server_default="saved_for_research")
+    priority = Column(String(16), nullable=False, default="normal", server_default="normal")
+    service_interests = Column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
+    next_action = Column(String(500), nullable=True)
+    follow_up_at = Column(DateTime(timezone=True), nullable=True)
+    archived_from_stage = Column(String(32), nullable=True)
+    version = Column(Integer, nullable=False, default=1, server_default="1")
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), nullable=False,
+                         default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class ProspectActivity(Base):
+    """Append-only, explicitly user-entered prospect notes and change history."""
+    __tablename__ = "prospect_activity"
+    __table_args__ = (
+        ForeignKeyConstraint(["prospect_id", "user_id", "place_id"],
+                             ["prospects.id", "prospects.user_id", "prospects.place_id"],
+                             ondelete="CASCADE", name="fk_prospect_activity_tenant_prospect"),
+        CheckConstraint("event_type IN ('created', 'stage_changed', 'priority_changed', "
+                        "'service_interests_changed', 'next_action_changed', 'follow_up_changed', "
+                        "'note_added', 'archived', 'restored')", name="ck_prospect_activity_type"),
+        CheckConstraint("actor_kind = 'user'", name="ck_prospect_activity_user_entered"),
+        Index("ix_prospect_activity_tenant_recent", "user_id", "created_at"),
+        Index("ix_prospect_activity_prospect_recent", "prospect_id", "created_at"),
+        Index("ix_prospect_activity_regional_pilot", "regional_pilot_id",
+              postgresql_where=text("regional_pilot_id IS NOT NULL")),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    prospect_id = Column(UUID(as_uuid=True), nullable=False)
+    place_id = Column(UUID(as_uuid=True), nullable=False)
+    regional_pilot_id = Column(UUID(as_uuid=True), nullable=True)
+    event_type = Column(String(32), nullable=False)
+    payload = Column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    actor_kind = Column(String(16), nullable=False, default="user", server_default="user")
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))

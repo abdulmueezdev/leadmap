@@ -1,0 +1,42 @@
+{
+  "attestation": {
+    "attestation_written": true,
+    "database_connectivity": "verified",
+    "database_identity": "verified_isolated_pilot",
+    "exit_code": 0,
+    "retention_copy_status": "verified",
+    "status": "ready",
+    "storage_status": "verified",
+    "time_machine_excluded": true
+  },
+  "date": "2026-12-21",
+  "index_status": {
+    "authorization_status": "authorized",
+    "exit_code": 0,
+    "index_status": "missing",
+    "record_count": 0,
+    "status": "checked",
+    "storage_status": "verified"
+  },
+  "preflight": {
+    "all_pilot_paths_private_same_volume": true,
+    "database": {
+      "connectivity": "verified",
+      "identity": "verified_isolated_pilot",
+      "rls": "verified",
+      "role": "scoped_operator_and_ingestor_verified",
+      "storage_attestation": "verified"
+    },
+    "exit_code": 0,
+    "owner_approval": "verified",
+    "path_count": 7,
+    "query_started": false,
+    "real_ingestion_ready": true,
+    "records_persisted": 0,
+    "retention_copy_status": "verified",
+    "source_policy": "verified",
+    "storage_status": "verified",
+    "time_machine_excluded": true
+  },
+  "source_check_evidence_ref": "docs/engineering/evidence/phase3g/source-eligibility-check-2026-12-21.json"
+}

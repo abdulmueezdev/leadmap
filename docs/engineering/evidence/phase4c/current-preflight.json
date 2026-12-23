@@ -1,0 +1,23 @@
+{
+  "checked_at_utc": "2026-12-22 01:12:17 UTC",
+  "release": "2026-11-18.0",
+  "schema_version": "v2.0.0",
+  "owner_authorization": "verified",
+  "source_policy": "verified",
+  "storage": {
+    "storage_status": "unverified",
+    "retention_copy_status": "verified"
+  },
+  "database": {
+    "connectivity": "not_configured",
+    "identity": "not_verified",
+    "role": "not_verified",
+    "rls": "not_verified",
+    "storage_attestation": "not_verified"
+  },
+  "feature_configuration": "enabled",
+  "real_ingestion_ready": false,
+  "query_started": false,
+  "records_persisted": 0,
+  "preflight_exit_code": 2
+}

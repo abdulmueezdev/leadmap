@@ -20,7 +20,9 @@ export const useWebsiteAuditDetail = (auditId) => useQuery({
 export const useAssociateWebsite = (placeId) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (websiteUrl) => (await api.patch(`/v1/leads/${placeId}/website`, { website_url: websiteUrl || null })).data.data,
+    mutationFn: async ({ websiteUrl, replacementRationale }) => (await api.patch(`/v1/leads/${placeId}/website`, {
+      website_url: websiteUrl || null, replacement_rationale: replacementRationale || null,
+    })).data.data,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lead', placeId] });
       queryClient.invalidateQueries({ queryKey: ['qualification'] });

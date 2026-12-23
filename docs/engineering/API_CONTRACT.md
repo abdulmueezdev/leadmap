@@ -121,3 +121,13 @@ All routes require tenant authentication. Qualification profiles are distinct fr
 | GET / POST | `/v1/qualification/batches/{id}` / `/v1/qualification/batches/{id}/cancel` | Read durable per-lead progress or request cooperative cancellation. |
 
 Audit readback also includes dispatched, received, started, heartbeat and completion timestamps. An additional website audit receives 429 while the serial admission slot is reserved. `worker_queue_timeout`, `worker_start_timeout` and `audit_dispatch_failed` are retryable audit dispositions. An unused dimension has a null value and an availability status.
+
+## Phase 3C opportunity discovery and website research
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| POST | `/v1/scans` with optional `opportunity` | Opportunity requires `service`, 1–3 category IDs, optional supported `indicators` and `preferred_channels`. More than 20 candidates returns 422; valid requests use existing Overture and QualificationProfile. |
+| GET | `/v1/scans/{scan_id}/opportunity-results` | Returns owner-scoped candidate reasons, known/missing evidence, next action, contact-channel types, website/audit state, provenance, behavior semantics and distinct status counts. |
+| GET / POST | `/v1/leads/{place_id}/website-investigations` | Read the latest 50 append-only user-attested records or create one with URL, scope, sources, observation time, method, rationale and uncertainty. |
+
+User statements use `user_attested_absence` or `user_attested_corroboration`; they cannot claim independent verification. The API rejects the old `absence_confirmed`, `independently_corroborated` and caller-supplied `verified_official` labels. Weak research does not erase a provider or audited website; conflict is retained. Changing a strong association requires explicit actor action and rationale. Investigation rows cannot be updated or deleted. All routes require tenant identity and data-policy eligibility; active audits block association changes. Qualification uses audit findings only when their normalized URL matches the current association. The discover UI shows research candidates separately from qualified counts.

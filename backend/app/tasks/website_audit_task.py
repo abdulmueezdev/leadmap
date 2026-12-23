@@ -22,6 +22,7 @@ from app.models.all_models import (
     WebsiteRecommendation,
 )
 from app.services.data_policy import can_analyze
+from app.services.regional_discovery import RegionalIndexError, ensure_regional_pilot_access
 from app.services.website_intelligence import ANALYZER_VERSION, audit_versions
 from app.services.website_intelligence.audit import WebsiteAuditCancelled, inspect_website
 from app.services.website_intelligence.analyzers import analyze_inspection_failure
@@ -38,7 +39,15 @@ async def _cancelled(audit_id: UUID, user_id: UUID, attempt_id: UUID) -> bool:
     async with AsyncSessionLocal() as db:
         db.info["rls_user_id"] = str(user_id)
         audit = await db.get(WebsiteAudit, audit_id)
-        return not audit or audit.attempt_id != attempt_id or audit.cancel_requested or audit.status in TERMINAL_STATUSES
+        if not audit or audit.attempt_id != attempt_id or audit.cancel_requested or audit.status in TERMINAL_STATUSES:
+            return True
+        place = await db.get(Place, audit.place_id)
+        if place and place.regional_pilot_id:
+            try:
+                await ensure_regional_pilot_access(db, place.regional_pilot_id)
+            except RegionalIndexError:
+                return True
+        return False
 
 
 async def _progress(audit_id: UUID, user_id: UUID, current: int, total: int, attempt_id: UUID, stage: str | None = None) -> None:
@@ -136,6 +145,15 @@ async def _run(audit_id_text: str, expected_user_id_text: str, task_id: str | No
                 audit.completed_at = datetime.utcnow()
                 await db.commit()
                 return {"status": "failed", "error_code": audit.error_code}
+            if place.regional_pilot_id:
+                try:
+                    await ensure_regional_pilot_access(db, place.regional_pilot_id)
+                except RegionalIndexError as exc:
+                    audit.status = "cancelled"
+                    audit.error_code = exc.code
+                    audit.completed_at = datetime.utcnow()
+                    await db.commit()
+                    return {"status": "cancelled"}
             if not audit.website_url:
                 audit.status = "failed"
                 audit.error_code = "website_unavailable"
@@ -244,6 +262,16 @@ async def _run(audit_id_text: str, expected_user_id_text: str, task_id: str | No
                 audit.completed_at = datetime.utcnow()
                 await db.commit()
                 return {"status": "failed"}
+            if place.regional_pilot_id:
+                try:
+                    await ensure_regional_pilot_access(db, place.regional_pilot_id)
+                except RegionalIndexError as exc:
+                    audit.status = "cancelled"
+                    audit.error_code = exc.code
+                    audit.metrics = {}
+                    audit.completed_at = datetime.utcnow()
+                    await db.commit()
+                    return {"status": "cancelled"}
 
             # A redelivered task may have reached the final write before its
             # acknowledgement. Clear only this audit's rows before re-saving.

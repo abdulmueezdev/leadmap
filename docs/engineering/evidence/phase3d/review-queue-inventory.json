@@ -1,0 +1,28 @@
+{
+  "cases_with_original_evidence": 8,
+  "cohort_counts": {
+    "challenge": 5,
+    "representative": 7
+  },
+  "completed_human_reviews": 0,
+  "independent_labels": 0,
+  "metrics_eligible": false,
+  "packet_id": "phase3d-high-information-v1",
+  "permitted_source_url_count": 39,
+  "prediction_class_counts": {
+    "low_opportunity": 4,
+    "promising": 4,
+    "research_needed": 4
+  },
+  "production_credentials_required": false,
+  "record_kind": "sanitized_evidence_inventory",
+  "schema_version": 1,
+  "selected_case_count": 12,
+  "selection_method": "purposeful_stratified_diagnostic_queue",
+  "selection_strata": {
+    "ambiguous_example": 4,
+    "negative_example": 4,
+    "positive_candidate": 4
+  },
+  "source_urls_or_reviewer_notes_in_inventory": false
+}

@@ -50,6 +50,7 @@ export const useSuppressLead = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['lead'] });
       queryClient.invalidateQueries({ queryKey: ['qualification'] });
       queryClient.invalidateQueries({ queryKey: ['suppression'] });
     },

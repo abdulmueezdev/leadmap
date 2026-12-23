@@ -1,0 +1,32 @@
+{
+  "measurement": "Actual Discover UI submission until all 20 result links were visible; audit work excluded",
+  "data_source": "Existing authorized local Lahore index; real source-attributed records",
+  "requested_results_per_run": 20,
+  "successful_runs": 10,
+  "failed_runs": 0,
+  "target_seconds": 10,
+  "runs_meeting_target": 10,
+  "fresh_sessions": {
+    "runs": 5,
+    "results_per_run": 20,
+    "end_to_end_ms": {"min": 1864, "median": 1866, "max": 1908},
+    "api_submission_ms": {"min": 113, "median": 113, "max": 143},
+    "queue_delay_ms": {"min": 122, "median": 125, "max": 126},
+    "worker_execution_ms": {"min": 415, "median": 416, "max": 423},
+    "browser_render_after_opening_results_ms": {"min": 166, "median": 167, "max": 181},
+    "authenticated_result_readback_ms": {"min": 82, "median": 83, "max": 94}
+  },
+  "warm_sessions": {
+    "runs": 5,
+    "results_per_run": 20,
+    "end_to_end_ms": {"min": 1782, "median": 1806, "max": 1865},
+    "api_submission_ms": {"min": 78, "median": 81, "max": 109},
+    "queue_delay_ms": {"min": 54, "median": 57, "max": 122},
+    "worker_execution_ms": {"min": 367, "median": 385, "max": 427},
+    "browser_render_after_opening_results_ms": {"min": 115, "median": 134, "max": 168},
+    "authenticated_result_readback_ms": {"min": 78, "median": 79, "max": 94}
+  },
+  "persistence": "20-result authenticated API readback passed on all runs; PostgreSQL write transaction was not separately instrumented",
+  "synchronization": "API and worker restart plus browser reload preserved completed results",
+  "synthetic_data_used_for_live_performance": false
+}

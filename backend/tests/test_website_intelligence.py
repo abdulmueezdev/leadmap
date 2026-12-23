@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import errno
+import socket
 import unittest
 from unittest.mock import patch
 
@@ -14,6 +16,7 @@ from app.services.website_intelligence.analyzers import (
     OBSERVED_ABSENT,
     OBSERVED_PRESENT,
     UNKNOWN,
+    analyze_inspection_failure,
     analyze_capabilities,
     analyze_identity,
     analyze_mobile,
@@ -95,6 +98,45 @@ class WebsiteUrlSafetyTests(unittest.IsolatedAsyncioTestCase):
             await resolve_public_addresses("example.test", 443, resolver=lambda *_: [])
         self.assertEqual(caught.exception.code, "dns_failure")
         self.assertEqual(caught.exception.details["address_classification"], "no_addresses")
+
+    async def test_dns_failure_classes_distinguish_missing_name_temporary_failure_timeout_and_network(self):
+        cases = (
+            (socket.gaierror(getattr(socket, "EAI_NONAME", -2), "not found"), "dns_failure", "name_not_found"),
+            (socket.gaierror(getattr(socket, "EAI_AGAIN", -3), "temporary"), "dns_temporary_failure", "temporary_resolver_failure"),
+            (OSError(errno.ENETUNREACH, "network unavailable"), "network_connectivity_failure", "network_unreachable"),
+        )
+        for exception, expected_code, expected_class in cases:
+            async def resolver(_host, _port, error=exception):
+                raise error
+
+            with self.subTest(expected_code=expected_code), self.assertRaises(WebsiteInspectionError) as caught:
+                await resolve_public_addresses("example.test", 443, resolver=resolver)
+            self.assertEqual(caught.exception.code, expected_code)
+            self.assertEqual(caught.exception.details["address_classification"], expected_class)
+            self.assertNotIn("not found", caught.exception.details.get("sanitized_error_message", ""))
+
+        async def slow_resolver(_host, _port):
+            await asyncio.sleep(0.02)
+
+        with patch("app.services.website_intelligence.safety.DNS_LOOKUP_TIMEOUT_SECONDS", 0.001), \
+                self.assertRaises(WebsiteInspectionError) as timeout:
+            await resolve_public_addresses("example.test", 443, resolver=slow_resolver)
+        self.assertEqual(timeout.exception.code, "dns_timeout")
+        self.assertEqual(timeout.exception.details["address_classification"], "resolver_timeout")
+
+    def test_dns_failure_categories_remain_unknown_not_website_absence(self):
+        for code, category in (
+            ("dns_failure", "dns_failure"),
+            ("dns_temporary_failure", "dns_temporary_failure"),
+            ("dns_timeout", "dns_timeout"),
+            ("dns_resolver_failure", "dns_resolver_failure"),
+            ("network_connectivity_failure", "network_connectivity_failure"),
+        ):
+            with self.subTest(code=code):
+                metrics, finding = analyze_inspection_failure("https://example.test/", code)
+                self.assertEqual(metrics["failure_category"], category)
+                self.assertEqual(finding["observation_status"], "inspection_failed")
+                self.assertIn("does not establish permanent website failure", finding["scope_limitations"])
 
     async def test_accepts_mixed_public_ipv4_ipv6_and_calls_resolver_once(self):
         calls = []

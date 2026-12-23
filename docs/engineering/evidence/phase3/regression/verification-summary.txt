@@ -1,8 +1,8 @@
 LeadMap PHASE3 sanitized verification evidence
-Integration scenarios: passed=16 failed=0
-Celery worker: received=50 completed=44 provider_failures=5 worker_failures=0
+Integration scenarios: passed=17 failed=0
+Celery worker: received=60 completed=49 provider_failures=5 worker_failures=0
 Google Places storage/export gate: disabled
-Browser screenshots: 21 local synthetic-fixture screenshots
+Browser screenshots: 22 local synthetic-fixture screenshots
 Real Overture discovery pilot: not run
 Real website audit pilot: not run
 Analyzer accuracy sample: not run
@@ -11,3 +11,5 @@ Missing website checks: not run
 Resource benchmark: not available
 Only allowlisted scenario statuses, schema counts, network paths and local fixture screenshots are included.
 Credentials, auth headers, environment files, user identifiers, raw logs and browser profiles are excluded.
+Phase 3D offline owner-review browser flow: PASS; synthetic fixture only; no real labels.
+GitHub Actions config: checksummed actionlint and local CI policy validation passed.

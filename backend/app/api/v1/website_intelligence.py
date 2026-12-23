@@ -15,9 +15,10 @@ from sqlalchemy.orm import selectinload
 from app.core.auth import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
-from app.models.all_models import Place, WebsiteAudit, WebsiteFinding, WebsiteRecommendation
+from app.models.all_models import Place, WebsiteAudit, WebsiteFinding, WebsiteInvestigation, WebsiteRecommendation
 from app.services.website_intelligence import audit_versions
 from app.services.data_policy import can_analyze
+from app.api.v1.pilot_access import require_regional_pilot_access
 from app.services.website_intelligence.queue import reserve_audit, release_audit
 from app.services.website_intelligence.safety import WebsiteInspectionError, normalize_http_url
 from app.tasks.website_audit_task import run_website_audit
@@ -30,6 +31,7 @@ TERMINAL = {"completed", "partial", "failed", "cancelled"}
 
 class WebsiteAssociationRequest(BaseModel):
     website_url: str | None = Field(min_length=4, max_length=2048)
+    replacement_rationale: str | None = Field(default=None, max_length=500)
 
     @field_validator("website_url")
     @classmethod
@@ -40,6 +42,16 @@ class WebsiteAssociationRequest(BaseModel):
             return normalize_http_url(value)
         except WebsiteInspectionError as exc:
             raise ValueError("Enter a valid public HTTP or HTTPS website URL") from exc
+
+    @field_validator("replacement_rationale")
+    @classmethod
+    def trim_replacement_rationale(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        if len(value) < 12:
+            raise ValueError("A documented replacement reason must contain at least 12 characters")
+        return value
 
 
 def _audit_summary(audit: WebsiteAudit, *, finding_count: int | None = None) -> dict:
@@ -157,19 +169,47 @@ async def associate_website(
     )
     if not place or not can_analyze(place.source_provider, place.license_id, place.source_provenance):
         raise HTTPException(status_code=404, detail="Lead not found")
+    await require_regional_pilot_access(db, place.regional_pilot_id)
     active = await db.scalar(select(WebsiteAudit.id).where(
         WebsiteAudit.place_id == place_id, WebsiteAudit.user_id == user_id,
         WebsiteAudit.status.in_(("pending", "running")),
     ).limit(1))
     if active:
         raise HTTPException(status_code=409, detail="Finish or cancel the active audit before changing its website")
+    if place.website == request.website_url:
+        return {"data": {
+            "place_id": str(place.id), "website_url": place.website,
+            "website_source": place.website_source,
+            "website_association_status": place.website_association_status,
+            "identity_evidence": place.website_identity_evidence or {},
+            "message": "No website association change was made.",
+        }, "meta": None, "errors": None}
+    strong = place.website_association_status in {"provider_supplied", "verified_official"}
+    if strong and not request.replacement_rationale:
+        raise HTTPException(status_code=409, detail="Replacing a provider-associated or verified website requires a documented reason")
+    now = datetime.utcnow()
+    investigation = WebsiteInvestigation(
+        user_id=user_id, place_id=place_id,
+        status="user_supplied" if request.website_url else "unknown",
+        canonical_effect="replacement_applied" if strong else "candidate_attached",
+        candidate_website_url=request.website_url, prior_website_url=place.website,
+        prior_association_status=place.website_association_status,
+        prior_identity_evidence=place.website_identity_evidence or {},
+        replacement_authorized_by_actor=bool(strong and request.replacement_rationale),
+        search_scope="Lead detail candidate association",
+        sources_checked=[], verification_method="other",
+        rationale=request.replacement_rationale or "User supplied a website candidate; independent identity verification remains pending.",
+        remaining_uncertainty="Website ownership and current association have not been independently verified.",
+        checked_at=now,
+    )
+    db.add(investigation)
     place.website = request.website_url
     place.website_status = "present" if request.website_url else "unknown"
     place.website_source = "user" if request.website_url else None
     place.website_association_status = "user_supplied" if request.website_url else "unavailable"
-    place.website_identity_evidence = {}
+    place.website_identity_evidence = {"authority": "user_supplied_candidate"} if request.website_url else {}
     place.website_inspected_at = None
-    place.website_associated_at = datetime.utcnow() if request.website_url else None
+    place.website_associated_at = now if request.website_url else None
     await db.commit()
     return {"data": {
         "place_id": str(place.id),
@@ -177,7 +217,7 @@ async def associate_website(
         "website_source": place.website_source,
         "website_association_status": place.website_association_status,
         "identity_evidence": place.website_identity_evidence,
-        "message": "This user-supplied website is a candidate until independent identity checks corroborate it." if request.website_url else "Website information is unavailable; no absence claim was made.",
+        "message": "This user-supplied website is a candidate; an independent audit must corroborate its identity before qualification." if request.website_url else "Website information is unavailable; no absence claim was made.",
     }, "meta": None, "errors": None}
 
 
@@ -189,9 +229,10 @@ async def list_website_audits(
     limit: int = Query(20, ge=1, le=50),
 ):
     await _expire_stale_audits(db, user_id)
-    place = await db.scalar(select(Place.id).where(Place.id == place_id, Place.user_id == user_id))
+    place = await db.scalar(select(Place).where(Place.id == place_id, Place.user_id == user_id))
     if not place:
         raise HTTPException(status_code=404, detail="Lead not found")
+    await require_regional_pilot_access(db, place.regional_pilot_id)
     rows = (await db.execute(
         select(WebsiteAudit)
         .where(WebsiteAudit.user_id == user_id, WebsiteAudit.place_id == place_id)
@@ -227,6 +268,7 @@ async def create_website_audit(
     )
     if not place or not can_analyze(place.source_provider, place.license_id, place.source_provenance):
         raise HTTPException(status_code=404, detail="Lead not found")
+    await require_regional_pilot_access(db, place.regional_pilot_id)
     if not place.website:
         raise HTTPException(status_code=409, detail="Website information is unavailable. Add a candidate website first.")
     try:
@@ -323,6 +365,9 @@ async def get_website_audit(
     )
     if not audit:
         raise HTTPException(status_code=404, detail="Website audit not found")
+    audit_place = await db.get(Place, audit.place_id)
+    if audit_place and audit_place.user_id == user_id:
+        await require_regional_pilot_access(db, audit_place.regional_pilot_id)
     detail = _audit_summary(audit, finding_count=len(audit.findings))
     if not detail["received_at"] and audit.status == "pending":
         received = await broker_receipt(audit.task_id)
@@ -389,6 +434,7 @@ async def assess_recommendation(
     place = await db.get(Place, row.place_id) if row else None
     if not place or place.user_id != user_id or not can_analyze(place.source_provider, place.license_id, place.source_provenance):
         raise HTTPException(status_code=404, detail="Recommendation not found")
+    await require_regional_pilot_access(db, place.regional_pilot_id)
     row.review_state, row.review_reason, row.reviewed_at = request.state, request.reason, datetime.utcnow()
     await db.commit()
     return {"data": _assessment(row), "meta": None, "errors": None}

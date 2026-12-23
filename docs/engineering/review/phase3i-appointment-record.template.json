@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "owner_appointment_reference": "",
+  "owner_name_or_pseudonym": "",
+  "reviewer_name_or_pseudonym": "",
+  "owner_decision": "",
+  "owner_confirmed": false,
+  "authorized_local_session": false,
+  "appointment_date_utc": ""
+}

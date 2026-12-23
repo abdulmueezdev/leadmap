@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-21",
+  "command": "scripts/refresh_regional_index.py refresh (dry-run; no execute flag)",
+  "exit_code": 2,
+  "owner_authorization": "verified",
+  "source_policy": "verified",
+  "storage_status": "verified",
+  "retention_copy_status": "verified",
+  "time_machine_exclusion": "verified",
+  "database": {
+    "expected_loopback_listener": "no response",
+    "writer_connection_configured": false,
+    "admin_connection_configured": false,
+    "connectivity": "not configured"
+  },
+  "real_ingestion_ready": false,
+  "query_started": false,
+  "records_persisted": 0,
+  "last_saved_index_evidence": {
+    "date": "2026-12-21",
+    "status": "ready in prior Phase 3G post-restart evidence",
+    "release": "2026-11-18.0",
+    "record_count": 1995,
+    "verified_in_this_run": false
+  }
+}

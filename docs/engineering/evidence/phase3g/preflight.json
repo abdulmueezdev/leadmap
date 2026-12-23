@@ -1,0 +1,12 @@
+{
+  "action": "refresh",
+  "mode": "dry_run",
+  "release": "2026-11-18.0",
+  "schema_version": "v2.0.0",
+  "authorization_status": "authorization_blocked",
+  "storage_status": "verified",
+  "real_ingestion_ready": false,
+  "query_started": false,
+  "real_records_persisted": 0,
+  "exit_code": 2
+}

@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "packet_id": "phase3d-browser-fixture-v1",
+  "record_kind": "synthetic_fixture",
+  "created_at": "2026-12-17T00:00:00Z",
+  "purpose": "Deterministic UI test fixture only; not commercial evidence.",
+  "metrics_eligible": false,
+  "owner_only": true,
+  "case_records": [
+    {
+      "case_id": "fixture-case-representative-001",
+      "business_case_id": "fixture-business-001",
+      "cohort": "representative",
+      "review_stratum": "positive_candidate",
+      "business_category": "fixture_dentist",
+      "location": "Fixture City, GB",
+      "service_proposed": "booking_system_integration",
+      "prediction": {
+        "automated_classification": "promising",
+        "model_version": "fixture-model-v0",
+        "prediction_frozen_at": "2026-12-16T12:00:00Z",
+        "prediction_digest": "fixture-digest-a1",
+        "evidence_references": ["fixture-finding-001"]
+      },
+      "observation_scope": {
+        "audit_ref": "fixture-audit-001",
+        "audit_status": "partial",
+        "audit_timestamp": "2026-12-16T12:00:00Z",
+        "identity_status": "candidate_uncertain",
+        "identity_confidence": "low",
+        "pages_attempted": 1,
+        "permitted_pages": [{"page_url": "https://example.org/fixture-home", "permission_basis": "fixture"}],
+        "uncertainty": "Synthetic evidence only."
+      },
+      "permitted_source_urls": ["https://10.0.0.1/admin", "https://example.org/fixture-home"],
+      "original_evidence": [{
+        "evidence_ref": "fixture-finding-001",
+        "finding_code": "fixture.booking.unknown",
+        "observation_status": "unknown",
+        "confidence": "low",
+        "source_url": "https://example.org/fixture-home",
+        "source_url_permitted": true,
+        "measurement_fields": []
+      }],
+      "review_controls": {"research_policy_eligible": true, "suppression_status": "owner_recheck_required", "metrics_eligible": false, "selection_kind": "synthetic_fixture"},
+      "review": null,
+      "review_history": []
+    },
+    {
+      "case_id": "fixture-case-challenge-002",
+      "business_case_id": "fixture-business-002",
+      "cohort": "challenge",
+      "review_stratum": "ambiguous_example",
+      "business_category": "fixture_plumber",
+      "location": "Fixture Town, GB",
+      "service_proposed": "website_maintenance",
+      "prediction": {
+        "automated_classification": "research_needed",
+        "model_version": "fixture-model-v0",
+        "prediction_frozen_at": "2026-01-01T12:00:00Z",
+        "prediction_digest": "fixture-digest-b2",
+        "evidence_references": []
+      },
+      "observation_scope": {
+        "audit_ref": "fixture-audit-002",
+        "audit_status": "failed",
+        "audit_timestamp": "2026-01-01T12:00:00Z",
+        "identity_status": "unknown",
+        "identity_confidence": "unknown",
+        "pages_attempted": 0,
+        "permitted_pages": [],
+        "uncertainty": "No page was inspected."
+      },
+      "permitted_source_urls": [],
+      "original_evidence": [],
+      "review_controls": {"research_policy_eligible": true, "suppression_status": "owner_recheck_required", "metrics_eligible": false, "selection_kind": "synthetic_fixture"},
+      "review": null,
+      "review_history": []
+    },
+    {
+      "case_id": "fixture-case-suppressed-003",
+      "business_case_id": "fixture-business-003",
+      "cohort": "challenge",
+      "review_stratum": "negative_example",
+      "business_category": "fixture_case",
+      "location": "Fixture City, GB",
+      "service_proposed": "website_redesign",
+      "prediction": {"automated_classification": "low_opportunity", "prediction_frozen_at": "2026-12-16T12:00:00Z", "prediction_digest": "fixture-digest-c3", "evidence_references": []},
+      "observation_scope": {"audit_status": "completed", "identity_status": "verified_official", "permitted_pages": []},
+      "permitted_source_urls": [],
+      "original_evidence": [],
+      "review_controls": {"research_policy_eligible": true, "suppression_status": "suppressed", "metrics_eligible": false},
+      "review": null,
+      "review_history": []
+    },
+    {
+      "case_id": "fixture-case-unlicensed-004",
+      "business_case_id": "fixture-business-004",
+      "cohort": "representative",
+      "review_stratum": "negative_example",
+      "business_category": "fixture_case",
+      "location": "Fixture City, GB",
+      "service_proposed": "website_redesign",
+      "prediction": {"automated_classification": "low_opportunity", "prediction_frozen_at": "2026-12-16T12:00:00Z", "prediction_digest": "fixture-digest-d4", "evidence_references": []},
+      "observation_scope": {"audit_status": "completed", "identity_status": "verified_official", "permitted_pages": []},
+      "permitted_source_urls": [],
+      "original_evidence": [],
+      "review_controls": {"research_policy_eligible": false, "suppression_status": "clear", "metrics_eligible": false},
+      "review": null,
+      "review_history": []
+    }
+  ]
+}

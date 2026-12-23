@@ -1,0 +1,20 @@
+{
+  "actual_application_checks": {
+    "first_tenant_reads_own_lead": "passed",
+    "second_tenant_cross_reads": "denied_http_404",
+    "suppression_scope": "tenant_specific",
+    "suppression_replenished_first_tenant_to_20": true,
+    "other_tenant_result_unchanged": true,
+    "active_worker_cancellation": "passed",
+    "partial_rows_after_cancellation": 0,
+    "worker_active_or_reserved_after_cleanup": 0,
+    "api_worker_restart_and_browser_reload": "results_persisted",
+    "synthetic_test_owners_remaining": 0,
+    "protected_index_records_after_cleanup": 1995
+  },
+  "synthetic_regression_checks": {
+    "duplicate_prevention_and_idempotency": "covered_by_full_integration_suite",
+    "authorization_expiry_and_revocation": "covered_by_regression_suite; not live-mutated"
+  },
+  "private_credentials_or_real_business_rows_in_evidence": false
+}

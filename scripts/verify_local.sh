@@ -4,7 +4,7 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 MODE="${1:-regression}"
-EVIDENCE_PHASE=phase3
+EVIDENCE_PHASE="${LEADMAP_EVIDENCE_PHASE:-phase3}"
 export LEADMAP_EVIDENCE_PHASE="$EVIDENCE_PHASE"
 EVIDENCE_OUTPUT="$ROOT/docs/engineering/evidence/$EVIDENCE_PHASE/$MODE"
 unset LEADMAP_REAL_OVERTURE_PILOT LEADMAP_REAL_WEBSITE_PILOT
@@ -85,6 +85,10 @@ record_pass() { printf '%s=PASS\n' "$1" >>"$EVIDENCE/verified-steps.txt"; }
 NODE_VERSION="$(node --version 2>/dev/null || printf unavailable)"
 REDIS_VERSION="$($REDIS_BIN/redis-server --version | awk '{print $3}' | sed 's/^v=//')"
 printf 'CHECK | Python 3.11 Node %s PostgreSQL %s Redis %s\n' "$NODE_VERSION" "$($PG_BIN/postgres --version | awk '{print $3}')" "$REDIS_VERSION"
+printf 'RUN | validate GitHub Actions workflow\n'
+"$ROOT/scripts/validate_workflows.sh" >"$EVIDENCE/workflow-validation.log" 2>&1
+cat "$EVIDENCE/workflow-validation.log"
+record_pass workflow_configuration
 printf 'runtime_versions | Python %s | Node %s | PostgreSQL %s | Redis %s\n' \
   "$("$PYTHON_BIN" --version 2>&1 | awk '{print $2}')" \
   "$NODE_VERSION" \
@@ -121,7 +125,7 @@ apply_grants() {
   local db_name="$1"
   "$PG_BIN/psql" "host=127.0.0.1 port=$PGPORT dbname=$db_name user=leadmap_migrator sslmode=disable" \
     -v ON_ERROR_STOP=1 \
-    -c "GRANT CONNECT ON DATABASE $db_name TO leadmap_app; GRANT USAGE ON SCHEMA public TO leadmap_app; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO leadmap_app; REVOKE ALL ON alembic_version FROM leadmap_app;" \
+    -c "GRANT CONNECT ON DATABASE $db_name TO leadmap_app, leadmap_regional_operator; GRANT USAGE ON SCHEMA public TO leadmap_app, leadmap_regional_operator; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO leadmap_app; REVOKE ALL ON alembic_version FROM leadmap_app;" \
     >"$EVIDENCE/grants-$db_name.log" 2>&1
 }
 
@@ -129,7 +133,10 @@ printf 'RUN | fresh PostgreSQL migrations\n'
 (cd "$ROOT/backend" && DATABASE_URL="$MIGRATOR_URL" "$VENV_PYTHON" -m alembic -c alembic.ini upgrade head) >"$EVIDENCE/migration-fresh.log" 2>&1
 (cd "$ROOT/backend" && DATABASE_URL="$MIGRATOR_URL" "$VENV_PYTHON" -m alembic -c alembic.ini check) >"$EVIDENCE/alembic-check-fresh.log" 2>&1
 apply_grants leadmap_e2e
-printf 'PASS | fresh migration head=64e052a19c3b drift=none\n'
+"$PG_BIN/psql" "host=$RUNTIME/pgsocket port=$PGPORT dbname=leadmap_e2e user=postgres" \
+  -v ON_ERROR_STOP=1 -f "$ROOT/scripts/provision_regional_index_role.sql" \
+  >"$EVIDENCE/regional-role-provisioning.log" 2>&1
+printf 'PASS | fresh migration head=aa21b847c30d drift=none\n'
 
 record_pass fresh_migrations
 if [[ "$MODE" == provider || "$MODE" == pinned || "$MODE" == commercial_serial ]]; then
@@ -153,8 +160,8 @@ printf 'RUN | previous-revision upgrade\n'
 apply_grants leadmap_upgrade
 UPGRADE_INSPECTION="$("$PG_BIN/psql" "host=$RUNTIME/pgsocket port=$PGPORT dbname=leadmap_upgrade user=postgres" -Atc "SELECT (SELECT version_num FROM alembic_version)||'|'||(SELECT status FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT places_fetched FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT max_results FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT mock_data_mode FROM search_sessions WHERE id='10000000-0000-4000-8000-000000000004')||'|'||(SELECT count(*) FROM users)||'|'||(SELECT count(*) FROM places)||'|'||(SELECT count(*) FROM lead_scores)||'|'||(SELECT website_status FROM places WHERE id='10000000-0000-4000-8000-000000000005');")"
 printf '%s\n' "$UPGRADE_INSPECTION" >"$EVIDENCE/upgrade-inspection.txt"
-[[ "$UPGRADE_INSPECTION" == "64e052a19c3b|gathering|1|20|false|1|1|1|unknown" ]] || die "Synthetic records did not survive the full schema upgrade."
-printf 'PASS | upgrade base=8cf9868b468c head=64e052a19c3b legacy_rows=preserved\n'
+[[ "$UPGRADE_INSPECTION" == "aa21b847c30d|gathering|1|20|false|1|1|1|unknown" ]] || die "Synthetic records did not survive the full schema upgrade."
+printf 'PASS | upgrade base=8cf9868b468c head=aa21b847c30d legacy_rows=preserved\n'
 
 record_pass upgrade_migrations
 printf 'RUN | duplicate legacy guard\n'
@@ -192,6 +199,9 @@ rg 'dist/assets/index-.*js|built in|Some chunks' "$EVIDENCE/frontend-build.log" 
 printf 'RUN | API Redis worker database and browser integration\n'
 export DATABASE_URL="$LEADMAP_APP_DATABASE_URL" PYTHONPATH="$ROOT/backend"
 PYTHONPYCACHEPREFIX="$RUNTIME/pycache" "$VENV_PYTHON" "$ROOT/backend/tests/integration_e2e.py" | tee "$EVIDENCE/integration-run.log"
+printf 'RUN | offline owner-review browser flow\n'
+node "$ROOT/scripts/phase3d_review_browser_test.mjs" | tee "$EVIDENCE/phase3d-review-browser.log"
+record_pass phase3d_browser_review
 
 printf 'RUN | redacted reachable-history secret audit\n'
 set +e

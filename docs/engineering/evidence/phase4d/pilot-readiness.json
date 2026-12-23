@@ -1,0 +1,16 @@
+{
+  "active_lahore_index_records": 1995,
+  "authorization_preflight": "passed",
+  "database_migrations": "current",
+  "pilot_directory": "verified_private",
+  "platform": "authorized_mac_arm64",
+  "postgresql_runtime": "verified_16_16",
+  "postgresql_service": "running",
+  "query_started": false,
+  "records_persisted": 0,
+  "retention_copy": "verified",
+  "runtime_config": "verified_private",
+  "status": "ready",
+  "storage_attestation": "refreshed",
+  "storage_encryption": "verified"
+}

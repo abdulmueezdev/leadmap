@@ -7,6 +7,7 @@ from sqlalchemy import text
 from app.core.database import AsyncSessionLocal, engine
 from app.models.all_models import Place, QualificationBatch
 from app.services.qualification_store import allowed, owned, profile_for, qualify
+from app.services.regional_discovery import RegionalIndexError, ensure_regional_pilot_access
 from app.tasks.celery_app import celery_app
 from app.tasks.worker_loop import run_worker
 
@@ -57,7 +58,15 @@ async def run_batch(batch_id: UUID, user_id: UUID):
                     async with db.begin_nested():
                         place = await db.scalar(owned(Place, user_id).where(Place.id == place_id))
                         if allowed(place):
+                            if profile.regional_pilot_id:
+                                await ensure_regional_pilot_access(db, profile.regional_pilot_id)
+                            if place.regional_pilot_id:
+                                await ensure_regional_pilot_access(db, place.regional_pilot_id)
                             result = await qualify(db, user_id, place, profile, persist=True)
+                            if profile.regional_pilot_id:
+                                await ensure_regional_pilot_access(db, profile.regional_pilot_id)
+                            if place.regional_pilot_id:
+                                await ensure_regional_pilot_access(db, place.regional_pilot_id)
                             item.update(status="completed", result_id=result["id"])
                         else:
                             item.update(status="failed", error_code="lead_unavailable")

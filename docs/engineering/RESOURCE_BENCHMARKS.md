@@ -41,3 +41,7 @@ Start with one worker at concurrency two and leave space for discovery and audit
 ## Phase 2C static audits
 
 The 12-audit serial replay recorded 91 application request attempts and 7,827,307 response-body bytes. It persisted 36 inspected pages and 427 findings. Individual durations ranged from 2.844 to 19.704 seconds. Worker RSS peaked at 128,512 KiB and API RSS at 124,208 KiB. Worker tree CPU peaked at 65.2%. The sampled peak reservation and active audit count were one. All tracked queue, reservation, worker child and database activity counters drained to zero. The runtime temporary directory held 1,161,840 bytes at its sampled peak, including verifier/build artifacts. The inspector retains no downloaded HTML files. All recorded response body bytes used identity encoding. No compressed body was accepted or decompressed. TLS, DNS, headers and transport overhead remain unmeasured. See the [pinned receipt](evidence/phase2c/pinned/result.json).
+
+## Phase 3B provider status
+
+No new live Overture retry was performed in this implementation. The previous persisted successful query measured 32.087 seconds in the isolated child attempt and about 31 seconds of DuckDB query time, while a later bounded repeat timed out twice and wrote zero rows. No further claim about stable provider availability, memory peak, or timeout root cause is supported. Service-specific discovery unions a maximum of three allowed categories and caps the opportunity cohort at 20 records; a timeout leaves previously persisted leads available through the existing lead views.

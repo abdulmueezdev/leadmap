@@ -10,7 +10,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import selectinload
 
 from app.models.all_models import (
-    Place, QualificationProfile, QualificationResult, QualificationReview, SuppressionEntry, WebsiteAudit,
+    Place, QualificationProfile, QualificationResult, QualificationReview, SuppressionEntry,
+    WebsiteAudit, WebsiteInvestigation,
 )
 from app.services.data_policy import can_analyze
 from app.services.qualification import AUDIT_FRESH_DAYS, CONTACT_FRESH_DAYS, MODEL_VERSION, ProfileInput, evaluate
@@ -48,7 +49,7 @@ async def inputs(db, user_id, place, profile, now):
                  SuppressionEntry.google_place_id == place.google_place_id),
         ),
     ).limit(1))
-    audit = await db.scalar(owned(WebsiteAudit, user_id).where(
+    latest_audit = await db.scalar(owned(WebsiteAudit, user_id).where(
         WebsiteAudit.place_id == place.id, WebsiteAudit.status.in_(("completed","partial","failed","cancelled")),
     ).order_by(WebsiteAudit.created_at.desc(), WebsiteAudit.id.desc()).limit(1).options(
         selectinload(WebsiteAudit.findings), selectinload(WebsiteAudit.recommendations),
@@ -57,13 +58,42 @@ async def inputs(db, user_id, place, profile, now):
     audit_data = None
     recommendations, reviews, findings, channels, expiries = {}, {}, [], [], []
     canonical = valid_url(place.website)
+    # Findings belong to the exact audited URL. A previous audit is history,
+    # not evidence about a newly associated candidate.
+    audit = latest_audit if latest_audit and canonical and valid_url(latest_audit.website_url) == canonical else None
+    investigation = await db.scalar(owned(WebsiteInvestigation, user_id).where(
+        WebsiteInvestigation.place_id == place.id,
+    ).order_by(WebsiteInvestigation.created_at.desc(), WebsiteInvestigation.id.desc()).limit(1))
+    conflicts = (await db.scalars(owned(WebsiteInvestigation, user_id).where(
+        WebsiteInvestigation.place_id == place.id,
+        WebsiteInvestigation.status.in_(("contradicted", "user_attested_absence")),
+        WebsiteInvestigation.canonical_effect == "conflict_recorded",
+    ).order_by(WebsiteInvestigation.created_at.desc(), WebsiteInvestigation.id.desc()).limit(20))).all()
+    latest_conflict = next((row for row in conflicts if row.status == "contradicted"
+                            or not row.candidate_website_url
+                            or valid_url(row.candidate_website_url) == canonical), None)
+    unresolved_conflict = bool(latest_conflict and (
+        audit is None or latest_conflict.checked_at >= audit.created_at
+    ))
     lead = {
         "id":str(place.id), "name":place.name, "country":place.country, "city":place.city,
         "category":place.primary_category, "secondary_categories":place.secondary_categories or [],
         "allowed":bool(allowed(place)), "suppressed":suppressed is not None,
-        "identity_current":bool(audit and canonical and valid_url(audit.website_url) == canonical
-                                and place.website_association_status == "verified_official"),
+        "identity_current":bool(audit and canonical and not unresolved_conflict
+                                and place.website_association_status == "verified_official"
+                                and audit.identity_status == "verified_official"),
         "candidate":canonical,
+        "website_status":place.website_status,
+        "website_association_status":place.website_association_status,
+        "website_investigation":({"id":str(investigation.id), "status":investigation.status,
+                                  "authority":"user_attested", "canonical_effect":investigation.canonical_effect,
+                                  "actor":str(investigation.user_id),
+                                  "candidate_website_url":investigation.candidate_website_url,
+                                  "verification_method":investigation.verification_method,
+                                  "rationale":investigation.rationale,
+                                  "checked_at":investigation.checked_at.isoformat()+"Z"}
+                                 if investigation else None),
+        "identity_conflict":unresolved_conflict,
     }
     if (place.phone and place.collected_at and place.collected_at + timedelta(days=CONTACT_FRESH_DAYS) > now
             and lead["allowed"]):
@@ -76,6 +106,7 @@ async def inputs(db, user_id, place, profile, now):
     if audit is not None:
         homepage = next((page for page in audit.pages if page.ordinal == 0 and page.outcome == "success"), None)
         audit_data = {"id":str(audit.id), "status":audit.status, "identity_status":audit.identity_status,
+                      "identity_source":"automated_audit",
                       "identity_confidence":audit.identity_confidence, "completed_at":audit.completed_at,
                       "homepage":homepage.final_url if homepage else None, "versions":audit.analyzer_versions}
         if audit.completed_at:

@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-21",
+  "restart_recovery": {
+    "pilot_database_running_before": true,
+    "restart_exit_code": 0,
+    "pilot_database_running_after": true
+  },
+  "storage_attestation": {
+    "exit_code": 0,
+    "status": "ready",
+    "attestation_written": true,
+    "database_identity": "verified_isolated_pilot",
+    "database_listener": "loopback_only",
+    "storage_status": "verified",
+    "retention_copy_status": "verified",
+    "filevault": "verified",
+    "internal_apfs": "verified",
+    "all_seven_pilot_paths_private_same_volume_symlink_free": true,
+    "runtime_configuration_file_private_mode": true,
+    "time_machine_excluded": true,
+    "configured_backup_destination": "none",
+    "local_snapshot_count": 0
+  },
+  "full_no_query_preflight": {
+    "exit_code": 0,
+    "owner_approval": "verified",
+    "source_policy": "verified",
+    "database_connectivity": "verified",
+    "database_identity": "verified_isolated_pilot",
+    "role": "scoped_operator_and_ingestor_verified",
+    "rls": "verified",
+    "storage_attestation": "verified",
+    "storage_status": "verified",
+    "retention_copy_status": "verified",
+    "feature_configuration": "enabled",
+    "real_ingestion_ready": true,
+    "query_started": false,
+    "records_persisted_by_preflight": 0
+  },
+  "active_index_after_preflight": {
+    "status": "ready",
+    "location": "lahore_pk",
+    "release": "2026-11-18.0",
+    "schema_version": "v2.0.0",
+    "record_count": 1995,
+    "manifest_validated": true,
+    "authorization_status": "authorized",
+    "storage_status": "verified"
+  }
+}

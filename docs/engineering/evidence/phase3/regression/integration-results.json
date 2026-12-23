@@ -21,6 +21,10 @@
       "status": "PASS"
     },
     {
+      "scenario": "Phase 3B service-specific discovery and tenant-scoped website research",
+      "status": "PASS"
+    },
+    {
       "scenario": "Scenario E provider errors empty results enrichment failures and Google policy gate",
       "status": "PASS"
     },

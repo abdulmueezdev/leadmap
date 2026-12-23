@@ -48,7 +48,10 @@ async def create_suppression(req: SuppressionCreate, db: AsyncSession = Depends(
     )
     db.add(entry)
     
-    audit = AuditLog(user_id=user_id, action="suppression_created", details={"source_provider": place.source_provider, "external_provider_id": place.external_provider_id, "reason": req.reason})
+    audit = AuditLog(user_id=user_id, action="suppression_created",
+                     details={"source_provider": place.source_provider,
+                              "external_provider_id": place.external_provider_id, "reason": req.reason},
+                     regional_pilot_id=place.regional_pilot_id)
     db.add(audit)
     
     await db.commit()

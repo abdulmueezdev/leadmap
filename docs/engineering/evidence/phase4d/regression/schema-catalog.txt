@@ -1,0 +1,642 @@
+COLUMN|audit_logs.action|character varying|NO
+COLUMN|audit_logs.created_at|timestamp without time zone|YES
+COLUMN|audit_logs.details|jsonb|YES
+COLUMN|audit_logs.id|uuid|NO
+COLUMN|audit_logs.regional_pilot_id|uuid|YES
+COLUMN|audit_logs.user_id|uuid|NO
+COLUMN|campaign_leads.campaign_id|uuid|NO
+COLUMN|campaign_leads.created_at|timestamp without time zone|YES
+COLUMN|campaign_leads.id|uuid|NO
+COLUMN|campaign_leads.place_id|uuid|NO
+COLUMN|campaign_leads.status|character varying|YES
+COLUMN|campaign_leads.updated_at|timestamp without time zone|YES
+COLUMN|campaigns.created_at|timestamp without time zone|YES
+COLUMN|campaigns.id|uuid|NO
+COLUMN|campaigns.name|character varying|NO
+COLUMN|campaigns.niche|character varying|YES
+COLUMN|campaigns.status|character varying|YES
+COLUMN|campaigns.user_id|uuid|NO
+COLUMN|enrichment_results.cms_detected|character varying|YES
+COLUMN|enrichment_results.created_at|timestamp without time zone|YES
+COLUMN|enrichment_results.cta_button_text|character varying|YES
+COLUMN|enrichment_results.emails_found|jsonb|YES
+COLUMN|enrichment_results.error_message|character varying|YES
+COLUMN|enrichment_results.has_booking_link|boolean|YES
+COLUMN|enrichment_results.has_contact_form|boolean|YES
+COLUMN|enrichment_results.has_viewport_meta|boolean|YES
+COLUMN|enrichment_results.http_status|integer|YES
+COLUMN|enrichment_results.id|uuid|NO
+COLUMN|enrichment_results.is_live|boolean|YES
+COLUMN|enrichment_results.place_id|uuid|NO
+COLUMN|enrichment_results.social_links|jsonb|YES
+COLUMN|enrichment_results.success|boolean|YES
+COLUMN|enrichment_results.tech_stack|jsonb|YES
+COLUMN|export_jobs.completed_at|timestamp without time zone|YES
+COLUMN|export_jobs.created_at|timestamp without time zone|YES
+COLUMN|export_jobs.file_content|bytea|YES
+COLUMN|export_jobs.file_url|character varying|YES
+COLUMN|export_jobs.filter_criteria|jsonb|YES
+COLUMN|export_jobs.id|uuid|NO
+COLUMN|export_jobs.record_count|integer|YES
+COLUMN|export_jobs.regional_pilot_id|uuid|YES
+COLUMN|export_jobs.status|character varying|YES
+COLUMN|export_jobs.user_id|uuid|NO
+COLUMN|import_jobs.completed_at|timestamp without time zone|YES
+COLUMN|import_jobs.created_at|timestamp without time zone|NO
+COLUMN|import_jobs.duplicate_rows|integer|NO
+COLUMN|import_jobs.error_code|character varying|YES
+COLUMN|import_jobs.expires_at|timestamp without time zone|YES
+COLUMN|import_jobs.id|uuid|NO
+COLUMN|import_jobs.invalid_rows|jsonb|NO
+COLUMN|import_jobs.permission_confirmed|boolean|NO
+COLUMN|import_jobs.processed_rows|integer|NO
+COLUMN|import_jobs.rows_json|jsonb|NO
+COLUMN|import_jobs.session_id|uuid|YES
+COLUMN|import_jobs.status|character varying|NO
+COLUMN|import_jobs.total_rows|integer|NO
+COLUMN|import_jobs.user_id|uuid|NO
+COLUMN|lead_scores.created_at|timestamp without time zone|YES
+COLUMN|lead_scores.fired_rules|jsonb|YES
+COLUMN|lead_scores.id|uuid|NO
+COLUMN|lead_scores.max_possible|integer|NO
+COLUMN|lead_scores.normalized_score|integer|YES
+COLUMN|lead_scores.place_id|uuid|NO
+COLUMN|lead_scores.raw_score|integer|YES
+COLUMN|lead_scores.rule_set_id|uuid|YES
+COLUMN|outreach_drafts.content|text|NO
+COLUMN|outreach_drafts.created_at|timestamp without time zone|YES
+COLUMN|outreach_drafts.id|uuid|NO
+COLUMN|outreach_drafts.place_id|uuid|NO
+COLUMN|outreach_drafts.tone|character varying|YES
+COLUMN|outreach_drafts.user_id|uuid|NO
+COLUMN|places.analysis_allowed|boolean|NO
+COLUMN|places.applicable_licenses|jsonb|YES
+COLUMN|places.attribution|text|YES
+COLUMN|places.city|character varying|YES
+COLUMN|places.collected_at|timestamp without time zone|YES
+COLUMN|places.country|character varying|YES
+COLUMN|places.created_at|timestamp without time zone|YES
+COLUMN|places.export_allowed|boolean|NO
+COLUMN|places.external_provider_id|character varying|YES
+COLUMN|places.field_states|jsonb|YES
+COLUMN|places.formatted_address|character varying|YES
+COLUMN|places.google_place_id|character varying|YES
+COLUMN|places.id|uuid|NO
+COLUMN|places.latitude|double precision|YES
+COLUMN|places.license_id|character varying|YES
+COLUMN|places.longitude|double precision|YES
+COLUMN|places.name|character varying|NO
+COLUMN|places.operating_status|character varying|NO
+COLUMN|places.phone|character varying|YES
+COLUMN|places.place_types|jsonb|YES
+COLUMN|places.primary_category|character varying|YES
+COLUMN|places.provider_confidence|double precision|YES
+COLUMN|places.rating|double precision|YES
+COLUMN|places.regional_pilot_id|uuid|YES
+COLUMN|places.retention_allowed|boolean|NO
+COLUMN|places.secondary_categories|jsonb|YES
+COLUMN|places.source_data_version|character varying|YES
+COLUMN|places.source_provenance|jsonb|YES
+COLUMN|places.source_provider|character varying|NO
+COLUMN|places.status|character varying|NO
+COLUMN|places.user_id|uuid|NO
+COLUMN|places.user_ratings_total|integer|YES
+COLUMN|places.website_associated_at|timestamp without time zone|YES
+COLUMN|places.website_association_status|character varying|NO
+COLUMN|places.website_identity_evidence|jsonb|NO
+COLUMN|places.website_inspected_at|timestamp without time zone|YES
+COLUMN|places.website_source|character varying|YES
+COLUMN|places.website_status|character varying|NO
+COLUMN|places.website|character varying|YES
+COLUMN|prospect_activity.actor_kind|character varying|NO
+COLUMN|prospect_activity.created_at|timestamp with time zone|NO
+COLUMN|prospect_activity.event_type|character varying|NO
+COLUMN|prospect_activity.id|uuid|NO
+COLUMN|prospect_activity.payload|jsonb|NO
+COLUMN|prospect_activity.place_id|uuid|NO
+COLUMN|prospect_activity.prospect_id|uuid|NO
+COLUMN|prospect_activity.regional_pilot_id|uuid|YES
+COLUMN|prospect_activity.user_id|uuid|NO
+COLUMN|prospects.archived_from_stage|character varying|YES
+COLUMN|prospects.created_at|timestamp with time zone|NO
+COLUMN|prospects.follow_up_at|timestamp with time zone|YES
+COLUMN|prospects.id|uuid|NO
+COLUMN|prospects.next_action|character varying|YES
+COLUMN|prospects.place_id|uuid|NO
+COLUMN|prospects.priority|character varying|NO
+COLUMN|prospects.regional_pilot_id|uuid|YES
+COLUMN|prospects.service_interests|jsonb|NO
+COLUMN|prospects.stage|character varying|NO
+COLUMN|prospects.updated_at|timestamp with time zone|NO
+COLUMN|prospects.user_id|uuid|NO
+COLUMN|prospects.version|integer|NO
+COLUMN|qualification_batches.cancel_requested|boolean|NO
+COLUMN|qualification_batches.completed_at|timestamp without time zone|YES
+COLUMN|qualification_batches.created_at|timestamp without time zone|NO
+COLUMN|qualification_batches.error_code|character varying|YES
+COLUMN|qualification_batches.id|uuid|NO
+COLUMN|qualification_batches.items|jsonb|NO
+COLUMN|qualification_batches.place_ids|jsonb|NO
+COLUMN|qualification_batches.profile_id|uuid|NO
+COLUMN|qualification_batches.profile_revision|integer|NO
+COLUMN|qualification_batches.request_key|uuid|NO
+COLUMN|qualification_batches.started_at|timestamp without time zone|YES
+COLUMN|qualification_batches.status|character varying|NO
+COLUMN|qualification_batches.user_id|uuid|NO
+COLUMN|qualification_profiles.config|jsonb|NO
+COLUMN|qualification_profiles.id|uuid|NO
+COLUMN|qualification_profiles.name|character varying|NO
+COLUMN|qualification_profiles.regional_pilot_id|uuid|YES
+COLUMN|qualification_profiles.revision|integer|NO
+COLUMN|qualification_profiles.updated_at|timestamp without time zone|NO
+COLUMN|qualification_profiles.user_id|uuid|NO
+COLUMN|qualification_results.audit_id|uuid|YES
+COLUMN|qualification_results.calculated_at|timestamp without time zone|NO
+COLUMN|qualification_results.expires_at|timestamp without time zone|YES
+COLUMN|qualification_results.id|uuid|NO
+COLUMN|qualification_results.input_digest|character varying|NO
+COLUMN|qualification_results.model_version|character varying|NO
+COLUMN|qualification_results.place_id|uuid|NO
+COLUMN|qualification_results.priority|integer|YES
+COLUMN|qualification_results.profile_id|uuid|NO
+COLUMN|qualification_results.profile_revision|integer|NO
+COLUMN|qualification_results.result|jsonb|NO
+COLUMN|qualification_results.status|character varying|NO
+COLUMN|qualification_results.user_id|uuid|NO
+COLUMN|qualification_reviews.created_at|timestamp without time zone|NO
+COLUMN|qualification_reviews.id|uuid|NO
+COLUMN|qualification_reviews.observation|character varying|YES
+COLUMN|qualification_reviews.reason|character varying|NO
+COLUMN|qualification_reviews.result_id|uuid|NO
+COLUMN|qualification_reviews.service|character varying|NO
+COLUMN|qualification_reviews.state|character varying|NO
+COLUMN|qualification_reviews.user_id|uuid|NO
+COLUMN|regional_index_controls.created_at|timestamp without time zone|NO
+COLUMN|regional_index_controls.current_revision_id|uuid|YES
+COLUMN|regional_index_controls.location_id|character varying|NO
+COLUMN|regional_index_controls.pilot_expires_at|timestamp without time zone|YES
+COLUMN|regional_index_controls.pilot_id|uuid|NO
+COLUMN|regional_index_controls.pilot_started_at|timestamp without time zone|YES
+COLUMN|regional_index_controls.previous_revision_id|uuid|YES
+COLUMN|regional_index_controls.status|character varying|NO
+COLUMN|regional_index_controls.updated_at|timestamp without time zone|NO
+COLUMN|regional_index_entries.applicable_licenses|jsonb|NO
+COLUMN|regional_index_entries.attribution|text|NO
+COLUMN|regional_index_entries.category_terms|ARRAY|NO
+COLUMN|regional_index_entries.city|character varying|NO
+COLUMN|regional_index_entries.collected_at|timestamp without time zone|NO
+COLUMN|regional_index_entries.country|character varying|NO
+COLUMN|regional_index_entries.external_provider_id|character varying|NO
+COLUMN|regional_index_entries.field_states|jsonb|NO
+COLUMN|regional_index_entries.formatted_address|text|YES
+COLUMN|regional_index_entries.latitude|double precision|NO
+COLUMN|regional_index_entries.license_id|character varying|NO
+COLUMN|regional_index_entries.longitude|double precision|NO
+COLUMN|regional_index_entries.name|text|NO
+COLUMN|regional_index_entries.operating_status|character varying|NO
+COLUMN|regional_index_entries.phone_candidates|ARRAY|NO
+COLUMN|regional_index_entries.phone_source_provenance|jsonb|NO
+COLUMN|regional_index_entries.phone|character varying|YES
+COLUMN|regional_index_entries.primary_category|character varying|NO
+COLUMN|regional_index_entries.provider_confidence|double precision|YES
+COLUMN|regional_index_entries.record_sha256|character varying|NO
+COLUMN|regional_index_entries.revision_id|uuid|NO
+COLUMN|regional_index_entries.secondary_categories|ARRAY|NO
+COLUMN|regional_index_entries.source_provenance|jsonb|NO
+COLUMN|regional_index_entries.website_candidates|ARRAY|NO
+COLUMN|regional_index_entries.website_source_provenance|jsonb|NO
+COLUMN|regional_index_entries.website_status|character varying|NO
+COLUMN|regional_index_entries.website|text|YES
+COLUMN|regional_index_revisions.activated_at|timestamp without time zone|YES
+COLUMN|regional_index_revisions.candidate_count|integer|NO
+COLUMN|regional_index_revisions.created_at|timestamp without time zone|NO
+COLUMN|regional_index_revisions.duplicates_removed|integer|NO
+COLUMN|regional_index_revisions.id|uuid|NO
+COLUMN|regional_index_revisions.location_id|character varying|NO
+COLUMN|regional_index_revisions.manifest_sha256|character varying|YES
+COLUMN|regional_index_revisions.manifest|jsonb|NO
+COLUMN|regional_index_revisions.policy_rejected|integer|NO
+COLUMN|regional_index_revisions.record_count|integer|NO
+COLUMN|regional_index_revisions.rollback_expires_at|timestamp without time zone|YES
+COLUMN|regional_index_revisions.source_data_version|character varying|NO
+COLUMN|regional_index_revisions.source_provider|character varying|NO
+COLUMN|regional_index_revisions.source_schema_version|character varying|NO
+COLUMN|regional_index_revisions.status|character varying|NO
+COLUMN|regional_storage_attestations.data_directory|text|NO
+COLUMN|regional_storage_attestations.device_identifier|character varying|NO
+COLUMN|regional_storage_attestations.device_number|bigint|NO
+COLUMN|regional_storage_attestations.filevault_enabled|boolean|NO
+COLUMN|regional_storage_attestations.id|integer|NO
+COLUMN|regional_storage_attestations.internal_apfs|boolean|NO
+COLUMN|regional_storage_attestations.paths_verified|boolean|NO
+COLUMN|regional_storage_attestations.retention_copy_verified|boolean|NO
+COLUMN|regional_storage_attestations.verified_at|timestamp with time zone|NO
+COLUMN|regional_storage_attestations.volume_uuid|character varying|NO
+COLUMN|rule_sets.created_at|timestamp without time zone|YES
+COLUMN|rule_sets.id|uuid|NO
+COLUMN|rule_sets.is_default|boolean|YES
+COLUMN|rule_sets.name|character varying|NO
+COLUMN|rule_sets.niche|character varying|YES
+COLUMN|rule_sets.updated_at|timestamp without time zone|YES
+COLUMN|rule_sets.user_id|uuid|NO
+COLUMN|rules.created_at|timestamp without time zone|YES
+COLUMN|rules.field|character varying|NO
+COLUMN|rules.id|uuid|NO
+COLUMN|rules.is_enabled|boolean|YES
+COLUMN|rules.name|character varying|NO
+COLUMN|rules.operator|character varying|NO
+COLUMN|rules.rule_set_id|uuid|NO
+COLUMN|rules.type|character varying|NO
+COLUMN|rules.updated_at|timestamp without time zone|YES
+COLUMN|rules.value|character varying|YES
+COLUMN|rules.weight|integer|YES
+COLUMN|search_session_places.created_at|timestamp without time zone|NO
+COLUMN|search_session_places.place_id|uuid|NO
+COLUMN|search_session_places.session_id|uuid|NO
+COLUMN|search_sessions.cancel_requested|boolean|NO
+COLUMN|search_sessions.category|character varying|YES
+COLUMN|search_sessions.city|character varying|NO
+COLUMN|search_sessions.completed_at|timestamp without time zone|YES
+COLUMN|search_sessions.created_at|timestamp without time zone|YES
+COLUMN|search_sessions.error_code|character varying|YES
+COLUMN|search_sessions.id|uuid|NO
+COLUMN|search_sessions.location_id|character varying|YES
+COLUMN|search_sessions.max_results|integer|NO
+COLUMN|search_sessions.mock_data_mode|boolean|NO
+COLUMN|search_sessions.opportunity_intent|jsonb|YES
+COLUMN|search_sessions.opportunity_profile_id|uuid|YES
+COLUMN|search_sessions.places_enriched|integer|NO
+COLUMN|search_sessions.places_fetched|integer|NO
+COLUMN|search_sessions.places_scored|integer|NO
+COLUMN|search_sessions.provider_metadata|jsonb|YES
+COLUMN|search_sessions.provider|character varying|NO
+COLUMN|search_sessions.query|character varying|NO
+COLUMN|search_sessions.regional_pilot_id|uuid|YES
+COLUMN|search_sessions.rule_set_id|uuid|YES
+COLUMN|search_sessions.rule_snapshot|jsonb|YES
+COLUMN|search_sessions.started_at|timestamp without time zone|YES
+COLUMN|search_sessions.status|character varying|NO
+COLUMN|search_sessions.user_id|uuid|NO
+COLUMN|settings.created_at|timestamp without time zone|YES
+COLUMN|settings.default_max_results|integer|NO
+COLUMN|settings.google_api_key_encrypted|character varying|YES
+COLUMN|settings.high_intent_threshold|integer|YES
+COLUMN|settings.id|uuid|NO
+COLUMN|settings.mock_data_mode|boolean|NO
+COLUMN|settings.niche|character varying|YES
+COLUMN|settings.outreach_signature|text|YES
+COLUMN|settings.outreach_tone|character varying|YES
+COLUMN|settings.score_display_minimum|integer|YES
+COLUMN|settings.target_city|character varying|YES
+COLUMN|settings.updated_at|timestamp without time zone|YES
+COLUMN|settings.user_first_name|character varying|YES
+COLUMN|settings.user_id|uuid|NO
+COLUMN|suppression_entries.business_name|character varying|YES
+COLUMN|suppression_entries.created_at|timestamp without time zone|YES
+COLUMN|suppression_entries.external_provider_id|character varying|YES
+COLUMN|suppression_entries.google_place_id|character varying|YES
+COLUMN|suppression_entries.id|uuid|NO
+COLUMN|suppression_entries.reason|character varying|YES
+COLUMN|suppression_entries.source_provider|character varying|YES
+COLUMN|suppression_entries.user_id|uuid|NO
+COLUMN|users.created_at|timestamp without time zone|YES
+COLUMN|users.email|character varying|NO
+COLUMN|users.id|uuid|NO
+COLUMN|website_audit_pages.audit_id|uuid|NO
+COLUMN|website_audit_pages.content_type|character varying|YES
+COLUMN|website_audit_pages.final_url|character varying|YES
+COLUMN|website_audit_pages.http_status|integer|YES
+COLUMN|website_audit_pages.id|uuid|NO
+COLUMN|website_audit_pages.inspected_at|timestamp without time zone|NO
+COLUMN|website_audit_pages.ordinal|integer|NO
+COLUMN|website_audit_pages.outcome|character varying|NO
+COLUMN|website_audit_pages.page_role|character varying|NO
+COLUMN|website_audit_pages.page_url|character varying|NO
+COLUMN|website_audit_pages.redirect_count|integer|NO
+COLUMN|website_audit_pages.response_bytes|integer|YES
+COLUMN|website_audit_pages.response_time_ms|integer|YES
+COLUMN|website_audit_pages.robots_allowed|boolean|YES
+COLUMN|website_audit_pages.tls_verified|boolean|YES
+COLUMN|website_audit_pages.user_id|uuid|NO
+COLUMN|website_audits.analyzer_status|jsonb|NO
+COLUMN|website_audits.analyzer_versions|jsonb|NO
+COLUMN|website_audits.attempt_id|uuid|YES
+COLUMN|website_audits.cancel_requested|boolean|NO
+COLUMN|website_audits.completed_at|timestamp without time zone|YES
+COLUMN|website_audits.created_at|timestamp without time zone|NO
+COLUMN|website_audits.dispatched_at|timestamp without time zone|YES
+COLUMN|website_audits.error_code|character varying|YES
+COLUMN|website_audits.heartbeat_at|timestamp without time zone|YES
+COLUMN|website_audits.identity_confidence|character varying|NO
+COLUMN|website_audits.identity_evidence|jsonb|NO
+COLUMN|website_audits.identity_status|character varying|NO
+COLUMN|website_audits.id|uuid|NO
+COLUMN|website_audits.metrics|jsonb|NO
+COLUMN|website_audits.place_id|uuid|NO
+COLUMN|website_audits.previous_audit_id|uuid|YES
+COLUMN|website_audits.progress_current|integer|NO
+COLUMN|website_audits.progress_total|integer|NO
+COLUMN|website_audits.received_at|timestamp without time zone|YES
+COLUMN|website_audits.started_at|timestamp without time zone|YES
+COLUMN|website_audits.status|character varying|NO
+COLUMN|website_audits.task_id|character varying|YES
+COLUMN|website_audits.user_id|uuid|NO
+COLUMN|website_audits.website_source|character varying|YES
+COLUMN|website_audits.website_url|character varying|YES
+COLUMN|website_contacts.audit_id|uuid|NO
+COLUMN|website_contacts.contact_type|character varying|NO
+COLUMN|website_contacts.deliverability_verified|boolean|YES
+COLUMN|website_contacts.discovered_at|timestamp without time zone|NO
+COLUMN|website_contacts.discovery_method|character varying|NO
+COLUMN|website_contacts.id|uuid|NO
+COLUMN|website_contacts.normalized_value|character varying|NO
+COLUMN|website_contacts.place_id|uuid|NO
+COLUMN|website_contacts.provider_provenance|jsonb|NO
+COLUMN|website_contacts.published|boolean|NO
+COLUMN|website_contacts.source_url|character varying|NO
+COLUMN|website_contacts.user_id|uuid|NO
+COLUMN|website_contacts.value|character varying|NO
+COLUMN|website_findings.analyzer_name|character varying|NO
+COLUMN|website_findings.analyzer_version|character varying|NO
+COLUMN|website_findings.audit_id|uuid|NO
+COLUMN|website_findings.category|character varying|NO
+COLUMN|website_findings.created_at|timestamp without time zone|NO
+COLUMN|website_findings.evidence_confidence|character varying|NO
+COLUMN|website_findings.finding_code|character varying|NO
+COLUMN|website_findings.finding_key|character varying|NO
+COLUMN|website_findings.id|uuid|NO
+COLUMN|website_findings.inspection_method|character varying|NO
+COLUMN|website_findings.measurement_values|jsonb|NO
+COLUMN|website_findings.observation_status|character varying|NO
+COLUMN|website_findings.observation|text|NO
+COLUMN|website_findings.place_id|uuid|NO
+COLUMN|website_findings.scope_limitations|text|YES
+COLUMN|website_findings.severity|character varying|NO
+COLUMN|website_findings.source_url|character varying|YES
+COLUMN|website_findings.suggested_next_action|text|YES
+COLUMN|website_findings.title|character varying|NO
+COLUMN|website_findings.user_id|uuid|NO
+COLUMN|website_investigations.candidate_website_url|text|YES
+COLUMN|website_investigations.canonical_effect|character varying|NO
+COLUMN|website_investigations.checked_at|timestamp without time zone|NO
+COLUMN|website_investigations.created_at|timestamp without time zone|NO
+COLUMN|website_investigations.id|uuid|NO
+COLUMN|website_investigations.place_id|uuid|NO
+COLUMN|website_investigations.prior_association_status|character varying|YES
+COLUMN|website_investigations.prior_identity_evidence|jsonb|YES
+COLUMN|website_investigations.prior_website_url|text|YES
+COLUMN|website_investigations.rationale|text|NO
+COLUMN|website_investigations.remaining_uncertainty|text|NO
+COLUMN|website_investigations.replacement_authorized_by_actor|boolean|NO
+COLUMN|website_investigations.search_scope|text|NO
+COLUMN|website_investigations.sources_checked|jsonb|NO
+COLUMN|website_investigations.status|character varying|NO
+COLUMN|website_investigations.user_id|uuid|NO
+COLUMN|website_investigations.verification_method|character varying|NO
+COLUMN|website_recommendations.audit_id|uuid|NO
+COLUMN|website_recommendations.classification|character varying|YES
+COLUMN|website_recommendations.created_at|timestamp without time zone|NO
+COLUMN|website_recommendations.evidence_confidence|character varying|NO
+COLUMN|website_recommendations.evidence_finding_ids|jsonb|NO
+COLUMN|website_recommendations.human_verification_required|boolean|YES
+COLUMN|website_recommendations.id|uuid|NO
+COLUMN|website_recommendations.inspection_limitations|jsonb|NO
+COLUMN|website_recommendations.observation|text|YES
+COLUMN|website_recommendations.place_id|uuid|NO
+COLUMN|website_recommendations.rationale|text|NO
+COLUMN|website_recommendations.review_reason|character varying|YES
+COLUMN|website_recommendations.review_state|character varying|YES
+COLUMN|website_recommendations.reviewed_at|timestamp without time zone|YES
+COLUMN|website_recommendations.service_category|character varying|NO
+COLUMN|website_recommendations.user_id|uuid|NO
+CONSTRAINT|alembic_version|alembic_version_pkc|PRIMARY KEY (version_num)
+CONSTRAINT|audit_logs|audit_logs_pkey|PRIMARY KEY (id)
+CONSTRAINT|audit_logs|audit_logs_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|campaign_leads|campaign_leads_campaign_id_fkey|FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE
+CONSTRAINT|campaign_leads|campaign_leads_pkey|PRIMARY KEY (id)
+CONSTRAINT|campaign_leads|campaign_leads_place_id_fkey|FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+CONSTRAINT|campaign_leads|uq_campaign_lead_campaign_place|UNIQUE (campaign_id, place_id)
+CONSTRAINT|campaigns|campaigns_pkey|PRIMARY KEY (id)
+CONSTRAINT|campaigns|campaigns_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|enrichment_results|enrichment_results_pkey|PRIMARY KEY (id)
+CONSTRAINT|enrichment_results|enrichment_results_place_id_fkey|FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+CONSTRAINT|enrichment_results|enrichment_results_place_id_key|UNIQUE (place_id)
+CONSTRAINT|export_jobs|export_jobs_pkey|PRIMARY KEY (id)
+CONSTRAINT|export_jobs|export_jobs_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|import_jobs|ck_import_jobs_status|CHECK (((status)::text = ANY ((ARRAY['preview'::character varying, 'pending'::character varying, 'running'::character varying, 'completed'::character varying, 'failed'::character varying, 'cancelled'::character varying, 'expired'::character varying])::text[])))
+CONSTRAINT|import_jobs|import_jobs_pkey|PRIMARY KEY (id)
+CONSTRAINT|import_jobs|import_jobs_session_id_fkey|FOREIGN KEY (session_id) REFERENCES search_sessions(id) ON DELETE SET NULL
+CONSTRAINT|import_jobs|import_jobs_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|lead_scores|lead_scores_pkey|PRIMARY KEY (id)
+CONSTRAINT|lead_scores|lead_scores_place_id_fkey|FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+CONSTRAINT|lead_scores|lead_scores_rule_set_id_fkey|FOREIGN KEY (rule_set_id) REFERENCES rule_sets(id) ON DELETE SET NULL
+CONSTRAINT|lead_scores|uq_lead_scores_place_rule_set|UNIQUE (place_id, rule_set_id)
+CONSTRAINT|outreach_drafts|outreach_drafts_pkey|PRIMARY KEY (id)
+CONSTRAINT|outreach_drafts|outreach_drafts_place_id_fkey|FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+CONSTRAINT|outreach_drafts|outreach_drafts_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|places|ck_places_website_association_status|CHECK (((website_association_status)::text = ANY ((ARRAY['provider_supplied'::character varying, 'user_supplied'::character varying, 'verified_official'::character varying, 'candidate_uncertain'::character varying, 'unavailable'::character varying, 'inspection_failed'::character varying])::text[])))
+CONSTRAINT|places|ck_places_website_source|CHECK (((website_source IS NULL) OR ((website_source)::text = ANY ((ARRAY['provider'::character varying, 'user'::character varying])::text[]))))
+CONSTRAINT|places|ck_places_website_status|CHECK (((website_status)::text = ANY ((ARRAY['absent'::character varying, 'present'::character varying, 'unknown'::character varying])::text[])))
+CONSTRAINT|places|places_pkey|PRIMARY KEY (id)
+CONSTRAINT|places|places_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|places|uq_places_id_user|UNIQUE (id, user_id)
+CONSTRAINT|places|uq_places_user_provider_record|UNIQUE (user_id, source_provider, google_place_id)
+CONSTRAINT|prospect_activity|ck_prospect_activity_type|CHECK (((event_type)::text = ANY ((ARRAY['created'::character varying, 'stage_changed'::character varying, 'priority_changed'::character varying, 'service_interests_changed'::character varying, 'next_action_changed'::character varying, 'follow_up_changed'::character varying, 'note_added'::character varying, 'archived'::character varying, 'restored'::character varying])::text[])))
+CONSTRAINT|prospect_activity|ck_prospect_activity_user_entered|CHECK (((actor_kind)::text = 'user'::text))
+CONSTRAINT|prospect_activity|fk_prospect_activity_tenant_prospect|FOREIGN KEY (prospect_id, user_id, place_id) REFERENCES prospects(id, user_id, place_id) ON DELETE CASCADE
+CONSTRAINT|prospect_activity|prospect_activity_pkey|PRIMARY KEY (id)
+CONSTRAINT|prospect_activity|prospect_activity_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|prospects|ck_prospects_stage|CHECK (((stage)::text = ANY ((ARRAY['saved_for_research'::character varying, 'research_in_progress'::character varying, 'research_reviewed'::character varying, 'contact_planned'::character varying, 'contacted'::character varying, 'in_discussion'::character varying, 'proposal_prepared'::character varying, 'won'::character varying, 'lost'::character varying, 'archived'::character varying])::text[])))
+CONSTRAINT|prospects|ck_prospects_user_priority|CHECK (((priority)::text = ANY ((ARRAY['low'::character varying, 'normal'::character varying, 'high'::character varying])::text[])))
+CONSTRAINT|prospects|ck_prospects_version|CHECK ((version >= 1))
+CONSTRAINT|prospects|fk_prospects_tenant_place|FOREIGN KEY (place_id, user_id) REFERENCES places(id, user_id) ON DELETE CASCADE
+CONSTRAINT|prospects|prospects_pkey|PRIMARY KEY (id)
+CONSTRAINT|prospects|prospects_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|prospects|uq_prospects_id_tenant_place|UNIQUE (id, user_id, place_id)
+CONSTRAINT|prospects|uq_prospects_tenant_place|UNIQUE (user_id, place_id)
+CONSTRAINT|qualification_batches|ck_qualification_batch_status|CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'running'::character varying, 'completed'::character varying, 'failed'::character varying, 'cancelled'::character varying])::text[])))
+CONSTRAINT|qualification_batches|fk_qualification_batches_profile|FOREIGN KEY (profile_id, user_id) REFERENCES qualification_profiles(id, user_id) ON DELETE CASCADE
+CONSTRAINT|qualification_batches|qualification_batches_pkey|PRIMARY KEY (id)
+CONSTRAINT|qualification_batches|qualification_batches_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|qualification_batches|uq_qualification_batch_request|UNIQUE (user_id, request_key)
+CONSTRAINT|qualification_profiles|qualification_profiles_pkey|PRIMARY KEY (id)
+CONSTRAINT|qualification_profiles|qualification_profiles_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|qualification_profiles|uq_qualification_profiles_tenant|UNIQUE (id, user_id)
+CONSTRAINT|qualification_results|ck_qualification_priority_eligible|CHECK (((((priority >= 0) AND (priority <= 100)) AND ((status)::text = 'qualified'::text)) OR (priority IS NULL)))
+CONSTRAINT|qualification_results|fk_qualification_results_profile|FOREIGN KEY (profile_id, user_id) REFERENCES qualification_profiles(id, user_id) ON DELETE CASCADE
+CONSTRAINT|qualification_results|qualification_results_pkey|PRIMARY KEY (id)
+CONSTRAINT|qualification_results|qualification_results_place_id_fkey|FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+CONSTRAINT|qualification_results|qualification_results_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|qualification_results|uq_qualification_result_input|UNIQUE (user_id, profile_id, place_id, input_digest)
+CONSTRAINT|qualification_results|uq_qualification_results_tenant|UNIQUE (id, user_id)
+CONSTRAINT|qualification_reviews|ck_qualification_review_state|CHECK (((state)::text = ANY ((ARRAY['confirmed'::character varying, 'dismissed'::character varying, 'research'::character varying])::text[])))
+CONSTRAINT|qualification_reviews|fk_qualification_reviews_result|FOREIGN KEY (result_id, user_id) REFERENCES qualification_results(id, user_id) ON DELETE CASCADE
+CONSTRAINT|qualification_reviews|qualification_reviews_pkey|PRIMARY KEY (id)
+CONSTRAINT|qualification_reviews|qualification_reviews_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|regional_index_controls|ck_regional_index_control_lahore_only|CHECK (((location_id)::text = 'lahore_pk'::text))
+CONSTRAINT|regional_index_controls|ck_regional_index_control_pilot_clock|CHECK (((pilot_expires_at IS NULL) OR (pilot_started_at IS NOT NULL)))
+CONSTRAINT|regional_index_controls|ck_regional_index_control_status|CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'expired'::character varying, 'shutdown'::character varying])::text[])))
+CONSTRAINT|regional_index_controls|regional_index_controls_current_revision_id_fkey|FOREIGN KEY (current_revision_id) REFERENCES regional_index_revisions(id) ON DELETE SET NULL
+CONSTRAINT|regional_index_controls|regional_index_controls_pilot_id_key|UNIQUE (pilot_id)
+CONSTRAINT|regional_index_controls|regional_index_controls_pkey|PRIMARY KEY (location_id)
+CONSTRAINT|regional_index_controls|regional_index_controls_previous_revision_id_fkey|FOREIGN KEY (previous_revision_id) REFERENCES regional_index_revisions(id) ON DELETE SET NULL
+CONSTRAINT|regional_index_entries|ck_regional_index_entry_coordinates|CHECK ((((latitude >= ('-90'::integer)::double precision) AND (latitude <= (90)::double precision)) AND ((longitude >= ('-180'::integer)::double precision) AND (longitude <= (180)::double precision))))
+CONSTRAINT|regional_index_entries|ck_regional_index_entry_country|CHECK (((country)::text = 'Pakistan'::text))
+CONSTRAINT|regional_index_entries|ck_regional_index_entry_operating_status|CHECK (((operating_status)::text = ANY ((ARRAY['open'::character varying, 'temporarily_closed'::character varying, 'unknown'::character varying])::text[])))
+CONSTRAINT|regional_index_entries|ck_regional_index_entry_website_status|CHECK (((website_status)::text = ANY ((ARRAY['present'::character varying, 'unknown'::character varying])::text[])))
+CONSTRAINT|regional_index_entries|regional_index_entries_pkey|PRIMARY KEY (revision_id, external_provider_id)
+CONSTRAINT|regional_index_entries|regional_index_entries_revision_id_fkey|FOREIGN KEY (revision_id) REFERENCES regional_index_revisions(id) ON DELETE CASCADE
+CONSTRAINT|regional_index_revisions|ck_regional_index_revision_counts|CHECK (((record_count >= 0) AND (candidate_count >= 0) AND (policy_rejected >= 0) AND (duplicates_removed >= 0)))
+CONSTRAINT|regional_index_revisions|ck_regional_index_revision_lahore_only|CHECK (((location_id)::text = 'lahore_pk'::text))
+CONSTRAINT|regional_index_revisions|ck_regional_index_revision_status|CHECK (((status)::text = ANY ((ARRAY['building'::character varying, 'active'::character varying, 'rollback'::character varying, 'expired'::character varying, 'failed'::character varying])::text[])))
+CONSTRAINT|regional_index_revisions|regional_index_revisions_pkey|PRIMARY KEY (id)
+CONSTRAINT|regional_storage_attestations|ck_regional_storage_attestation_singleton|CHECK ((id = 1))
+CONSTRAINT|regional_storage_attestations|regional_storage_attestations_pkey|PRIMARY KEY (id)
+CONSTRAINT|rule_sets|rule_sets_pkey|PRIMARY KEY (id)
+CONSTRAINT|rule_sets|rule_sets_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|rules|rules_pkey|PRIMARY KEY (id)
+CONSTRAINT|rules|rules_rule_set_id_fkey|FOREIGN KEY (rule_set_id) REFERENCES rule_sets(id) ON DELETE CASCADE
+CONSTRAINT|search_session_places|search_session_places_pkey|PRIMARY KEY (session_id, place_id)
+CONSTRAINT|search_session_places|search_session_places_place_id_fkey|FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+CONSTRAINT|search_session_places|search_session_places_session_id_fkey|FOREIGN KEY (session_id) REFERENCES search_sessions(id) ON DELETE CASCADE
+CONSTRAINT|search_sessions|fk_search_sessions_opportunity_profile|FOREIGN KEY (opportunity_profile_id, user_id) REFERENCES qualification_profiles(id, user_id) ON DELETE RESTRICT
+CONSTRAINT|search_sessions|search_sessions_pkey|PRIMARY KEY (id)
+CONSTRAINT|search_sessions|search_sessions_rule_set_id_fkey|FOREIGN KEY (rule_set_id) REFERENCES rule_sets(id) ON DELETE SET NULL
+CONSTRAINT|search_sessions|search_sessions_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|settings|settings_pkey|PRIMARY KEY (id)
+CONSTRAINT|settings|settings_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|settings|settings_user_id_key|UNIQUE (user_id)
+CONSTRAINT|suppression_entries|suppression_entries_pkey|PRIMARY KEY (id)
+CONSTRAINT|suppression_entries|suppression_entries_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|suppression_entries|uq_suppression_user_place|UNIQUE (user_id, google_place_id)
+CONSTRAINT|users|users_email_key|UNIQUE (email)
+CONSTRAINT|users|users_pkey|PRIMARY KEY (id)
+CONSTRAINT|website_audit_pages|fk_website_audit_pages_tenant_audit|FOREIGN KEY (audit_id, user_id) REFERENCES website_audits(id, user_id) ON DELETE CASCADE
+CONSTRAINT|website_audit_pages|uq_website_audit_page_url|UNIQUE (audit_id, page_url)
+CONSTRAINT|website_audit_pages|website_audit_pages_pkey|PRIMARY KEY (id)
+CONSTRAINT|website_audit_pages|website_audit_pages_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|website_audits|ck_website_audits_identity_confidence|CHECK (((identity_confidence)::text = ANY ((ARRAY['high'::character varying, 'medium'::character varying, 'low'::character varying])::text[])))
+CONSTRAINT|website_audits|ck_website_audits_identity_status|CHECK (((identity_status)::text = ANY ((ARRAY['verified_official'::character varying, 'candidate_uncertain'::character varying])::text[])))
+CONSTRAINT|website_audits|ck_website_audits_status|CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'running'::character varying, 'completed'::character varying, 'partial'::character varying, 'failed'::character varying, 'cancelled'::character varying])::text[])))
+CONSTRAINT|website_audits|uq_website_audits_id_user_place|UNIQUE (id, user_id, place_id)
+CONSTRAINT|website_audits|uq_website_audits_id_user|UNIQUE (id, user_id)
+CONSTRAINT|website_audits|website_audits_pkey|PRIMARY KEY (id)
+CONSTRAINT|website_audits|website_audits_place_id_fkey|FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+CONSTRAINT|website_audits|website_audits_previous_audit_id_fkey|FOREIGN KEY (previous_audit_id) REFERENCES website_audits(id) ON DELETE SET NULL
+CONSTRAINT|website_audits|website_audits_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|website_contacts|fk_website_contacts_tenant_audit_place|FOREIGN KEY (audit_id, user_id, place_id) REFERENCES website_audits(id, user_id, place_id) ON DELETE CASCADE
+CONSTRAINT|website_contacts|uq_website_contacts_audit_identity|UNIQUE (audit_id, contact_type, normalized_value)
+CONSTRAINT|website_contacts|website_contacts_pkey|PRIMARY KEY (id)
+CONSTRAINT|website_contacts|website_contacts_place_id_fkey|FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+CONSTRAINT|website_contacts|website_contacts_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|website_findings|ck_website_findings_evidence_confidence|CHECK (((evidence_confidence)::text = ANY ((ARRAY['high'::character varying, 'medium'::character varying, 'low'::character varying])::text[])))
+CONSTRAINT|website_findings|ck_website_findings_observation_status|CHECK (((observation_status)::text = ANY ((ARRAY['observed_present'::character varying, 'observed_absent'::character varying, 'unknown'::character varying, 'inspection_failed'::character varying, 'not_applicable'::character varying])::text[])))
+CONSTRAINT|website_findings|ck_website_findings_severity|CHECK (((severity)::text = ANY ((ARRAY['info'::character varying, 'low'::character varying, 'medium'::character varying, 'high'::character varying, 'critical'::character varying])::text[])))
+CONSTRAINT|website_findings|fk_website_findings_tenant_audit_place|FOREIGN KEY (audit_id, user_id, place_id) REFERENCES website_audits(id, user_id, place_id) ON DELETE CASCADE
+CONSTRAINT|website_findings|uq_website_findings_audit_key|UNIQUE (audit_id, finding_key)
+CONSTRAINT|website_findings|website_findings_pkey|PRIMARY KEY (id)
+CONSTRAINT|website_findings|website_findings_place_id_fkey|FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+CONSTRAINT|website_findings|website_findings_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|website_investigations|ck_website_investigation_canonical_effect|CHECK (((canonical_effect)::text = ANY ((ARRAY['legacy_reclassified'::character varying, 'no_canonical_change'::character varying, 'candidate_attached'::character varying, 'replacement_applied'::character varying, 'conflict_recorded'::character varying, 'historical_only'::character varying])::text[])))
+CONSTRAINT|website_investigations|ck_website_investigation_status|CHECK (((status)::text = ANY ((ARRAY['user_attested_corroboration'::character varying, 'user_supplied'::character varying, 'awaiting_verification'::character varying, 'not_found_within_scope'::character varying, 'unknown'::character varying, 'user_attested_absence'::character varying, 'social_profile_only'::character varying, 'contradicted'::character varying])::text[])))
+CONSTRAINT|website_investigations|fk_website_investigation_tenant_place|FOREIGN KEY (place_id, user_id) REFERENCES places(id, user_id) ON DELETE CASCADE
+CONSTRAINT|website_investigations|uq_website_investigations_tenant|UNIQUE (id, user_id)
+CONSTRAINT|website_investigations|website_investigations_pkey|PRIMARY KEY (id)
+CONSTRAINT|website_investigations|website_investigations_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CONSTRAINT|website_recommendations|ck_recommendation_class|CHECK (((classification IS NULL) OR ((classification)::text = ANY ((ARRAY['evidence_supported'::character varying, 'requires_verification'::character varying, 'minor_improvement'::character varying])::text[]))))
+CONSTRAINT|website_recommendations|ck_recommendation_review|CHECK ((((review_state IS NULL) AND (review_reason IS NULL) AND (reviewed_at IS NULL)) OR ((review_state IS NOT NULL) AND ((review_state)::text = ANY ((ARRAY['confirmed'::character varying, 'dismissed'::character varying])::text[])) AND (review_reason IS NOT NULL) AND (length(btrim((review_reason)::text)) > 0) AND (reviewed_at IS NOT NULL))))
+CONSTRAINT|website_recommendations|ck_website_recommendations_evidence_confidence|CHECK (((evidence_confidence)::text = ANY ((ARRAY['high'::character varying, 'medium'::character varying, 'low'::character varying])::text[])))
+CONSTRAINT|website_recommendations|fk_website_recommendations_tenant_audit_place|FOREIGN KEY (audit_id, user_id, place_id) REFERENCES website_audits(id, user_id, place_id) ON DELETE CASCADE
+CONSTRAINT|website_recommendations|uq_website_recommendations_audit_service|UNIQUE (audit_id, service_category)
+CONSTRAINT|website_recommendations|website_recommendations_pkey|PRIMARY KEY (id)
+CONSTRAINT|website_recommendations|website_recommendations_place_id_fkey|FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+CONSTRAINT|website_recommendations|website_recommendations_user_id_fkey|FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+INDEX|alembic_version|alembic_version_pkc|CREATE UNIQUE INDEX alembic_version_pkc ON public.alembic_version USING btree (version_num)
+INDEX|audit_logs|audit_logs_pkey|CREATE UNIQUE INDEX audit_logs_pkey ON public.audit_logs USING btree (id)
+INDEX|audit_logs|ix_audit_logs_regional_pilot|CREATE INDEX ix_audit_logs_regional_pilot ON public.audit_logs USING btree (regional_pilot_id) WHERE (regional_pilot_id IS NOT NULL)
+INDEX|campaign_leads|campaign_leads_pkey|CREATE UNIQUE INDEX campaign_leads_pkey ON public.campaign_leads USING btree (id)
+INDEX|campaign_leads|uq_campaign_lead_campaign_place|CREATE UNIQUE INDEX uq_campaign_lead_campaign_place ON public.campaign_leads USING btree (campaign_id, place_id)
+INDEX|campaigns|campaigns_pkey|CREATE UNIQUE INDEX campaigns_pkey ON public.campaigns USING btree (id)
+INDEX|enrichment_results|enrichment_results_pkey|CREATE UNIQUE INDEX enrichment_results_pkey ON public.enrichment_results USING btree (id)
+INDEX|enrichment_results|enrichment_results_place_id_key|CREATE UNIQUE INDEX enrichment_results_place_id_key ON public.enrichment_results USING btree (place_id)
+INDEX|export_jobs|export_jobs_pkey|CREATE UNIQUE INDEX export_jobs_pkey ON public.export_jobs USING btree (id)
+INDEX|export_jobs|ix_export_jobs_regional_pilot|CREATE INDEX ix_export_jobs_regional_pilot ON public.export_jobs USING btree (regional_pilot_id) WHERE (regional_pilot_id IS NOT NULL)
+INDEX|import_jobs|import_jobs_pkey|CREATE UNIQUE INDEX import_jobs_pkey ON public.import_jobs USING btree (id)
+INDEX|import_jobs|ix_import_jobs_user_created|CREATE INDEX ix_import_jobs_user_created ON public.import_jobs USING btree (user_id, created_at)
+INDEX|lead_scores|lead_scores_pkey|CREATE UNIQUE INDEX lead_scores_pkey ON public.lead_scores USING btree (id)
+INDEX|lead_scores|uq_lead_scores_place_rule_set|CREATE UNIQUE INDEX uq_lead_scores_place_rule_set ON public.lead_scores USING btree (place_id, rule_set_id)
+INDEX|outreach_drafts|outreach_drafts_pkey|CREATE UNIQUE INDEX outreach_drafts_pkey ON public.outreach_drafts USING btree (id)
+INDEX|places|ix_places_google_place_id|CREATE INDEX ix_places_google_place_id ON public.places USING btree (google_place_id)
+INDEX|places|ix_places_regional_pilot|CREATE INDEX ix_places_regional_pilot ON public.places USING btree (regional_pilot_id) WHERE (regional_pilot_id IS NOT NULL)
+INDEX|places|places_pkey|CREATE UNIQUE INDEX places_pkey ON public.places USING btree (id)
+INDEX|places|uq_places_id_user|CREATE UNIQUE INDEX uq_places_id_user ON public.places USING btree (id, user_id)
+INDEX|places|uq_places_user_provider_external|CREATE UNIQUE INDEX uq_places_user_provider_external ON public.places USING btree (user_id, source_provider, external_provider_id) WHERE (external_provider_id IS NOT NULL)
+INDEX|places|uq_places_user_provider_record|CREATE UNIQUE INDEX uq_places_user_provider_record ON public.places USING btree (user_id, source_provider, google_place_id)
+INDEX|prospect_activity|ix_prospect_activity_prospect_recent|CREATE INDEX ix_prospect_activity_prospect_recent ON public.prospect_activity USING btree (prospect_id, created_at)
+INDEX|prospect_activity|ix_prospect_activity_regional_pilot|CREATE INDEX ix_prospect_activity_regional_pilot ON public.prospect_activity USING btree (regional_pilot_id) WHERE (regional_pilot_id IS NOT NULL)
+INDEX|prospect_activity|ix_prospect_activity_tenant_recent|CREATE INDEX ix_prospect_activity_tenant_recent ON public.prospect_activity USING btree (user_id, created_at)
+INDEX|prospect_activity|ix_prospect_activity_user_id|CREATE INDEX ix_prospect_activity_user_id ON public.prospect_activity USING btree (user_id)
+INDEX|prospect_activity|prospect_activity_pkey|CREATE UNIQUE INDEX prospect_activity_pkey ON public.prospect_activity USING btree (id)
+INDEX|prospects|ix_prospects_regional_pilot|CREATE INDEX ix_prospects_regional_pilot ON public.prospects USING btree (regional_pilot_id) WHERE (regional_pilot_id IS NOT NULL)
+INDEX|prospects|ix_prospects_tenant_stage_updated|CREATE INDEX ix_prospects_tenant_stage_updated ON public.prospects USING btree (user_id, stage, updated_at)
+INDEX|prospects|ix_prospects_user_id|CREATE INDEX ix_prospects_user_id ON public.prospects USING btree (user_id)
+INDEX|prospects|prospects_pkey|CREATE UNIQUE INDEX prospects_pkey ON public.prospects USING btree (id)
+INDEX|prospects|uq_prospects_id_tenant_place|CREATE UNIQUE INDEX uq_prospects_id_tenant_place ON public.prospects USING btree (id, user_id, place_id)
+INDEX|prospects|uq_prospects_tenant_place|CREATE UNIQUE INDEX uq_prospects_tenant_place ON public.prospects USING btree (user_id, place_id)
+INDEX|qualification_batches|ix_qualification_batches_user_id|CREATE INDEX ix_qualification_batches_user_id ON public.qualification_batches USING btree (user_id)
+INDEX|qualification_batches|qualification_batches_pkey|CREATE UNIQUE INDEX qualification_batches_pkey ON public.qualification_batches USING btree (id)
+INDEX|qualification_batches|uq_qualification_batch_request|CREATE UNIQUE INDEX uq_qualification_batch_request ON public.qualification_batches USING btree (user_id, request_key)
+INDEX|qualification_profiles|ix_qualification_profiles_regional_pilot|CREATE INDEX ix_qualification_profiles_regional_pilot ON public.qualification_profiles USING btree (regional_pilot_id) WHERE (regional_pilot_id IS NOT NULL)
+INDEX|qualification_profiles|ix_qualification_profiles_user_id|CREATE INDEX ix_qualification_profiles_user_id ON public.qualification_profiles USING btree (user_id)
+INDEX|qualification_profiles|qualification_profiles_pkey|CREATE UNIQUE INDEX qualification_profiles_pkey ON public.qualification_profiles USING btree (id)
+INDEX|qualification_profiles|uq_qualification_profiles_tenant|CREATE UNIQUE INDEX uq_qualification_profiles_tenant ON public.qualification_profiles USING btree (id, user_id)
+INDEX|qualification_results|ix_qualification_profile_place_history|CREATE INDEX ix_qualification_profile_place_history ON public.qualification_results USING btree (user_id, profile_id, place_id, calculated_at)
+INDEX|qualification_results|qualification_results_pkey|CREATE UNIQUE INDEX qualification_results_pkey ON public.qualification_results USING btree (id)
+INDEX|qualification_results|uq_qualification_result_input|CREATE UNIQUE INDEX uq_qualification_result_input ON public.qualification_results USING btree (user_id, profile_id, place_id, input_digest)
+INDEX|qualification_results|uq_qualification_results_tenant|CREATE UNIQUE INDEX uq_qualification_results_tenant ON public.qualification_results USING btree (id, user_id)
+INDEX|qualification_reviews|ix_qualification_review_lookup|CREATE INDEX ix_qualification_review_lookup ON public.qualification_reviews USING btree (user_id, result_id, created_at)
+INDEX|qualification_reviews|qualification_reviews_pkey|CREATE UNIQUE INDEX qualification_reviews_pkey ON public.qualification_reviews USING btree (id)
+INDEX|regional_index_controls|regional_index_controls_pilot_id_key|CREATE UNIQUE INDEX regional_index_controls_pilot_id_key ON public.regional_index_controls USING btree (pilot_id)
+INDEX|regional_index_controls|regional_index_controls_pkey|CREATE UNIQUE INDEX regional_index_controls_pkey ON public.regional_index_controls USING btree (location_id)
+INDEX|regional_index_entries|ix_regional_index_entries_category_terms|CREATE INDEX ix_regional_index_entries_category_terms ON public.regional_index_entries USING gin (category_terms)
+INDEX|regional_index_entries|ix_regional_index_entries_location|CREATE INDEX ix_regional_index_entries_location ON public.regional_index_entries USING btree (revision_id, latitude, longitude)
+INDEX|regional_index_entries|ix_regional_index_entries_primary_category|CREATE INDEX ix_regional_index_entries_primary_category ON public.regional_index_entries USING btree (revision_id, primary_category)
+INDEX|regional_index_entries|ix_regional_index_entries_scope|CREATE INDEX ix_regional_index_entries_scope ON public.regional_index_entries USING btree (revision_id, country, city)
+INDEX|regional_index_entries|regional_index_entries_pkey|CREATE UNIQUE INDEX regional_index_entries_pkey ON public.regional_index_entries USING btree (revision_id, external_provider_id)
+INDEX|regional_index_revisions|ix_regional_index_revisions_location_status|CREATE INDEX ix_regional_index_revisions_location_status ON public.regional_index_revisions USING btree (location_id, status, created_at)
+INDEX|regional_index_revisions|regional_index_revisions_pkey|CREATE UNIQUE INDEX regional_index_revisions_pkey ON public.regional_index_revisions USING btree (id)
+INDEX|regional_storage_attestations|regional_storage_attestations_pkey|CREATE UNIQUE INDEX regional_storage_attestations_pkey ON public.regional_storage_attestations USING btree (id)
+INDEX|rule_sets|rule_sets_pkey|CREATE UNIQUE INDEX rule_sets_pkey ON public.rule_sets USING btree (id)
+INDEX|rule_sets|uq_rule_sets_one_default_per_user|CREATE UNIQUE INDEX uq_rule_sets_one_default_per_user ON public.rule_sets USING btree (user_id) WHERE (is_default IS TRUE)
+INDEX|rules|rules_pkey|CREATE UNIQUE INDEX rules_pkey ON public.rules USING btree (id)
+INDEX|search_session_places|search_session_places_pkey|CREATE UNIQUE INDEX search_session_places_pkey ON public.search_session_places USING btree (session_id, place_id)
+INDEX|search_sessions|ix_search_sessions_regional_pilot|CREATE INDEX ix_search_sessions_regional_pilot ON public.search_sessions USING btree (regional_pilot_id) WHERE (regional_pilot_id IS NOT NULL)
+INDEX|search_sessions|search_sessions_pkey|CREATE UNIQUE INDEX search_sessions_pkey ON public.search_sessions USING btree (id)
+INDEX|settings|settings_pkey|CREATE UNIQUE INDEX settings_pkey ON public.settings USING btree (id)
+INDEX|settings|settings_user_id_key|CREATE UNIQUE INDEX settings_user_id_key ON public.settings USING btree (user_id)
+INDEX|suppression_entries|suppression_entries_pkey|CREATE UNIQUE INDEX suppression_entries_pkey ON public.suppression_entries USING btree (id)
+INDEX|suppression_entries|uq_suppression_user_place|CREATE UNIQUE INDEX uq_suppression_user_place ON public.suppression_entries USING btree (user_id, google_place_id)
+INDEX|suppression_entries|uq_suppression_user_provider_external|CREATE UNIQUE INDEX uq_suppression_user_provider_external ON public.suppression_entries USING btree (user_id, source_provider, external_provider_id) WHERE (external_provider_id IS NOT NULL)
+INDEX|users|users_email_key|CREATE UNIQUE INDEX users_email_key ON public.users USING btree (email)
+INDEX|users|users_pkey|CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)
+INDEX|website_audit_pages|ix_website_audit_pages_audit_ordinal|CREATE INDEX ix_website_audit_pages_audit_ordinal ON public.website_audit_pages USING btree (audit_id, ordinal)
+INDEX|website_audit_pages|uq_website_audit_page_url|CREATE UNIQUE INDEX uq_website_audit_page_url ON public.website_audit_pages USING btree (audit_id, page_url)
+INDEX|website_audit_pages|website_audit_pages_pkey|CREATE UNIQUE INDEX website_audit_pages_pkey ON public.website_audit_pages USING btree (id)
+INDEX|website_audits|ix_website_audits_place_created|CREATE INDEX ix_website_audits_place_created ON public.website_audits USING btree (place_id, created_at)
+INDEX|website_audits|ix_website_audits_user_created|CREATE INDEX ix_website_audits_user_created ON public.website_audits USING btree (user_id, created_at)
+INDEX|website_audits|uq_website_audits_id_user_place|CREATE UNIQUE INDEX uq_website_audits_id_user_place ON public.website_audits USING btree (id, user_id, place_id)
+INDEX|website_audits|uq_website_audits_id_user|CREATE UNIQUE INDEX uq_website_audits_id_user ON public.website_audits USING btree (id, user_id)
+INDEX|website_audits|website_audits_pkey|CREATE UNIQUE INDEX website_audits_pkey ON public.website_audits USING btree (id)
+INDEX|website_contacts|ix_website_contacts_audit_type|CREATE INDEX ix_website_contacts_audit_type ON public.website_contacts USING btree (audit_id, contact_type)
+INDEX|website_contacts|uq_website_contacts_audit_identity|CREATE UNIQUE INDEX uq_website_contacts_audit_identity ON public.website_contacts USING btree (audit_id, contact_type, normalized_value)
+INDEX|website_contacts|website_contacts_pkey|CREATE UNIQUE INDEX website_contacts_pkey ON public.website_contacts USING btree (id)
+INDEX|website_findings|ix_website_findings_audit_category|CREATE INDEX ix_website_findings_audit_category ON public.website_findings USING btree (audit_id, category)
+INDEX|website_findings|uq_website_findings_audit_key|CREATE UNIQUE INDEX uq_website_findings_audit_key ON public.website_findings USING btree (audit_id, finding_key)
+INDEX|website_findings|website_findings_pkey|CREATE UNIQUE INDEX website_findings_pkey ON public.website_findings USING btree (id)
+INDEX|website_investigations|ix_website_investigation_place_time|CREATE INDEX ix_website_investigation_place_time ON public.website_investigations USING btree (user_id, place_id, created_at)
+INDEX|website_investigations|ix_website_investigations_user_id|CREATE INDEX ix_website_investigations_user_id ON public.website_investigations USING btree (user_id)
+INDEX|website_investigations|uq_website_investigations_tenant|CREATE UNIQUE INDEX uq_website_investigations_tenant ON public.website_investigations USING btree (id, user_id)
+INDEX|website_investigations|website_investigations_pkey|CREATE UNIQUE INDEX website_investigations_pkey ON public.website_investigations USING btree (id)
+INDEX|website_recommendations|ix_website_recommendations_audit|CREATE INDEX ix_website_recommendations_audit ON public.website_recommendations USING btree (audit_id)
+INDEX|website_recommendations|uq_website_recommendations_audit_service|CREATE UNIQUE INDEX uq_website_recommendations_audit_service ON public.website_recommendations USING btree (audit_id, service_category)
+INDEX|website_recommendations|website_recommendations_pkey|CREATE UNIQUE INDEX website_recommendations_pkey ON public.website_recommendations USING btree (id)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import errno
 import email.utils
 import inspect
 import ipaddress
@@ -26,6 +27,7 @@ from app.core.config import settings
 REDIRECT_CODES = {301, 302, 303, 307, 308}
 MAX_ROBOTS_REDIRECTS = 5
 MAX_PINNED_ADDRESSES = 4
+DNS_LOOKUP_TIMEOUT_SECONDS = 3.0
 _HOST_RATE_LOCK = threading.Lock()
 _HOST_NEXT_REQUEST: dict[str, float] = {}
 _HTTP_SLOTS = threading.BoundedSemaphore(2)
@@ -241,21 +243,11 @@ async def resolve_public_addresses(host: str, port: int, resolver=None) -> list[
             try:
                 rows = await asyncio.wait_for(
                     loop.getaddrinfo(host, port, type=socket.SOCK_STREAM),
-                    timeout=3.0,
+                    timeout=DNS_LOOKUP_TIMEOUT_SECONDS,
                 )
             except (OSError, asyncio.TimeoutError) as exc:
-                code = None
-                if isinstance(exc, socket.gaierror):
-                    code = next((name for name in dir(socket) if name.startswith("EAI_") and getattr(socket, name) == exc.errno), None)
-                raise WebsiteInspectionError(
-                    "dns_failure",
-                    stage="dns_resolution",
-                    address_classification="resolution_failed",
-                    resolver_exception_type=type(exc).__name__,
-                    resolver_error_code=code,
-                    resolver_error_number=getattr(exc, "errno", None),
-                    resolver_message=str(exc)[:160],
-                ) from exc
+                code, details = _dns_error_details(exc)
+                raise WebsiteInspectionError(code, stage="dns_resolution", **details) from exc
             try:
                 addresses = [ipaddress.ip_address(row[4][0]) for row in rows]
             except (IndexError, ValueError) as exc:
@@ -270,17 +262,11 @@ async def resolve_public_addresses(host: str, port: int, resolver=None) -> list[
             try:
                 result = resolver(host, port)
                 if inspect.isawaitable(result):
-                    result = await asyncio.wait_for(result, timeout=3.0)
+                    result = await asyncio.wait_for(result, timeout=DNS_LOOKUP_TIMEOUT_SECONDS)
                 addresses = [ipaddress.ip_address(value) for value in result]
             except Exception as exc:
-                raise WebsiteInspectionError(
-                    "dns_failure",
-                    stage="dns_resolution",
-                    address_classification="resolution_failed",
-                    resolver_exception_type=type(exc).__name__,
-                    resolver_error_number=getattr(exc, "errno", None),
-                    resolver_message=str(exc)[:160],
-                ) from exc
+                code, details = _dns_error_details(exc)
+                raise WebsiteInspectionError(code, stage="dns_resolution", **details) from exc
     # Fail closed if any answer is non-public; selecting only a public answer
     # would leave rebinding and mixed-answer behavior ambiguous.
     if not addresses:
@@ -312,6 +298,53 @@ async def resolve_public_addresses(host: str, port: int, resolver=None) -> list[
             non_public_address_count=non_public_count,
         )
     return list(dict.fromkeys(str(address) for address in addresses))
+
+
+def _dns_error_details(exc: BaseException) -> tuple[str, dict[str, object]]:
+    """Separate a DNS answer failure from resolver timeout and host-network errors."""
+    error_number = getattr(exc, "errno", None)
+    error_name = next((name for name in dir(socket)
+                       if name.startswith("EAI_") and getattr(socket, name) == error_number), None)
+    network_errors = {errno.ENETDOWN, errno.ENETUNREACH, errno.EHOSTUNREACH}
+    if isinstance(exc, asyncio.TimeoutError):
+        return "dns_timeout", {
+            "address_classification": "resolver_timeout",
+            "resolver_exception_type": type(exc).__name__,
+            "resolver_error_code": "TIMEOUT",
+            "sanitized_error_message": "The DNS lookup exceeded its bounded time limit.",
+        }
+    if error_number in network_errors or getattr(exc, "winerror", None) in network_errors:
+        return "network_connectivity_failure", {
+            "address_classification": "network_unreachable",
+            "resolver_exception_type": type(exc).__name__,
+            "resolver_error_number": error_number,
+            "sanitized_error_message": "The local network path was unavailable during DNS resolution.",
+        }
+    if isinstance(exc, socket.gaierror) and error_number == getattr(socket, "EAI_AGAIN", object()):
+        return "dns_temporary_failure", {
+            "address_classification": "temporary_resolver_failure",
+            "resolver_exception_type": type(exc).__name__,
+            "resolver_error_code": error_name,
+            "resolver_error_number": error_number,
+            "sanitized_error_message": "The DNS resolver reported a temporary failure.",
+        }
+    if isinstance(exc, socket.gaierror) and error_number in {
+        getattr(socket, "EAI_NONAME", object()), getattr(socket, "EAI_NODATA", object()),
+    }:
+        return "dns_failure", {
+            "address_classification": "name_not_found",
+            "resolver_exception_type": type(exc).__name__,
+            "resolver_error_code": error_name,
+            "resolver_error_number": error_number,
+            "sanitized_error_message": "The DNS resolver returned no address for this hostname at the time checked.",
+        }
+    return "dns_resolver_failure", {
+        "address_classification": "resolver_error",
+        "resolver_exception_type": type(exc).__name__,
+        "resolver_error_code": error_name,
+        "resolver_error_number": error_number,
+        "sanitized_error_message": "The DNS resolver could not complete the lookup.",
+    }
 
 
 class _PinnedNetworkBackend:
@@ -807,6 +840,17 @@ def _connect_error_details(exc: BaseException, *, stage: str) -> tuple[str, dict
             "stage": stage,
             "connection_exception_type": type(exc).__name__,
             "sanitized_error_message": "The connection destination was not present in the validated address set.",
+        }
+    network_error = next((item for item in chain if isinstance(item, OSError)
+                          and getattr(item, "errno", None) in {
+                              errno.ENETDOWN, errno.ENETUNREACH, errno.EHOSTUNREACH,
+                          }), None)
+    if network_error is not None:
+        return "network_connectivity_failure", {
+            "stage": stage,
+            "connection_exception_type": type(exc).__name__,
+            "connection_error_number": getattr(network_error, "errno", None),
+            "sanitized_error_message": "The local network path to the validated public address was unavailable.",
         }
     verification = next((item for item in chain if isinstance(item, ssl.SSLCertVerificationError)), None)
     if verification is not None or "certificate verify failed" in messages:

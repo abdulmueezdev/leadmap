@@ -30,7 +30,7 @@ SCREENSHOTS = (
     "05d-transient-error-retry.png",
     "05e-missing-website.png", "05f-partial-static.png", "05g-recommendation-evidence.png",
     "05h-audit-history.png", "05i-human-assessment.png", "05j-uncertain-association.png",
-    "05k-qualified-lead.png", "05l-qualification-queue.png",
+    "05k-qualified-lead.png", "05l-qualification-queue.png", "05m-user-attested-preserved.png",
 )
 SAFE_PATH = re.compile(
     r"^/(?:auth/v1/(?:token|user|logout)|v1/(?:dashboard/stats|leads(?:/:id)?|"
@@ -633,6 +633,44 @@ def safe_resource_benchmark(value: dict | None) -> dict | None:
     }
 
 
+def safe_synthetic_regional_benchmark(value: dict | None) -> dict | None:
+    """Keep only aggregate timing and fixture counts from the disposable index test."""
+    if not value or value.get("fixture_only") is not True:
+        return None
+    integer_fields = (
+        "synthetic_records_in_active_index", "requested_results", "returned_per_run",
+        "suppressed_per_run", "duplicate_identities_per_run", "remote_overture_requests",
+        "candidates_examined_per_run", "eligible_candidates_ranked_per_run",
+        "cold_process_runs", "warm_process_runs",
+    )
+    safe = {key: value.get(key) for key in integer_fields if isinstance(value.get(key), int)}
+    time_fields = (
+        "cold_process_median_seconds", "cold_process_max_seconds",
+        "cold_index_median_seconds", "cold_index_max_seconds",
+        "warm_process_index_median_seconds", "warm_process_index_max_seconds",
+        "warm_process_total_seconds",
+    )
+    safe.update({key: round(value[key], 5) for key in time_fields
+                 if isinstance(value.get(key), (int, float)) and value[key] >= 0})
+    if (safe.get("synthetic_records_in_active_index", 0) <= 0
+            or safe.get("requested_results") != safe.get("returned_per_run")
+            or safe.get("remote_overture_requests") != 0
+            or safe.get("cold_process_runs") != 5
+            or safe.get("warm_process_runs") != 5
+            or value.get("ranking_before_result_limit") is not True
+            or safe.get("candidates_examined_per_run") != safe.get("synthetic_records_in_active_index")
+            or safe.get("eligible_candidates_ranked_per_run") != safe.get("synthetic_records_in_active_index") - safe.get("suppressed_per_run")):
+        return None
+    return {
+        "fixture_only": True,
+        **safe,
+        "process_restart_per_cold_run": value.get("process_restart_per_cold_run") is True,
+        "ranking_before_result_limit": value.get("ranking_before_result_limit") is True,
+        "cache_cleared_per_run": value.get("cache_cleared_per_run") is True,
+        "measurement_scope": "synthetic rows; service-aware search_many ranking before result cap; new Python process per cold run and one warm process for five runs; no HTTP, API, worker, or hardware cold-cache claim",
+    }
+
+
 def test_summary(source: Path) -> str:
     steps = source / "verified-steps.txt"
     completed = set(steps.read_text().splitlines()) if steps.is_file() else set()
@@ -669,7 +707,7 @@ def test_summary(source: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, type=Path, help="private runner evidence directory")
-    parser.add_argument("--phase", choices=("phase1c", "phase2", "phase2b", "phase2c", "phase3"), default="phase1c", help="sanitized output phase")
+    parser.add_argument("--phase", choices=("phase1c", "phase2", "phase2b", "phase2c", "phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4a", "phase4b", "phase4c", "phase4d"), default="phase1c", help="sanitized output phase")
     parser.add_argument("--output", type=Path, default=None, help="sanitized bundle directory")
     args = parser.parse_args()
     source = args.source.resolve()
@@ -697,6 +735,11 @@ def main() -> int:
     resource_report = safe_resource_benchmark(read_json(source / "resource-benchmark.json"))
     if resource_report:
         write_json(output / "resource-benchmark.json", resource_report)
+    synthetic_regional_benchmark = safe_synthetic_regional_benchmark(
+        read_json(source / "synthetic-regional-benchmark.json"),
+    )
+    if synthetic_regional_benchmark:
+        write_json(output / "synthetic-regional-benchmark.json", synthetic_regional_benchmark)
 
     schema = read_schema(source / "schema-inspection.txt")
     upgrade = read_upgrade(source / "upgrade-inspection.txt")
@@ -757,9 +800,29 @@ def main() -> int:
         "Live Overture timeout recheck is separately documented; prior successful sanitized live pilot files are retained." if (output / "live-overture-recheck.txt").is_file() else "No separate live Overture recheck summary is present.",
         f"Missing website checks: {sum(row.get('status') == 'unknown_no_audit_created' for row in website_pilot.get('missing_website_checks', []))} unknown entries correctly rejected" if website_pilot else f"Missing website checks: {sum(row.get('status') == 'unknown_no_audit_created' for row in retained_website_pilot.get('missing_website_checks', []))} unknown entries in retained live pilot; not rerun by this deterministic suite" if retained_website_pilot else "Missing website checks: not run",
         f"Resource benchmark: {'available; raw network bytes unmeasured' if resource_report else 'previous sanitized live benchmark retained; raw network bytes unmeasured; not rerun by this deterministic suite' if (output / 'resource-benchmark.json').is_file() else 'not available'}",
+        f"Synthetic local regional search: {synthetic_regional_benchmark.get('cold_process_runs')} cold processes and {synthetic_regional_benchmark.get('warm_process_runs')} warm runs completed; cold index median={synthetic_regional_benchmark.get('cold_index_median_seconds')}s; warm index median={synthetic_regional_benchmark.get('warm_process_index_median_seconds')}s; fixture only; no hardware cold-cache claim" if synthetic_regional_benchmark else "Synthetic local regional search benchmark: not available",
         "Only allowlisted scenario statuses, schema counts, network paths and local fixture screenshots are included.",
         "Credentials, auth headers, environment files, user identifiers, raw logs and browser profiles are excluded.",
     ]
+    review_browser = source / "phase3d-review-browser.log"
+    review_browser_text = review_browser.read_text(encoding="utf-8").strip() if review_browser.is_file() else ""
+    review_browser_result = "PASS | offline review evidence, freeze, cohort separation, suppression gate, stale warning, manual labels, edit audit, local persistence, formula-safe export"
+    if review_browser_text == review_browser_result:
+        (output / "phase3d-review-browser.txt").write_text(review_browser_result + "\n", encoding="utf-8")
+        text.append("Phase 3D offline owner-review browser flow: PASS; synthetic fixture only; no real labels.")
+    else:
+        text.append("Phase 3D offline owner-review browser flow: not verified in this run.")
+    workflow_validation = source / "workflow-validation.log"
+    if workflow_validation.is_file():
+        lines = workflow_validation.read_text(encoding="utf-8").splitlines()
+        actionlint_lines = ["PASS | actionlint v1.7.12 archive checksum verified", "PASS | workflow policy checks"]
+        offline_syntax_lines = ["PARTIAL | actionlint unavailable; workflow YAML syntax parsed with Ruby Psych", "PASS | workflow policy checks"]
+        if lines in (actionlint_lines, offline_syntax_lines):
+            (output / "workflow-validation.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            if lines == actionlint_lines:
+                text.append("GitHub Actions config: checksummed actionlint and local CI policy validation passed.")
+            else:
+                text.append("GitHub Actions config: Ruby YAML syntax and local CI policy validation passed; actionlint download was blocked by network DNS.")
     (output / "verification-summary.txt").write_text("\n".join(text) + "\n", encoding="utf-8")
     (output / "secret-audit-summary.txt").write_text(
         safe_audit_summary(source / "secret-audit-worktree.log", source / "secret-audit-history.log"),
@@ -781,15 +844,20 @@ def main() -> int:
         ),
     })
     print(f"Sanitized evidence written: {output}")
-    if args.phase in {"phase2c", "phase3"}:
+    if args.phase in {"phase2c", "phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d"}:
         prior = read_json(DEFAULT_OUTPUT / "phase2b/integration-results.json")
         expected = {row["scenario"] for row in prior["scenarios"]}
         if len(expected) != 13:
             raise ValueError("Historical regression inventory changed")
         expected.add("Phase 2C persisted recommendations manual assessment and policy isolation")
-        if args.phase == "phase3":
+        if args.phase == "phase4d":
+            expected.add("Phase 4D canonical prospect save manual pipeline notes filters dashboard and concurrency")
+        if args.phase in {"phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d"}:
+            expected.add("Phase 3G synthetic regional search suppression integrity cancellation restart and retention cleanup")
+        if args.phase in {"phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d"}:
             expected.update({"Phase 3 simultaneous audit intake serial claims and stale queue recovery",
-                             "Phase 3 qualification history profile isolation and durable batches"})
+                             "Phase 3 qualification history profile isolation and durable batches",
+                             "Phase 3B service-specific discovery and tenant-scoped website research"})
         if output.name == "extended":
             expected.add("Phase 1C live Overture pilot queries persists deduplicates and survives API worker restart")
         executed = [row["scenario"] for row in results["scenarios"]]
@@ -815,13 +883,14 @@ def main() -> int:
             "provider_pilot":bool(pilot), "commercial_review":False,
         }
         write_json(output/"test-inventory.json", inventory)
-        required_screens = len(SCREENSHOTS) if args.phase == "phase3" else len(SCREENSHOTS)-2
+        required_screens = len(SCREENSHOTS) if args.phase in {"phase3", "phase3e", "phase3f", "phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d"} else len(SCREENSHOTS)-2
         if (len(expected) != len(executed) or set(executed) != expected or len(copied) != required_screens
                 or "UNVERIFIED" in test_summary(source) or not backend_count or len(tests) != int(backend_count[1])
                 or len(tests) < 65 or inventory["backend_skipped"] or not frontend_count
                 or int(frontend_count[1]) < 18 or frontend_count[1] != frontend_count[2]
                 or inventory["frontend_skipped_or_todo"] or not network.get("responses")
                 or not schema or not upgrade or not catalog or not schema_catalog or worker_failures or storage_gate
+                or (args.phase in {"phase3g", "phase3h", "phase3i", "phase4b", "phase4c", "phase4d"} and not synthetic_regional_benchmark)
                 or (output.name == "extended") != bool(pilot)):
             print("Mandatory verification inventory incomplete. See test-inventory.json and test-summary.txt")
             return 1

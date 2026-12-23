@@ -21,3 +21,15 @@ The reported resource peaks are sampled process totals. They do not establish a 
 The overlap reproduction, redacted thread sample and database wait classifications are in the [diagnostic receipt](evidence/phase3/overlap-diagnostic.json). The failed live run remains attached separately. The controls also bound worker database connection and statement times, and the worker uses a private uvloop event loop where supported. These changes reduce exposure to pre-start stalls. They do not establish the cause of the historical event-loop wait.
 
 The isolated worker sets `LEADMAP_ASYNC_DB_NULL_POOL=true`. Celery task threads each use a private event loop and need event-loop-local connections. The API uses its own connection pool. The controlled harness configuration is recorded with the exact local runner commands.
+
+## Phase 3I timing-sensitive integration failure
+
+The first full Phase 3I verifier attempt failed the scan/audit interval-overlap assertion. The worker log recorded the discovery task as received at `17:40:21.178 UTC`; its persisted scan start was not until `17:40:32.516105 UTC`, a delay of 11.338105 seconds. The audit completed at `17:40:32.462926 UTC`, 53.179 milliseconds before the scan start, so the persisted work intervals did not overlap. Both tasks later completed. A full rerun passed all 18 integration scenarios without a code change. That rerun does not demonstrate that the cause is fixed.
+
+The evidence places the delay after broker receipt and before the persisted scan start. The exact thread, awaited operation, and scheduling cause were not captured. A prior bounded diagnostic found no PostgreSQL lock wait, but there was no contemporaneous PostgreSQL activity sample for this failure. No concurrency code change is claimed in Phase 3I. The sanitized timestamps and limits are in [the Phase 3I failure receipt](evidence/phase3i/overlap-failure.json).
+
+The next reproduction should add bounded timestamps at Celery task entry, event-loop creation, database connection, transaction start, and persisted scan start, and capture a thread stack plus `pg_stat_activity` while a received task has no start timestamp. Preserve current admission, deadlines, cancellation, and recovery safeguards until that cause is identified.
+
+## Phase 3B status
+
+The recovered policy remains one claimed website audit at a time, with bounded admission, persisted lifecycle timestamps, stale-task recovery and cancellation. The 5-queued-audit directive test is not complete in this phase; the prior recorded integration replay covered three competing submissions. Therefore safe serial containment remains in place and concurrent execution is not certified. The exact historical broker-receipt/no-start cause is still unconfirmed.

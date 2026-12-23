@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-21",
+  "method": "application-role regional discovery service",
+  "category": "restaurants",
+  "release": "2026-11-18.0",
+  "schema_version": "v2.0.0",
+  "result_limit_per_query": 20,
+  "scope": "ephemeral_unpersisted_request_context",
+  "result_values_emitted": false,
+  "per_user_discovery_rows_persisted": false,
+  "before_restart": {
+    "cold_process_runs": 5,
+    "warm_runs": 5,
+    "all_queries_completed": true,
+    "all_returned_20": true,
+    "cold_query_seconds": [0.0235, 0.0251, 0.0239, 0.0236, 0.0232],
+    "cold_process_wall_seconds": [0.1149, 0.1181, 0.1194, 0.1159, 0.1142],
+    "warm_query_seconds": [0.0239, 0.0130, 0.0131, 0.0129, 0.0125],
+    "warm_call_wall_seconds": [0.1261, 0.0185, 0.0184, 0.0175, 0.0176],
+    "policy_rejections": 0,
+    "duplicates": 0,
+    "suppressed_for_ephemeral_scope": 0
+  },
+  "database_restart": {
+    "exit_code": 0,
+    "database_running_after": true,
+    "index_ready_after_restart": true,
+    "manifest_consistent_record_count": 1995
+  },
+  "after_restart": {
+    "cold_process_runs": 5,
+    "warm_runs": 5,
+    "all_queries_completed": true,
+    "all_returned_20": true,
+    "cold_query_seconds": [0.0268, 0.0232, 0.0230, 0.0230, 0.0232],
+    "cold_process_wall_seconds": [0.1219, 0.1197, 0.1199, 0.1149, 0.1189],
+    "warm_query_seconds": [0.0389, 0.0153, 0.0135, 0.0160, 0.0130],
+    "warm_call_wall_seconds": [0.1357, 0.0216, 0.0195, 0.0215, 0.0186],
+    "policy_rejections": 0,
+    "duplicates": 0,
+    "suppressed_for_ephemeral_scope": 0
+  },
+  "cancellation": {
+    "observed": true,
+    "cancelled_results_returned": 0,
+    "user_specific_place_rows_for_ephemeral_scope": 0
+  },
+  "resource_cleanup": {
+    "stage_entries_after_checks": 0,
+    "stage_bytes": 0,
+    "raw_parquet_retained": false
+  },
+  "post_restart_storage_snapshot_bytes": {
+    "pilot_database": 15801367,
+    "regional_index_tables_and_indexes": 6242304,
+    "regional_entries_table_and_indexes": 6152192,
+    "wal": 33554432,
+    "stage": 0
+  },
+  "limitations": [
+    "No authenticated HTTP, browser, or worker-queue scan was run.",
+    "The ephemeral request scope had no user-specific suppression rows.",
+    "Operating-system and database caches were not cleared.",
+    "The cancellation check signaled before page reading."
+  ]
+}

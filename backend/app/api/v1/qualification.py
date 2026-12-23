@@ -16,6 +16,7 @@ from app.services.qualification import CLASSIFICATIONS, PRESETS, ProfileInput
 from app.services.qualification_store import allowed, owned, profile_for, qualify, result_payload, review_payload
 from app.services.website_intelligence.recommendations import SERVICES
 from app.tasks.qualification_task import BATCH_MAX, BATCH_TIMEOUT, TERMINAL, expire_batch, process_qualification_batch
+from app.api.v1.pilot_access import require_regional_pilot_access, require_user_pilot_access
 
 router = APIRouter(prefix="/qualification", tags=["Qualification"])
 MAX_QUEUE_LEADS = 100
@@ -34,6 +35,7 @@ async def require_profile(db, user, profile_id, *, lock=False):
     profile = await profile_for(db, user, profile_id, lock=lock)
     if not profile:
         raise HTTPException(404, "Qualification profile not found")
+    await require_regional_pilot_access(db, profile.regional_pilot_id)
     return profile
 
 
@@ -41,6 +43,7 @@ async def require_place(db, user, place_id):
     place = await db.scalar(owned(Place, user).where(Place.id == place_id))
     if not allowed(place):
         raise HTTPException(404, "Lead not found")
+    await require_regional_pilot_access(db, place.regional_pilot_id)
     return place
 
 
@@ -54,6 +57,7 @@ async def validate_exclusions(db, user, request):
 
 @router.get("/profiles")
 async def profiles(db:AsyncSession=Depends(get_db), user:UUID=Depends(get_current_user)):
+    await require_user_pilot_access(db, user, QualificationProfile)
     rows = await db.scalars(owned(QualificationProfile, user).order_by(QualificationProfile.name))
     return envelope([profile_payload(row) for row in rows],
                     {"presets":[{"name":name,"services":services} for name,services in PRESETS.items()]})
@@ -143,6 +147,7 @@ async def review(result_id:UUID, service:str, request:ReviewInput,
 async def qualification_queue(profile_id:UUID, service:str|None=None, status:str|None=None,
                               db:AsyncSession=Depends(get_db), user:UUID=Depends(get_current_user)):
     profile = await require_profile(db, user, profile_id)
+    await require_user_pilot_access(db, user, Place)
     if (service and service not in SERVICES) or (status and status not in CLASSIFICATIONS):
         raise HTTPException(422, "Unsupported qualification filter")
     window = (await db.scalars(owned(Place, user).where(Place.retention_allowed.is_(True),
@@ -202,6 +207,8 @@ async def start_batch(profile_id:UUID, request:BatchInput, db:AsyncSession=Depen
     places = (await db.scalars(owned(Place, user).where(Place.id.in_(ids)))).all()
     if len(places) != len(ids) or not all(allowed(place) for place in places):
         raise HTTPException(404, "One or more selected leads are unavailable")
+    for place in places:
+        await require_regional_pilot_access(db, place.regional_pilot_id)
     row = QualificationBatch(user_id=user, profile_id=profile.id, profile_revision=profile.revision,
                              request_key=request.request_key, place_ids=[str(v) for v in ids])
     db.add(row)
@@ -215,11 +222,22 @@ async def start_batch(profile_id:UUID, request:BatchInput, db:AsyncSession=Depen
     return envelope(batch_payload(row))
 
 
-async def require_batch(db, user, batch_id):
+async def require_batch(db, user, batch_id, *, check_pilot_access=True):
     row = await db.scalar(owned(QualificationBatch, user).where(QualificationBatch.id == batch_id).with_for_update())
     if not row:
         raise HTTPException(404, "Qualification batch not found")
     await expire_batch(db, row)
+    if check_pilot_access:
+        profile = await db.get(QualificationProfile, row.profile_id)
+        if profile:
+            await require_regional_pilot_access(db, profile.regional_pilot_id)
+        ids = [UUID(value) for value in row.place_ids if isinstance(value, str)]
+        if ids:
+            pilot_ids = (await db.scalars(owned(Place, user).with_only_columns(Place.regional_pilot_id).where(
+                Place.id.in_(ids), Place.regional_pilot_id.is_not(None),
+            ).distinct())).all()
+            for pilot_id in pilot_ids:
+                await require_regional_pilot_access(db, pilot_id)
     return row
 
 
@@ -230,7 +248,7 @@ async def batch_status(batch_id:UUID, db:AsyncSession=Depends(get_db), user:UUID
 
 @router.post("/batches/{batch_id}/cancel")
 async def cancel_batch(batch_id:UUID, db:AsyncSession=Depends(get_db), user:UUID=Depends(get_current_user)):
-    row = await require_batch(db, user, batch_id)
+    row = await require_batch(db, user, batch_id, check_pilot_access=False)
     if row.status not in TERMINAL:
         row.cancel_requested = True
         if row.status == "pending":

@@ -1,4 +1,4 @@
-revision=64e052a19c3b
-app_data_tables=25
-forced_rls_tables=25
-policies=25
+revision=c3a7f1d8b204
+app_data_tables=26
+forced_rls_tables=26
+policies=26

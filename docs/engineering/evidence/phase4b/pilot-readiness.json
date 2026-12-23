@@ -1,0 +1,45 @@
+{
+  "checkpoint": "45ca9a37e3ad3aba859935ce0fd37d48aaf45177",
+  "branch": "codex/phase4b-real-product-validation",
+  "database": {
+    "postgresql_version": "16.16",
+    "status": "running_existing_cluster_reused",
+    "database_identity": "verified_isolated_pilot",
+    "listener": "loopback_only",
+    "migration_head": "d9734f2b0a65",
+    "migration_drift": "none",
+    "scoped_roles": "verified",
+    "forced_row_level_security": "verified",
+    "application_connectivity": "verified"
+  },
+  "storage": {
+    "status": "verified",
+    "filevault_and_apfs": "verified",
+    "time_machine_exclusion": "verified",
+    "pilot_included_in_time_machine": false,
+    "local_snapshot_count": 0,
+    "destination_status": "none_configured",
+    "retention_copy_status": "verified"
+  },
+  "preflight": {
+    "storage_attestation_refreshed_at_utc": "2026-12-22T00:44Z",
+    "owner_authorization": "verified",
+    "source_policy": "verified",
+    "storage_attestation": "verified_fresh",
+    "release": "2026-11-18.0",
+    "real_ingestion_ready": true,
+    "query_started": false,
+    "records_persisted": 0
+  },
+  "active_index": {
+    "status": "ready",
+    "location": "Lahore, Pakistan",
+    "provider_release": "2026-11-18.0",
+    "schema_version": "v2.0.0",
+    "record_count": 1995,
+    "last_indexed_at_utc": "2026-12-21T14:18:47.767568",
+    "original_expiry_utc": "2027-01-20T14:18:32.700772",
+    "rollback_revision_available": false
+  },
+  "provider_reingestion_performed": false
+}

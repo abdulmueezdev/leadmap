@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
-import { LayoutDashboard, Compass, Users, FileText, Settings, ShieldAlert, Download, Menu, LogOut } from 'lucide-react';
+import { LayoutDashboard, Compass, Users, BriefcaseBusiness, FileText, Settings, ShieldAlert, Download, Menu, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 
@@ -19,6 +19,7 @@ const AppLayout = () => {
     { to: '/', icon: LayoutDashboard, label: 'DASHBOARD' },
     { to: '/discover', icon: Compass, label: 'DISCOVER' },
     { to: '/leads', icon: Users, label: 'LEADS' },
+    { to: '/prospects', icon: BriefcaseBusiness, label: 'PROSPECTS' },
     { to: '/rules', icon: FileText, label: 'RULES' },
     { to: '/suppression', icon: ShieldAlert, label: 'SUPPRESSION' },
     { to: '/exports', icon: Download, label: 'EXPORTS' },
@@ -29,6 +30,7 @@ const AppLayout = () => {
     { to: '/', icon: LayoutDashboard, label: 'DASHBOARD' },
     { to: '/discover', icon: Compass, label: 'DISCOVER' },
     { to: '/leads', icon: Users, label: 'LEADS' },
+    { to: '/prospects', icon: BriefcaseBusiness, label: 'PROSPECTS' },
     { to: '/settings', icon: Settings, label: 'SETTINGS' },
   ];
 

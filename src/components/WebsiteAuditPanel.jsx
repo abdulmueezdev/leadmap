@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Activity, ExternalLink, Globe2, History, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
 import Button from './ui/Button';
 import Input from './ui/Input';
+import { humanizeIdentifier } from '../lib/presentation';
 import {
   useAssociateWebsite,
   useCancelWebsiteAudit,
@@ -32,7 +33,8 @@ const statusText = {
 };
 
 const retryableErrors = new Set([
-  'dns_failure', 'request_timeout', 'connection_failure', 'tls_handshake_failure',
+  'dns_temporary_failure', 'dns_timeout', 'dns_resolver_failure', 'network_connectivity_failure',
+  'request_timeout', 'connection_failure', 'tls_handshake_failure',
   'server_error', 'rate_limited', 'inspection_capacity', 'worker_queue_timeout', 'worker_timeout', 'audit_dispatch_failed', 'worker_start_timeout',
 ]);
 
@@ -41,7 +43,11 @@ const failureMessage = (audit) => {
   const status = audit?.metrics?.failure?.http_status ?? audit?.metrics?.failure?.robots_status;
   const statusSuffix = status ? ` (HTTP ${status})` : '';
   const messages = {
-    dns_failure: 'LeadMap could not resolve this website during the audit. This result does not establish that the business has no website.',
+    dns_failure: 'DNS returned no address for this hostname at the time checked. This does not establish that the business has no website.',
+    dns_temporary_failure: 'The DNS resolver reported a temporary failure. No website page was fetched; retry later if the candidate URL is still believed to be correct.',
+    dns_timeout: 'The bounded DNS lookup timed out. No website page was fetched; this does not establish that the business has no website.',
+    dns_resolver_failure: 'The DNS resolver could not complete the lookup. No website page was fetched; the cause is not known to be a missing website.',
+    network_connectivity_failure: 'The local network path was unavailable during the check. No website page was fetched.',
     restricted_host: 'The destination did not pass LeadMap’s public-network safety checks, so no page was inspected.',
     robots_disallowed: 'The site’s robots.txt explicitly disallows this inspection. No page content was fetched.',
     robots_unavailable: `LeadMap could not retrieve a usable robots.txt${statusSuffix}. Inspection stopped under the conservative access policy.`,
@@ -93,8 +99,8 @@ const Finding = ({ item }) => (
   <article style={{ borderTop: '1px solid var(--border)', padding: '14px 0', display: 'grid', gap: '7px' }}>
     <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
       <strong style={{ fontFamily: 'var(--font-ui)', fontSize: '13px' }}>{item.title}</strong>
-      <Badge tone={item.severity === 'high' || item.severity === 'critical' ? 'alert' : 'neutral'}>{item.severity}</Badge>
-      <Badge>{item.observation_status.replaceAll('_', ' ')}</Badge>
+      <Badge tone={item.severity === 'high' || item.severity === 'critical' ? 'alert' : 'neutral'}>{humanizeIdentifier(item.severity)}</Badge>
+      <Badge>{humanizeIdentifier(item.observation_status)}</Badge>
       <Badge>{item.evidence_confidence} confidence</Badge>
     </div>
     <div style={{ fontFamily: 'var(--font-body)', fontSize: '13px', lineHeight: 1.5 }}>{item.observation}</div>
@@ -110,7 +116,7 @@ const Finding = ({ item }) => (
 );
 
 const classificationText = {
-  evidence_supported: 'Evidence-supported opportunity',
+  evidence_supported: 'Evidence-supported website issue',
   requires_verification: 'Potential opportunity requiring verification',
   minor_improvement: 'Minor technical improvement',
 };
@@ -130,19 +136,20 @@ const Recommendation = ({ auditId, item, allFindings }) => {
   };
 
   return (
-    <article aria-label={item.service_category.replaceAll('_', ' ')} style={{ borderTop: '1px solid var(--border)', padding: '14px 0', display: 'grid', gap: '8px' }}>
-      <strong>{item.service_category.replaceAll('_', ' ')}</strong>
+    <article aria-label={humanizeIdentifier(item.service_category)} style={{ borderTop: '1px solid var(--border)', padding: '14px 0', display: 'grid', gap: '8px' }}>
+      <strong>{humanizeIdentifier(item.service_category)}</strong>
       <div><Badge>{classificationText[item.classification] || 'Historical automated suggestion'}</Badge></div>
       {item.observation && <span style={{ fontSize: '13px' }}>{item.observation}</span>}
       <span style={{ fontSize: '13px' }}>{item.rationale}</span>
-      <small>{item.evidence_confidence} evidence confidence{item.human_verification_required && ' · Human verification required'}</small>
+      <small>{humanizeIdentifier(item.evidence_confidence)} evidence confidence{item.human_verification_required && ' · Human verification required'}</small>
+      <small>Buying interest is not assessed by website evidence.</small>
       {item.inspection_limitations.map((limit) => <small key={limit}>{limit}</small>)}
       <details>
         <summary>Supporting findings ({findings.length})</summary>
         {findings.map((finding) => <Finding key={finding.id} item={finding} />)}
       </details>
       {item.assessment && <div role="status" style={{ padding: '8px', background: 'var(--gray-light)' }}>
-        <strong>Human assessment · {item.assessment.state}</strong>
+        <strong>User assessment · {humanizeIdentifier(item.assessment.state)} (attested)</strong>
         <div>{item.assessment.reason}</div>
       </div>}
       <Input aria-label="Assessment reason" label="Assessment reason" value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} />
@@ -162,6 +169,7 @@ const websiteKey = (url) => {
 const WebsiteAuditPanel = ({ lead }) => {
   const queryClient = useQueryClient();
   const [websiteUrl, setWebsiteUrl] = useState(lead.website || '');
+  const [replacementRationale, setReplacementRationale] = useState('');
   const [selectedAuditId, setSelectedAuditId] = useState(null);
   const [notice, setNotice] = useState('');
   const auditsQuery = useWebsiteAudits(lead.id);
@@ -172,6 +180,9 @@ const WebsiteAuditPanel = ({ lead }) => {
   const auditQuery = useWebsiteAuditDetail(displayAuditId);
   const audit = auditQuery.data;
   const previousCandidate = audit && websiteKey(audit.website_url) !== websiteKey(lead.website);
+  const savedWebsiteSelected = websiteKey(websiteUrl.trim()) === websiteKey(lead.website);
+  const replacingStrongAssociation = ['provider_supplied', 'verified_official'].includes(lead.website_association_status)
+    && websiteKey(websiteUrl.trim()) !== websiteKey(lead.website);
   useEffect(() => {
     if (['completed', 'partial', 'failed', 'cancelled'].includes(audit?.status)) {
       queryClient.invalidateQueries({ queryKey: ['qualification'] });
@@ -200,7 +211,7 @@ const WebsiteAuditPanel = ({ lead }) => {
     event.preventDefault();
     setNotice('');
     try {
-      const response = await associate.mutateAsync(websiteUrl.trim());
+      const response = await associate.mutateAsync({ websiteUrl: websiteUrl.trim(), replacementRationale });
       setNotice(response.message);
       setSelectedAuditId(null);
     } catch (error) {
@@ -209,6 +220,7 @@ const WebsiteAuditPanel = ({ lead }) => {
   };
 
   const handleStartAudit = async () => {
+    if (!lead.website || !savedWebsiteSelected || associate.isPending || active) return;
     setNotice('');
     try {
       const result = await startAudit.mutateAsync();
@@ -246,14 +258,25 @@ const WebsiteAuditPanel = ({ lead }) => {
           <form onSubmit={handleSaveWebsite} style={{ display: 'flex', flex: '1 1 420px', gap: '8px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
             <div style={{ flex: '1 1 240px' }}>
               <Input aria-label="Website URL" label="Add or update a candidate website" placeholder="https://business.example" value={websiteUrl} onChange={(event) => setWebsiteUrl(event.target.value)} />
+              {replacingStrongAssociation && <Input aria-label="Website association replacement reason" label="Document why the stronger association is being replaced" value={replacementRationale} onChange={(event) => setReplacementRationale(event.target.value)} maxLength={500} minLength={12} required />}
             </div>
-            <Button type="submit" variant="outline" disabled={associate.isPending}>{associate.isPending ? 'SAVING…' : 'SAVE CANDIDATE'}</Button>
+            <Button type="submit" variant="outline" disabled={associate.isPending || (replacingStrongAssociation && replacementRationale.trim().length < 12)}>{associate.isPending ? 'SAVING…' : 'SAVE CANDIDATE'}</Button>
           </form>
         </div>
+        {lead.provider_website_candidates?.length > 0 && <div role="group" aria-label="Provider website candidates" style={{ display: 'grid', gap: '8px' }}>
+          <strong style={{ fontSize: '13px' }}>Provider-supplied website candidates · unverified</strong>
+          <ul style={{ margin: 0, paddingLeft: '20px', display: 'grid', gap: '8px' }}>
+            {lead.provider_website_candidates.map((candidate) => <li key={candidate} style={{ overflowWrap: 'anywhere' }}>
+              <code>{candidate}</code>{' '}
+              <Button type="button" variant="outline" onClick={() => setWebsiteUrl(candidate)}>USE AS CANDIDATE</Button>
+            </li>)}
+          </ul>
+          <small>Selecting a URL only fills the candidate field. Save it before an audit; provider candidates do not establish business identity.</small>
+        </div>}
         {!lead.website && <div style={{ fontSize: '12px', color: 'var(--gray-mid)' }}>Add a candidate URL from your own research. LeadMap checks for matching business evidence during the audit.</div>}
         {notice && <div role="status" style={{ fontSize: '13px', padding: '9px', background: 'var(--gray-light)' }}>{notice}</div>}
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <Button onClick={handleStartAudit} disabled={!lead.website || startAudit.isPending || Boolean(active)}>
+          <Button onClick={handleStartAudit} disabled={!lead.website || !savedWebsiteSelected || associate.isPending || startAudit.isPending || Boolean(active)}>
             <Activity size={15} style={{ marginRight: '7px' }} />
             {startAudit.isPending ? 'QUEUING…' : audits.length ? 'RE-AUDIT WEBSITE' : 'START WEBSITE AUDIT'}
           </Button>
@@ -264,7 +287,7 @@ const WebsiteAuditPanel = ({ lead }) => {
 
       {audit?.status === 'pending' || audit?.status === 'running' ? (
         <div role="status" style={{ border: 'var(--border)', padding: '12px', background: 'var(--gray-light)', display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <Activity size={16} /> Audit {audit.status}. Progress is saved between page requests.
+          <Activity size={16} /> Website check: {humanizeIdentifier(audit.status)}. Progress is saved between page requests.
         </div>
       ) : null}
       {previousCandidate && <div role="status">Historical audit for {audit.website_url}. Start an audit to inspect the current candidate.</div>}
@@ -278,7 +301,7 @@ const WebsiteAuditPanel = ({ lead }) => {
         <div style={{ display: 'grid', gap: '12px' }}>
           <section style={{ background: 'var(--white)', border: 'var(--border)', padding: '18px' }}>
             <h3 style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', marginTop: 0 }}>RELIABILITY AND AUDIT RECORD</h3>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}><Badge>{audit.status}</Badge><Badge>{audit.identity_status?.replaceAll('_', ' ')}</Badge><Badge>{audit.identity_confidence} identity confidence</Badge></div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}><Badge>{humanizeIdentifier(audit.status)}</Badge><Badge>{humanizeIdentifier(audit.identity_status)}</Badge><Badge>{humanizeIdentifier(audit.identity_confidence)} identity confidence</Badge></div>
             <div style={{ display: 'grid', gap: '7px', fontSize: '12px' }}>
               <div>Created: {audit.created_at ? new Date(audit.created_at).toLocaleString() : 'Not recorded'}</div>
               <div>Completed: {audit.completed_at ? new Date(audit.completed_at).toLocaleString() : 'In progress'}</div>
@@ -301,7 +324,7 @@ const WebsiteAuditPanel = ({ lead }) => {
             <div style={{ fontSize: '13px', marginBottom: '8px' }}>Provider phone: {lead.phone || 'Not provided'}</div>
             {(audit.contacts || []).length ? (audit.contacts || []).map((contact) => (
               <div key={contact.id} style={{ borderTop: '1px solid var(--border)', padding: '10px 0', display: 'grid', gap: '4px', fontSize: '13px' }}>
-                <strong>{contact.contact_type.replaceAll('_', ' ')}: {contact.value}</strong>
+                <strong>{humanizeIdentifier(contact.contact_type)}: {contact.value}</strong>
                 <small>Published on <a href={contact.source_url} target="_blank" rel="noreferrer">{contact.source_url}</a> · not independently deliverability checked</small>
               </div>
             )) : <div style={{ color: 'var(--gray-mid)', fontSize: '13px' }}>No supported public contact links were observed in the inspected pages.</div>}
@@ -319,14 +342,14 @@ const WebsiteAuditPanel = ({ lead }) => {
             {(audit.pages || []).map((page) => (
               <div key={`${page.ordinal}:${page.page_url}`} style={{ borderTop: '1px solid var(--border)', padding: '9px 0', fontSize: '12px', overflowWrap: 'anywhere' }}>
                 <a href={page.final_url || page.page_url} target="_blank" rel="noreferrer">{page.page_role}: {page.page_url}</a>
-                <div>{page.outcome} · HTTP {page.http_status ?? 'unknown'} · {page.response_time_ms ?? '—'} ms · {page.response_bytes ?? '—'} bytes · TLS {page.tls_verified == null ? 'unknown' : page.tls_verified ? 'verified' : 'not used'} · robots {page.robots_allowed == null ? 'unknown' : page.robots_allowed ? 'allowed' : 'disallowed'}</div>
+                <div>{humanizeIdentifier(page.outcome)} · HTTP {page.http_status ?? 'unknown'} · {page.response_time_ms ?? '—'} ms · {page.response_bytes ?? '—'} bytes · TLS {page.tls_verified == null ? 'unknown' : page.tls_verified ? 'verified' : 'not used'} · robots {page.robots_allowed == null ? 'unknown' : page.robots_allowed ? 'allowed' : 'disallowed'}</div>
               </div>
             ))}
             <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}><RefreshCw size={14} /> Browser measurements unavailable. Rendered layout and real-user performance are outside this audit.</div>
             <div style={{ marginTop: '14px', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}><History size={14} /> Prior audits</div>
             {(audits || []).length ? audits.map((history) => (
               <button key={history.id} type="button" aria-pressed={history.id === audit.id} onClick={() => setSelectedAuditId(history.id)} style={{ display: 'inline-flex', gap: '7px', margin: '8px 8px 0 0', padding: '7px', border: '1px solid var(--border)', background: history.id === audit.id ? 'var(--gray-light)' : 'white', cursor: 'pointer' }}>
-                {history.status} · {history.created_at ? new Date(history.created_at).toLocaleDateString() : history.id.slice(0, 8)}
+                {humanizeIdentifier(history.status)} · {history.created_at ? new Date(history.created_at).toLocaleDateString() : 'Date unknown'}
               </button>
             )) : <small>No previous audits.</small>}
           </section>

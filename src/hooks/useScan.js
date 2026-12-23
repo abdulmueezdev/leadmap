@@ -6,7 +6,7 @@ const TERMINAL = new Set(['completed', 'failed', 'cancelled']);
 export const useStartScan = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ niche, city, useMockData = false, maxResults = 20, provider = 'google_places', category = null, locationId = null }) => {
+    mutationFn: async ({ niche, city, useMockData = false, maxResults = 20, provider = 'google_places', category = null, locationId = null, opportunity = null }) => {
       const response = await api.post('/v1/scans', {
         query: niche,
         city,
@@ -15,6 +15,7 @@ export const useStartScan = () => {
         provider,
         category,
         location_id: locationId,
+        opportunity,
       });
       return response.data.data;
     },
@@ -24,6 +25,13 @@ export const useStartScan = () => {
     },
   });
 };
+
+export const useOpportunityResults = (scanId, enabled = true) => useQuery({
+  queryKey: ['scan', 'opportunity-results', scanId],
+  queryFn: async () => (await api.get(`/v1/scans/${scanId}/opportunity-results`)).data.data,
+  enabled: Boolean(scanId && enabled),
+  retry: 0,
+});
 
 export const useDiscoveryOptions = () => useQuery({
   queryKey: ['discovery', 'options'],

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "cases": 50,
+  "automated_classification": "research_needed",
+  "abstentions": 50,
+  "abstention_rate": 1.0,
+  "frozen_predictions_modified": false,
+  "primary_evidence_bottleneck": "The model requires a fresh completed or partial audit, a current business identity, and an audit identity status of verified_official before it can use scoped website findings. Phase 3I input construction sets identity_current=false and records candidate association as uncertain or unavailable, so that corroboration gate cannot pass on these inputs.",
+  "observed_input_gaps": {
+    "provider_url_candidate_missing": 36,
+    "candidate_urls_failing_dns": 6,
+    "website_audits_completed": 3,
+    "website_audits_failed": 5,
+    "operating_status_unknown": 50,
+    "identity_evidence_items_uncertain": 3
+  },
+  "interpretation": "The 100% abstention is consistent with missing or uncorroborated identity and website evidence. It does not show that the businesses are poor opportunities. No positive, negative, or buying-intent labels are available.",
+  "proposals_separate_from_frozen_predictions": [
+    "Use a permitted owner-supervised local source to verify current business identity and operating status, recording unknown when sources do not support a conclusion.",
+    "Verify provider website candidates against current business identity before treating a candidate URL as an official site.",
+    "Keep observed technical site conditions distinct from evidence of actual unmet service need.",
+    "If qualification rules or thresholds are later changed, create a new versioned model and new authorized validation run; never rewrite this prediction manifest."
+  ]
+}

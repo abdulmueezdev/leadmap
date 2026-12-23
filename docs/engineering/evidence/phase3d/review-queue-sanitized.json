@@ -1,0 +1,1148 @@
+{
+  "case_records": [
+    {
+      "business_category": "roofing",
+      "case_id": "service-case-012a46df44e1",
+      "cohort": "challenge",
+      "location": "United Kingdom",
+      "observation_scope": {
+        "audit_status": "completed",
+        "audit_timestamp": "2026-12-16T15:32:51.963469Z",
+        "failure_code": null,
+        "failure_stage": null,
+        "identity_confidence": "low",
+        "identity_status": "candidate_uncertain",
+        "pages_attempted": 3,
+        "permitted_page_count": 3,
+        "permitted_pages": [
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:32:51.963469Z",
+            "outcome": "success",
+            "page_role": "homepage",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:32:51.963469Z",
+            "outcome": "success",
+            "page_role": "contact",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:32:51.963469Z",
+            "outcome": "success",
+            "page_role": "about",
+            "permission_basis": "robots_allowed_at_observation_time"
+          }
+        ],
+        "uncertainty": "Only observations inside the recorded audit scope are represented. Recheck the source and suppression status before review; a failed or partial audit does not prove absence."
+      },
+      "original_evidence": [],
+      "permitted_source_url_count": 3,
+      "prediction": {
+        "automated_classification": "research_needed",
+        "evidence_references": [],
+        "input_snapshot_digest": "ab03e6fb04b328c0af8f98ee9938c8a35714fe3c835e1d16b2f07e608623fc96",
+        "model_version": "qualification-v1",
+        "prediction_digest": "c44b891d59300dd07c2227a0d18b265a6a3136e038c439710f682ffd83f62b09",
+        "prediction_frozen_at": "2026-12-16T22:53:29Z"
+      },
+      "review": null,
+      "review_controls": {
+        "metrics_eligible": false,
+        "research_policy_eligible": true,
+        "selection_kind": "purposeful_stratified_diagnostic_queue",
+        "suppression_status": "owner_recheck_required"
+      },
+      "review_history": [],
+      "review_stratum": "ambiguous_example",
+      "selection_reason": "uncertain_website_identity",
+      "service_proposed": "website_performance_optimization",
+      "source_provenance": {
+        "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+        "license_ids": [
+          "CDLA-Permissive-2.0"
+        ],
+        "provider": "overture_places",
+        "retention_basis": "Previously retained licensed provider record; internal review only.",
+        "source_data_version": "2026-11-18.0"
+      }
+    },
+    {
+      "business_category": "plumbing",
+      "case_id": "service-case-0068cf29f64b",
+      "cohort": "representative",
+      "location": "United Kingdom",
+      "observation_scope": {
+        "audit_status": "not_audited",
+        "audit_timestamp": null,
+        "failure_code": null,
+        "failure_stage": null,
+        "identity_confidence": "unknown",
+        "identity_status": "unknown",
+        "pages_attempted": 0,
+        "permitted_page_count": 0,
+        "permitted_pages": [],
+        "uncertainty": "Only observations inside the recorded audit scope are represented. Recheck the source and suppression status before review; a failed or partial audit does not prove absence."
+      },
+      "original_evidence": [],
+      "permitted_source_url_count": 0,
+      "prediction": {
+        "automated_classification": "research_needed",
+        "evidence_references": [],
+        "input_snapshot_digest": null,
+        "model_version": "qualification-v1",
+        "prediction_digest": "58d2408d9308d60d3ba63880c8d46bf4a3b4bf5fa065f486ea1b836a8e785e63",
+        "prediction_frozen_at": "2026-12-16T22:53:29Z"
+      },
+      "review": null,
+      "review_controls": {
+        "metrics_eligible": false,
+        "research_policy_eligible": true,
+        "selection_kind": "purposeful_stratified_diagnostic_queue",
+        "suppression_status": "owner_recheck_required"
+      },
+      "review_history": [],
+      "review_stratum": "ambiguous_example",
+      "selection_reason": "missing_or_unavailable_website_data",
+      "service_proposed": "website_redesign",
+      "source_provenance": {
+        "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+        "license_ids": [
+          "CDLA-Permissive-2.0"
+        ],
+        "provider": "overture_places",
+        "retention_basis": "Previously retained licensed provider record; internal review only.",
+        "source_data_version": "2026-11-18.0"
+      }
+    },
+    {
+      "business_category": "dental_clinic",
+      "case_id": "service-case-0500c49c27b6",
+      "cohort": "representative",
+      "location": "Pakistan",
+      "observation_scope": {
+        "audit_status": "partial",
+        "audit_timestamp": "2026-12-16T15:30:34.529049Z",
+        "failure_code": "page_inspection_incomplete",
+        "failure_stage": "page",
+        "identity_confidence": "low",
+        "identity_status": "candidate_uncertain",
+        "pages_attempted": 5,
+        "permitted_page_count": 4,
+        "permitted_pages": [
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:30:34.529049Z",
+            "outcome": "success",
+            "page_role": "homepage",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:30:34.529049Z",
+            "outcome": "success",
+            "page_role": "contact",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:30:34.529049Z",
+            "outcome": "success",
+            "page_role": "about",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:30:34.529049Z",
+            "outcome": "success",
+            "page_role": "booking",
+            "permission_basis": "robots_allowed_at_observation_time"
+          }
+        ],
+        "uncertainty": "Only observations inside the recorded audit scope are represented. Recheck the source and suppression status before review; a failed or partial audit does not prove absence."
+      },
+      "original_evidence": [],
+      "permitted_source_url_count": 4,
+      "prediction": {
+        "automated_classification": "research_needed",
+        "evidence_references": [],
+        "input_snapshot_digest": "f63d9b645276d1f496be287dab89d97a0826935289a7e1ed544d6f49863f9283",
+        "model_version": "qualification-v1",
+        "prediction_digest": "b9f3af08b37fefeacf6a675cf497b030088a9fa9b2e809dfc2cb37725494300b",
+        "prediction_frozen_at": "2026-12-16T22:53:29Z"
+      },
+      "review": null,
+      "review_controls": {
+        "metrics_eligible": false,
+        "research_policy_eligible": true,
+        "selection_kind": "purposeful_stratified_diagnostic_queue",
+        "suppression_status": "owner_recheck_required"
+      },
+      "review_history": [],
+      "review_stratum": "ambiguous_example",
+      "selection_reason": "partial_audit_scope",
+      "service_proposed": "contact_inquiry_improvements",
+      "source_provenance": {
+        "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+        "license_ids": [
+          "CDLA-Permissive-2.0"
+        ],
+        "provider": "overture_places",
+        "retention_basis": "Previously retained licensed provider record; internal review only.",
+        "source_data_version": "2026-11-18.0"
+      }
+    },
+    {
+      "business_category": "plumbing",
+      "case_id": "service-case-07c22064ec63",
+      "cohort": "representative",
+      "location": "Pakistan",
+      "observation_scope": {
+        "audit_status": "failed",
+        "audit_timestamp": "2026-12-16T15:30:34.966144Z",
+        "failure_code": "dns_failure",
+        "failure_stage": "robots_dns_resolution",
+        "identity_confidence": "low",
+        "identity_status": "candidate_uncertain",
+        "pages_attempted": 1,
+        "permitted_page_count": 0,
+        "permitted_pages": [],
+        "uncertainty": "Only observations inside the recorded audit scope are represented. Recheck the source and suppression status before review; a failed or partial audit does not prove absence."
+      },
+      "original_evidence": [],
+      "permitted_source_url_count": 0,
+      "prediction": {
+        "automated_classification": "research_needed",
+        "evidence_references": [],
+        "input_snapshot_digest": "aeb6c176b262a40bc9e73485ca733efb58c53b7094bac47002a673330c84ea5d",
+        "model_version": "qualification-v1",
+        "prediction_digest": "0093b931525cc786b4358069434562d5e6f43880bfb767caa1fc4e74e8d8e395",
+        "prediction_frozen_at": "2026-12-16T22:53:29Z"
+      },
+      "review": null,
+      "review_controls": {
+        "metrics_eligible": false,
+        "research_policy_eligible": true,
+        "selection_kind": "purposeful_stratified_diagnostic_queue",
+        "suppression_status": "owner_recheck_required"
+      },
+      "review_history": [],
+      "review_stratum": "ambiguous_example",
+      "selection_reason": "incomplete_or_inaccessible_audit",
+      "service_proposed": "technical_seo",
+      "source_provenance": {
+        "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+        "license_ids": [
+          "CDLA-Permissive-2.0"
+        ],
+        "provider": "overture_places",
+        "retention_basis": "Previously retained licensed provider record; internal review only.",
+        "source_data_version": "2026-11-18.0"
+      }
+    },
+    {
+      "business_category": "plumbing",
+      "case_id": "service-case-43aec2c5d46e",
+      "cohort": "challenge",
+      "location": "United Kingdom",
+      "observation_scope": {
+        "audit_status": "completed",
+        "audit_timestamp": "2026-12-16T15:33:04.351798Z",
+        "failure_code": null,
+        "failure_stage": null,
+        "identity_confidence": "medium",
+        "identity_status": "verified_official",
+        "pages_attempted": 1,
+        "permitted_page_count": 1,
+        "permitted_pages": [
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:33:04.351798Z",
+            "outcome": "success",
+            "page_role": "homepage",
+            "permission_basis": "robots_allowed_at_observation_time"
+          }
+        ],
+        "uncertainty": "Only observations inside the recorded audit scope are represented. Recheck the source and suppression status before review; a failed or partial audit does not prove absence."
+      },
+      "original_evidence": [
+        {
+          "confidence": "medium",
+          "evidence_ref": "evidence-001",
+          "finding_code": "capability.direct_channel.detected",
+          "measurement_fields": [
+            "channel_count"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": false
+        }
+      ],
+      "permitted_source_url_count": 1,
+      "prediction": {
+        "automated_classification": "low_opportunity",
+        "evidence_references": [
+          "evidence-001"
+        ],
+        "input_snapshot_digest": "7193c95eaee52b288d4b7a57180ced7d173150995d3b296e9a7d37c8d24ddecd",
+        "model_version": "qualification-v1",
+        "prediction_digest": "18bdf2c3a1d318ade6cabda261a937ff90f5dcd4971e6f7fd1225189eaf16a95",
+        "prediction_frozen_at": "2026-12-16T22:53:29Z"
+      },
+      "review": null,
+      "review_controls": {
+        "metrics_eligible": false,
+        "research_policy_eligible": true,
+        "selection_kind": "purposeful_stratified_diagnostic_queue",
+        "suppression_status": "owner_recheck_required"
+      },
+      "review_history": [],
+      "review_stratum": "negative_example",
+      "selection_reason": "automated_low_opportunity_example; not a human negative label",
+      "service_proposed": "contact_inquiry_improvements",
+      "source_provenance": {
+        "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Microsoft, Overture Maps Foundation.",
+        "license_ids": [
+          "CDLA-Permissive-2.0"
+        ],
+        "provider": "overture_places",
+        "retention_basis": "Previously retained licensed provider record; internal review only.",
+        "source_data_version": "2026-11-18.0"
+      }
+    },
+    {
+      "business_category": "roofing",
+      "case_id": "service-case-66144ff8198f",
+      "cohort": "challenge",
+      "location": "United Kingdom",
+      "observation_scope": {
+        "audit_status": "completed",
+        "audit_timestamp": "2026-12-16T15:33:24.240154Z",
+        "failure_code": null,
+        "failure_stage": null,
+        "identity_confidence": "high",
+        "identity_status": "verified_official",
+        "pages_attempted": 5,
+        "permitted_page_count": 5,
+        "permitted_pages": [
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:33:24.240154Z",
+            "outcome": "success",
+            "page_role": "homepage",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:33:24.240154Z",
+            "outcome": "success",
+            "page_role": "contact",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:33:24.240154Z",
+            "outcome": "success",
+            "page_role": "about",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:33:24.240154Z",
+            "outcome": "success",
+            "page_role": "services",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:33:24.240154Z",
+            "outcome": "success",
+            "page_role": "contact",
+            "permission_basis": "robots_allowed_at_observation_time"
+          }
+        ],
+        "uncertainty": "Only observations inside the recorded audit scope are represented. Recheck the source and suppression status before review; a failed or partial audit does not prove absence."
+      },
+      "original_evidence": [
+        {
+          "confidence": "medium",
+          "evidence_ref": "evidence-001",
+          "finding_code": "capability.direct_channel.detected",
+          "measurement_fields": [
+            "channel_count"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": false
+        }
+      ],
+      "permitted_source_url_count": 5,
+      "prediction": {
+        "automated_classification": "low_opportunity",
+        "evidence_references": [
+          "evidence-001"
+        ],
+        "input_snapshot_digest": "825e8f6113c77739d6fed53628334ec42acedc9a98249f34404bd85a6468e088",
+        "model_version": "qualification-v1",
+        "prediction_digest": "88d04b96832482360da35cf97c4770a808488150bc878d81968cbcbcd13ea754",
+        "prediction_frozen_at": "2026-12-16T22:53:29Z"
+      },
+      "review": null,
+      "review_controls": {
+        "metrics_eligible": false,
+        "research_policy_eligible": true,
+        "selection_kind": "purposeful_stratified_diagnostic_queue",
+        "suppression_status": "owner_recheck_required"
+      },
+      "review_history": [],
+      "review_stratum": "negative_example",
+      "selection_reason": "automated_low_opportunity_example; not a human negative label",
+      "service_proposed": "contact_inquiry_improvements",
+      "source_provenance": {
+        "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+        "license_ids": [
+          "CDLA-Permissive-2.0"
+        ],
+        "provider": "overture_places",
+        "retention_basis": "Previously retained licensed provider record; internal review only.",
+        "source_data_version": "2026-11-18.0"
+      }
+    },
+    {
+      "business_category": "plumbing",
+      "case_id": "service-case-48803d4ca045",
+      "cohort": "representative",
+      "location": "United Kingdom",
+      "observation_scope": {
+        "audit_status": "completed",
+        "audit_timestamp": "2026-12-16T15:31:37.802692Z",
+        "failure_code": null,
+        "failure_stage": null,
+        "identity_confidence": "high",
+        "identity_status": "verified_official",
+        "pages_attempted": 5,
+        "permitted_page_count": 5,
+        "permitted_pages": [
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:31:37.802692Z",
+            "outcome": "success",
+            "page_role": "homepage",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:31:37.802692Z",
+            "outcome": "success",
+            "page_role": "contact",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:31:37.802692Z",
+            "outcome": "success",
+            "page_role": "about",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:31:37.802692Z",
+            "outcome": "success",
+            "page_role": "services",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:31:37.802692Z",
+            "outcome": "success",
+            "page_role": "services",
+            "permission_basis": "robots_allowed_at_observation_time"
+          }
+        ],
+        "uncertainty": "Only observations inside the recorded audit scope are represented. Recheck the source and suppression status before review; a failed or partial audit does not prove absence."
+      },
+      "original_evidence": [
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-001",
+          "finding_code": "seo.title.present",
+          "measurement_fields": [],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        },
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-002",
+          "finding_code": "seo.meta_description.present",
+          "measurement_fields": [],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        }
+      ],
+      "permitted_source_url_count": 5,
+      "prediction": {
+        "automated_classification": "low_opportunity",
+        "evidence_references": [
+          "evidence-001",
+          "evidence-002"
+        ],
+        "input_snapshot_digest": "8ea94282985b3702a1e2cee3cc4881bf694df301aa54e065ed2ee5229e95b48b",
+        "model_version": "qualification-v1",
+        "prediction_digest": "db80c79e314ea6c42fb2d73e80ce0ee64e7d3ff6812b1340a1bb11595dd14315",
+        "prediction_frozen_at": "2026-12-16T22:53:29Z"
+      },
+      "review": null,
+      "review_controls": {
+        "metrics_eligible": false,
+        "research_policy_eligible": true,
+        "selection_kind": "purposeful_stratified_diagnostic_queue",
+        "suppression_status": "owner_recheck_required"
+      },
+      "review_history": [],
+      "review_stratum": "negative_example",
+      "selection_reason": "automated_low_opportunity_example; not a human negative label",
+      "service_proposed": "technical_seo",
+      "source_provenance": {
+        "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+        "license_ids": [
+          "CDLA-Permissive-2.0"
+        ],
+        "provider": "overture_places",
+        "retention_basis": "Previously retained licensed provider record; internal review only.",
+        "source_data_version": "2026-11-18.0"
+      }
+    },
+    {
+      "business_category": "general_dentistry",
+      "case_id": "service-case-80f33797fd19",
+      "cohort": "representative",
+      "location": "United Kingdom",
+      "observation_scope": {
+        "audit_status": "completed",
+        "audit_timestamp": "2026-12-16T15:32:26.617198Z",
+        "failure_code": null,
+        "failure_stage": null,
+        "identity_confidence": "high",
+        "identity_status": "verified_official",
+        "pages_attempted": 5,
+        "permitted_page_count": 5,
+        "permitted_pages": [
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:32:26.617198Z",
+            "outcome": "success",
+            "page_role": "homepage",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:32:26.617198Z",
+            "outcome": "success",
+            "page_role": "about",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:32:26.617198Z",
+            "outcome": "success",
+            "page_role": "services",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:32:26.617198Z",
+            "outcome": "success",
+            "page_role": "about",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:32:26.617198Z",
+            "outcome": "success",
+            "page_role": "services",
+            "permission_basis": "robots_allowed_at_observation_time"
+          }
+        ],
+        "uncertainty": "Only observations inside the recorded audit scope are represented. Recheck the source and suppression status before review; a failed or partial audit does not prove absence."
+      },
+      "original_evidence": [
+        {
+          "confidence": "medium",
+          "evidence_ref": "evidence-001",
+          "finding_code": "capability.booking_link.detected",
+          "measurement_fields": [
+            "booking_link_count",
+            "external_link_count"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        }
+      ],
+      "permitted_source_url_count": 5,
+      "prediction": {
+        "automated_classification": "low_opportunity",
+        "evidence_references": [
+          "evidence-001"
+        ],
+        "input_snapshot_digest": "a4de89f764e8d2383d933f24ad4c21303c589b26efc3e10c0a49c10458852768",
+        "model_version": "qualification-v1",
+        "prediction_digest": "16f0f687687c2498332a4037d247fcbc7e1959b8a9d7300ffe1a8de490a5e229",
+        "prediction_frozen_at": "2026-12-16T22:53:29Z"
+      },
+      "review": null,
+      "review_controls": {
+        "metrics_eligible": false,
+        "research_policy_eligible": true,
+        "selection_kind": "purposeful_stratified_diagnostic_queue",
+        "suppression_status": "owner_recheck_required"
+      },
+      "review_history": [],
+      "review_stratum": "negative_example",
+      "selection_reason": "automated_low_opportunity_example; not a human negative label",
+      "service_proposed": "booking_system_integration",
+      "source_provenance": {
+        "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+        "license_ids": [
+          "CDLA-Permissive-2.0"
+        ],
+        "provider": "overture_places",
+        "retention_basis": "Previously retained licensed provider record; internal review only.",
+        "source_data_version": "2026-11-18.0"
+      }
+    },
+    {
+      "business_category": "roofing",
+      "case_id": "service-case-001e7ce919af",
+      "cohort": "challenge",
+      "location": "United Kingdom",
+      "observation_scope": {
+        "audit_status": "completed",
+        "audit_timestamp": "2026-12-16T15:33:24.240154Z",
+        "failure_code": null,
+        "failure_stage": null,
+        "identity_confidence": "high",
+        "identity_status": "verified_official",
+        "pages_attempted": 5,
+        "permitted_page_count": 5,
+        "permitted_pages": [
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:33:24.240154Z",
+            "outcome": "success",
+            "page_role": "homepage",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:33:24.240154Z",
+            "outcome": "success",
+            "page_role": "contact",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:33:24.240154Z",
+            "outcome": "success",
+            "page_role": "about",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:33:24.240154Z",
+            "outcome": "success",
+            "page_role": "services",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:33:24.240154Z",
+            "outcome": "success",
+            "page_role": "contact",
+            "permission_basis": "robots_allowed_at_observation_time"
+          }
+        ],
+        "uncertainty": "Only observations inside the recorded audit scope are represented. Recheck the source and suppression status before review; a failed or partial audit does not prove absence."
+      },
+      "original_evidence": [
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-001",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        },
+        {
+          "confidence": "medium",
+          "evidence_ref": "evidence-002",
+          "finding_code": "performance.html_response.slow",
+          "measurement_fields": [
+            "response_time_ms"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        },
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-003",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        },
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-004",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        },
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-005",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": false
+        },
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-006",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        }
+      ],
+      "permitted_source_url_count": 5,
+      "prediction": {
+        "automated_classification": "promising",
+        "evidence_references": [
+          "evidence-001",
+          "evidence-002",
+          "evidence-003",
+          "evidence-004",
+          "evidence-005",
+          "evidence-006"
+        ],
+        "input_snapshot_digest": "825e8f6113c77739d6fed53628334ec42acedc9a98249f34404bd85a6468e088",
+        "model_version": "qualification-v1",
+        "prediction_digest": "3f0e47fee7a497ca78776fa83ad89fa563e63cd4152527e75f40dd1f7a7b74dd",
+        "prediction_frozen_at": "2026-12-16T22:53:29Z"
+      },
+      "review": null,
+      "review_controls": {
+        "metrics_eligible": false,
+        "research_policy_eligible": true,
+        "selection_kind": "purposeful_stratified_diagnostic_queue",
+        "suppression_status": "owner_recheck_required"
+      },
+      "review_history": [],
+      "review_stratum": "positive_candidate",
+      "selection_reason": "automated_promising_candidate; not a human positive label",
+      "service_proposed": "website_performance_optimization",
+      "source_provenance": {
+        "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+        "license_ids": [
+          "CDLA-Permissive-2.0"
+        ],
+        "provider": "overture_places",
+        "retention_basis": "Previously retained licensed provider record; internal review only.",
+        "source_data_version": "2026-11-18.0"
+      }
+    },
+    {
+      "business_category": "plumbing",
+      "case_id": "service-case-3255a37ef4d7",
+      "cohort": "challenge",
+      "location": "United Kingdom",
+      "observation_scope": {
+        "audit_status": "completed",
+        "audit_timestamp": "2026-12-16T15:33:04.351798Z",
+        "failure_code": null,
+        "failure_stage": null,
+        "identity_confidence": "medium",
+        "identity_status": "verified_official",
+        "pages_attempted": 1,
+        "permitted_page_count": 1,
+        "permitted_pages": [
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:33:04.351798Z",
+            "outcome": "success",
+            "page_role": "homepage",
+            "permission_basis": "robots_allowed_at_observation_time"
+          }
+        ],
+        "uncertainty": "Only observations inside the recorded audit scope are represented. Recheck the source and suppression status before review; a failed or partial audit does not prove absence."
+      },
+      "original_evidence": [
+        {
+          "confidence": "medium",
+          "evidence_ref": "evidence-001",
+          "finding_code": "performance.html_response.slow",
+          "measurement_fields": [
+            "response_time_ms"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": false
+        },
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-002",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": false
+        }
+      ],
+      "permitted_source_url_count": 1,
+      "prediction": {
+        "automated_classification": "promising",
+        "evidence_references": [
+          "evidence-001",
+          "evidence-002"
+        ],
+        "input_snapshot_digest": "7193c95eaee52b288d4b7a57180ced7d173150995d3b296e9a7d37c8d24ddecd",
+        "model_version": "qualification-v1",
+        "prediction_digest": "19ef7b7cd0e32a5435256adaa931497bc9e5e4f03b4bd6f38d7cb40aa2eb444f",
+        "prediction_frozen_at": "2026-12-16T22:53:29Z"
+      },
+      "review": null,
+      "review_controls": {
+        "metrics_eligible": false,
+        "research_policy_eligible": true,
+        "selection_kind": "purposeful_stratified_diagnostic_queue",
+        "suppression_status": "owner_recheck_required"
+      },
+      "review_history": [],
+      "review_stratum": "positive_candidate",
+      "selection_reason": "automated_promising_candidate; not a human positive label",
+      "service_proposed": "website_performance_optimization",
+      "source_provenance": {
+        "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Microsoft, Overture Maps Foundation.",
+        "license_ids": [
+          "CDLA-Permissive-2.0"
+        ],
+        "provider": "overture_places",
+        "retention_basis": "Previously retained licensed provider record; internal review only.",
+        "source_data_version": "2026-11-18.0"
+      }
+    },
+    {
+      "business_category": "plumbing",
+      "case_id": "service-case-1ca5271264e3",
+      "cohort": "representative",
+      "location": "United Kingdom",
+      "observation_scope": {
+        "audit_status": "completed",
+        "audit_timestamp": "2026-12-16T15:31:37.802692Z",
+        "failure_code": null,
+        "failure_stage": null,
+        "identity_confidence": "high",
+        "identity_status": "verified_official",
+        "pages_attempted": 5,
+        "permitted_page_count": 5,
+        "permitted_pages": [
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:31:37.802692Z",
+            "outcome": "success",
+            "page_role": "homepage",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:31:37.802692Z",
+            "outcome": "success",
+            "page_role": "contact",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:31:37.802692Z",
+            "outcome": "success",
+            "page_role": "about",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:31:37.802692Z",
+            "outcome": "success",
+            "page_role": "services",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:31:37.802692Z",
+            "outcome": "success",
+            "page_role": "services",
+            "permission_basis": "robots_allowed_at_observation_time"
+          }
+        ],
+        "uncertainty": "Only observations inside the recorded audit scope are represented. Recheck the source and suppression status before review; a failed or partial audit does not prove absence."
+      },
+      "original_evidence": [
+        {
+          "confidence": "medium",
+          "evidence_ref": "evidence-001",
+          "finding_code": "performance.html_response.slow",
+          "measurement_fields": [
+            "response_time_ms"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        },
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-002",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        },
+        {
+          "confidence": "medium",
+          "evidence_ref": "evidence-003",
+          "finding_code": "performance.html_response.slow",
+          "measurement_fields": [
+            "response_time_ms"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        },
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-004",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        },
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-005",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        },
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-006",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        }
+      ],
+      "permitted_source_url_count": 5,
+      "prediction": {
+        "automated_classification": "promising",
+        "evidence_references": [
+          "evidence-001",
+          "evidence-002",
+          "evidence-003",
+          "evidence-004",
+          "evidence-005",
+          "evidence-006"
+        ],
+        "input_snapshot_digest": "8ea94282985b3702a1e2cee3cc4881bf694df301aa54e065ed2ee5229e95b48b",
+        "model_version": "qualification-v1",
+        "prediction_digest": "b223f05c6fdf024c05a5870bf8a5abfd7e1bb02317d08bb3be12e08fd63e6304",
+        "prediction_frozen_at": "2026-12-16T22:53:29Z"
+      },
+      "review": null,
+      "review_controls": {
+        "metrics_eligible": false,
+        "research_policy_eligible": true,
+        "selection_kind": "purposeful_stratified_diagnostic_queue",
+        "suppression_status": "owner_recheck_required"
+      },
+      "review_history": [],
+      "review_stratum": "positive_candidate",
+      "selection_reason": "automated_promising_candidate; not a human positive label",
+      "service_proposed": "website_performance_optimization",
+      "source_provenance": {
+        "attribution": "\u00a9 Overture Maps Foundation; source data: BrightQuery, Overture Maps Foundation.",
+        "license_ids": [
+          "CDLA-Permissive-2.0"
+        ],
+        "provider": "overture_places",
+        "retention_basis": "Previously retained licensed provider record; internal review only.",
+        "source_data_version": "2026-11-18.0"
+      }
+    },
+    {
+      "business_category": "general_dentistry",
+      "case_id": "service-case-471d06acbf4d",
+      "cohort": "representative",
+      "location": "United Kingdom",
+      "observation_scope": {
+        "audit_status": "completed",
+        "audit_timestamp": "2026-12-16T15:32:26.617198Z",
+        "failure_code": null,
+        "failure_stage": null,
+        "identity_confidence": "high",
+        "identity_status": "verified_official",
+        "pages_attempted": 5,
+        "permitted_page_count": 5,
+        "permitted_pages": [
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:32:26.617198Z",
+            "outcome": "success",
+            "page_role": "homepage",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:32:26.617198Z",
+            "outcome": "success",
+            "page_role": "about",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:32:26.617198Z",
+            "outcome": "success",
+            "page_role": "services",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:32:26.617198Z",
+            "outcome": "success",
+            "page_role": "about",
+            "permission_basis": "robots_allowed_at_observation_time"
+          },
+          {
+            "http_status": 200,
+            "observed_at": "2026-12-16T15:32:26.617198Z",
+            "outcome": "success",
+            "page_role": "services",
+            "permission_basis": "robots_allowed_at_observation_time"
+          }
+        ],
+        "uncertainty": "Only observations inside the recorded audit scope are represented. Recheck the source and suppression status before review; a failed or partial audit does not prove absence."
+      },
+      "original_evidence": [
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-001",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        },
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-002",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        },
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-003",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": false
+        },
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-004",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        },
+        {
+          "confidence": "high",
+          "evidence_ref": "evidence-005",
+          "finding_code": "performance.html_document.large",
+          "measurement_fields": [
+            "response_bytes"
+          ],
+          "observation_status": "observed_present",
+          "source_url_permitted": true
+        }
+      ],
+      "permitted_source_url_count": 5,
+      "prediction": {
+        "automated_classification": "promising",
+        "evidence_references": [
+          "evidence-001",
+          "evidence-002",
+          "evidence-003",
+          "evidence-004",
+          "evidence-005"
+        ],
+        "input_snapshot_digest": "a4de89f764e8d2383d933f24ad4c21303c589b26efc3e10c0a49c10458852768",
+        "model_version": "qualification-v1",
+        "prediction_digest": "c1407426a9f278fba6ec3b500135a19b9cb97ad30891012a5ce8a26f252a0ccc",
+        "prediction_frozen_at": "2026-12-16T22:53:29Z"
+      },
+      "review": null,
+      "review_controls": {
+        "metrics_eligible": false,
+        "research_policy_eligible": true,
+        "selection_kind": "purposeful_stratified_diagnostic_queue",
+        "suppression_status": "owner_recheck_required"
+      },
+      "review_history": [],
+      "review_stratum": "positive_candidate",
+      "selection_reason": "automated_promising_candidate; not a human positive label",
+      "service_proposed": "website_performance_optimization",
+      "source_provenance": {
+        "attribution": "\u00a9 Overture Maps Foundation; source data: Meta, Overture Maps Foundation.",
+        "license_ids": [
+          "CDLA-Permissive-2.0"
+        ],
+        "provider": "overture_places",
+        "retention_basis": "Previously retained licensed provider record; internal review only.",
+        "source_data_version": "2026-11-18.0"
+      }
+    }
+  ],
+  "created_at": "2026-12-17T08:32:07Z",
+  "metrics_eligible": false,
+  "owner_only": false,
+  "packet_id": "phase3d-high-information-v1",
+  "privacy_notice": "Source URLs, reviewer notes, business names, contact values, raw provider identifiers, internal references, and precise city are not included. Evidence references are replaced with local sequence labels. This purposeful queue is not metric-eligible.",
+  "purpose": "Purposeful high-information review queue; descriptive only, not a representative accuracy sample.",
+  "record_kind": "sanitized_owner_review_packet",
+  "schema_version": 1
+}

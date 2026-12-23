@@ -1,0 +1,29 @@
+{
+  "reviewed_result_count": 20,
+  "website_candidate_present": 6,
+  "website_status_unknown": 14,
+  "website_association_uncertain": 6,
+  "website_association_unavailable": 14,
+  "operating_status_unknown": 20,
+  "bounded_live_audit": {
+    "attempts_with_useful_outcome": 1,
+    "dns_failure": 1,
+    "page_content_fetched": false,
+    "identity_promoted": false,
+    "qualification_promoted": false,
+    "successful_page_observation": 0,
+    "distinct_connectivity_failure_observed": false
+  },
+  "supplemental_bounded_attempt": {
+    "candidate_cap": 2,
+    "outcome": "browser_interaction_timeout_before_useful_results",
+    "business_rows_created": 0
+  },
+  "interpretation": {
+    "missing_website_is_not_treated_as_confirmed_absence": true,
+    "dns_failure_is_not_treated_as_website_absence": true,
+    "unavailable_website_is_not_treated_as_unmet_need": true,
+    "buying_interest": "not assessed",
+    "independent_review": "deferred"
+  }
+}

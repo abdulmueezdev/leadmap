@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     OVERTURE_RELEASE: str = "2026-11-18.0"
     OVERTURE_QUERY_TIMEOUT_SECONDS: float = Field(default=45.0, gt=0, le=90)
     OVERTURE_ENABLED: bool = True
+    REGIONAL_INDEX_ENABLED: bool = True
     MAX_SCAN_RESULTS: int = Field(default=60, ge=1, le=60)
     SCAN_TIMEOUT_SECONDS: int = Field(default=1800, ge=60, le=3600)
     MAX_ENRICHMENT_BYTES: int = Field(default=200_000, ge=1_024, le=1_000_000)

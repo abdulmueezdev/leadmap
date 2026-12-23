@@ -1,0 +1,73 @@
+name: LeadMap CI
+
+on:
+  push:
+    branches: ['codex/phase*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16.11
+        env:
+          POSTGRES_USER: leadmap
+          POSTGRES_PASSWORD: leadmap-ci-only
+          POSTGRES_DB: leadmap
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U leadmap -d leadmap"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7.4.2
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql+asyncpg://leadmap:leadmap-ci-only@localhost:5432/leadmap
+      REDIS_URL: redis://localhost:6379/0
+      MOCK_DATA_MODE: "true"
+      SECRET_KEY: ci-only-placeholder-secret-key
+      ENVIRONMENT: test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Validate workflow configuration
+        run: ./scripts/validate_workflows.sh
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: 3.11.11
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          cache: npm
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Frontend lint, tests, and build
+        run: |
+          npm run lint
+          npm test
+          npm run build
+      - name: Install backend dependencies
+        run: python -m pip install -r backend/requirements.txt
+      - name: Verify migrations and backend tests
+        working-directory: backend
+        run: |
+          alembic upgrade head
+          alembic check
+          python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Compile backend and scripts
+        run: python -m compileall -q backend/app backend/tests scripts
+      - name: Scan current tree for secrets
+        run: python scripts/secret_audit.py --worktree

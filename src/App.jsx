@@ -8,6 +8,7 @@ import UpdatePasswordPage from './pages/UpdatePasswordPage'
 import DashboardPage from './pages/DashboardPage'
 import DiscoverPage from './pages/DiscoverPage'
 import LeadsPage from './pages/LeadsPage'
+import ProspectsPage from './pages/ProspectsPage'
 import LeadDetailPage from './pages/LeadDetailPage'
 import RulesPage from './pages/RulesPage'
 import SuppressionPage from './pages/SuppressionPage'
@@ -26,6 +27,7 @@ function App() {
           <Route index element={<DashboardPage />} />
           <Route path="discover" element={<DiscoverPage />} />
           <Route path="leads" element={<LeadsPage />} />
+          <Route path="prospects" element={<ProspectsPage />} />
           <Route path="leads/:id" element={<LeadDetailPage />} />
           <Route path="rules" element={<RulesPage />} />
           <Route path="suppression" element={<SuppressionPage />} />

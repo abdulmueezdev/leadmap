@@ -1,0 +1,108 @@
+{
+  "action": "refresh",
+  "actual_storage": {
+    "all_pilot_paths_private_on_volume": false,
+    "backup_status": {
+      "checks_available": true,
+      "destination_status": "none_configured",
+      "local_snapshot_count": 0,
+      "pilot_directory_excluded": true,
+      "pilot_directory_included": false
+    },
+    "credential_file_count": 0,
+    "credential_files_private": true,
+    "data_directory_attestation_ready": false,
+    "device": null,
+    "device_number": null,
+    "directory_checks": {
+      "credentials": {
+        "configured": true,
+        "exists": true,
+        "private_permissions": true,
+        "same_volume": true,
+        "symlink_free": true
+      },
+      "database": {
+        "configured": true,
+        "exists": true,
+        "private_permissions": true,
+        "same_volume": true,
+        "symlink_free": true
+      },
+      "logs": {
+        "configured": true,
+        "exists": true,
+        "private_permissions": true,
+        "same_volume": true,
+        "symlink_free": true
+      },
+      "socket": {
+        "configured": true,
+        "exists": true,
+        "private_permissions": true,
+        "same_volume": true,
+        "symlink_free": true
+      },
+      "stage": {
+        "configured": true,
+        "exists": true,
+        "private_permissions": true,
+        "same_volume": true,
+        "symlink_free": true
+      },
+      "temporary": {
+        "configured": true,
+        "exists": false,
+        "private_permissions": false,
+        "same_volume": false,
+        "symlink_free": false
+      },
+      "wal": {
+        "configured": true,
+        "exists": false,
+        "private_permissions": false,
+        "same_volume": false,
+        "symlink_free": false
+      }
+    },
+    "filevault_status": "verified",
+    "manual_backup_status": "none_configured",
+    "retention_copy_status": "verified",
+    "storage_status": "unverified",
+    "volume_status": "verified",
+    "volume_uuid": null
+  },
+  "cli_exit_code": 2,
+  "database": {
+    "connectivity": "not_configured",
+    "identity": "not_verified",
+    "rls": "not_verified",
+    "role": "not_verified",
+    "storage_attestation": "not_verified"
+  },
+  "database_setup_checks": {
+    "admin_attestation": {
+      "code": "admin_database_not_configured",
+      "exit_code": 2,
+      "status": "blocked"
+    },
+    "checked_loopback_ports": [48471, 5432, 63232],
+    "open_loopback_listeners": 0,
+    "postgres_binary_in_path_or_common_locations": false,
+    "writer_status": {
+      "code": "regional_index_writer_not_configured",
+      "exit_code": 2,
+      "status": "blocked"
+    }
+  },
+  "date": "2026-12-21",
+  "feature_configuration": "enabled",
+  "mode": "dry_run",
+  "owner_approval": "authorization_blocked",
+  "query_started": false,
+  "real_ingestion_ready": false,
+  "records_persisted": 0,
+  "release": "2026-11-18.0",
+  "schema_version": "v2.0.0",
+  "source_policy": "verified"
+}

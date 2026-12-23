@@ -79,6 +79,12 @@ async def generate_csv(export_id: UUID, user_id: UUID):
         if not job:
             return
         try:
+            if job.regional_pilot_id:
+                job.status = "failed"
+                job.file_content = None
+                job.completed_at = datetime.utcnow()
+                await db.commit()
+                return
             criteria = job.filter_criteria or {}
             query, rule_set_id = await _scope_query(db, user_id, criteria)
             if query is None:
@@ -89,6 +95,12 @@ async def generate_csv(export_id: UUID, user_id: UUID):
             if len(places) > 10000:
                 job.status = "failed"
                 job.file_content = None
+                await db.commit()
+                return
+            if any(place.regional_pilot_id for place in places):
+                job.status = "failed"
+                job.file_content = None
+                job.completed_at = datetime.utcnow()
                 await db.commit()
                 return
             exportable = [place for place in places if can_export(place.source_provider, place.license_id, place.source_provenance)]
@@ -160,6 +172,7 @@ async def get_exports(db: AsyncSession = Depends(get_db), user_id: UUID = Depend
 @router.post("")
 async def create_export(req: ExportCreate, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db), user_id: UUID = Depends(get_current_user)):
     ids = list(dict.fromkeys(req.place_ids or []))
+    regional_pilot_id = None
     if req.place_ids is not None and not ids:
         raise HTTPException(status_code=422, detail="Select at least one lead to export")
     if req.place_ids and ids:
@@ -180,11 +193,27 @@ async def create_export(req: ExportCreate, background_tasks: BackgroundTasks, db
         raise HTTPException(status_code=404, detail="Scan not found")
     if ids:
         selected = (await db.execute(select(Place).where(Place.user_id == user_id, Place.id.in_(ids)))).scalars().all()
+        if any(place.regional_pilot_id for place in selected):
+            raise HTTPException(status_code=409, detail="Lahore internal pilot records cannot be exported")
         if any(not place.export_allowed or not can_export(place.source_provider, place.license_id, place.source_provenance) for place in selected):
             raise HTTPException(status_code=409, detail="One or more selected leads are not permitted for export")
-    job = ExportJob(user_id=user_id, status="pending", filter_criteria=criteria)
+    if req.scan_id:
+        scan = await db.scalar(select(SearchSession).where(SearchSession.id == req.scan_id,
+                                                           SearchSession.user_id == user_id))
+        if scan and scan.regional_pilot_id:
+            raise HTTPException(status_code=409, detail="Lahore internal pilot records cannot be exported")
+    if not ids and not req.scan_id:
+        pilot_record_exists = await db.scalar(select(Place.id).where(
+            Place.user_id == user_id, Place.regional_pilot_id.is_not(None),
+        ).limit(1))
+        if pilot_record_exists:
+            raise HTTPException(status_code=409, detail="Select only non-pilot records for export")
+    job = ExportJob(user_id=user_id, status="pending", filter_criteria=criteria,
+                    regional_pilot_id=regional_pilot_id)
     db.add(job)
-    db.add(AuditLog(user_id=user_id, action="export_created", details={"scan_id": criteria["scan_id"], "place_count": len(ids) if req.place_ids is not None else None}))
+    db.add(AuditLog(user_id=user_id, action="export_created",
+                    details={"scan_id": criteria["scan_id"], "place_count": len(ids) if req.place_ids is not None else None},
+                    regional_pilot_id=regional_pilot_id))
     await db.commit()
     await db.refresh(job)
     background_tasks.add_task(generate_csv, job.id, user_id)
@@ -196,6 +225,11 @@ async def download_export(export_id: UUID, db: AsyncSession = Depends(get_db), u
     job = await db.scalar(select(ExportJob).where(ExportJob.id == export_id, ExportJob.user_id == user_id))
     if not job:
         raise HTTPException(status_code=404, detail="Export not found")
+    if job.regional_pilot_id:
+        job.file_content = None
+        job.status = "failed"
+        await db.commit()
+        raise HTTPException(status_code=409, detail="Lahore internal pilot records cannot be exported")
     if job.status != "completed" or job.file_content is None:
         raise HTTPException(status_code=409, detail="Export is not ready")
     return StreamingResponse(

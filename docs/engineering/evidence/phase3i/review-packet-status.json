@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "status": "prepared_private_not_shared",
+  "case_count": 50,
+  "random_case_aliases": true,
+  "randomized_order_independent_of_immutable_manifests": true,
+  "cohort_assignments_in_packet": false,
+  "automated_predictions_or_model_fields_in_packet": false,
+  "sampling_or_stratum_metadata_in_packet": false,
+  "per_case_audit_status_dns_status_and_page_counts_in_packet": false,
+  "immutable_enrollment_cases_changed": false,
+  "automated_predictions_changed": false,
+  "permitted_sources_only": true,
+  "business_names_and_source_context": "separate owner-only local support file",
+  "packet_permissions": "0400",
+  "support_permissions": "0400",
+  "private_directory_permissions": "0700",
+  "time_machine_exclusion": "verified",
+  "reviewer_appointed": false,
+  "owner_appointment_receipt_required": true,
+  "packet_shared": false,
+  "blinding_limit": "Underlying source-evidence availability differs by case and may allow an informed reviewer to infer sample characteristics. Order and non-evidence metadata are masked; perfect blindness is not claimed. Standardized additional lookup would need separate owner supervision and must not send business records to external search services."
+}
